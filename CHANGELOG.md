@@ -8,6 +8,55 @@ Newest entries first. Dates are `YYYY-MM-DD`.
 
 ---
 
+## 2026-11-14 — Casey Pellizzari via Claude
+
+### PHYS 215 preflights 36–39 asked another lesson's question
+
+**What was wrong.** An instructor reported that preflight 36 (Double-Slit) asked about nuclear
+physics. The written Q3 **and** the grading reference PDF of lessons 36–39 were each on the wrong
+lesson:
+
+| Lesson | Asked (Q3 and grading PDF) | Now |
+|---|---|---|
+| 36 Double-Slit Interference | lesson 39's (fission/fusion, `Intro to Nuclear.pdf`) | double-slit coherence |
+| 37 Diffraction, Resolution | lesson 36's (double-slit) | aperture and resolution |
+| 38 LAB Single/Double-Slit | lesson 37's (aperture) | the laser/hair lab |
+| 39 Intro to Nuclear | lesson 38's (the lab) | fission/fusion |
+
+Titles, dates, `due_by_day`, Q1/Q2 wording (book vs lab), and the iPREP artifacts were all right.
+Every other lesson (2–34, 40, 41) was checked against the source DOCX and the 2026-10-20 syllabus
+and is right; 9 and 28 differ from v11 by the deliberate v12 rewording.
+
+**Why it happened.** `Physics215_Preflight_Questions_v11/v12.docx` numbers the last lessons the old
+way (36 Intro to Nuclear, 37 Double-Slit, 38 Diffraction, 39 LAB). `build_fall_preflights.py` keys
+the DOCX by its `Lesson N` heading, so the content landed one slot off with the nuclear question
+wrapping to 36. This is the same shift the 2026-08-10 entry found in the builder schedule's
+*readings* for 36/37; only the readings were corrected then, and nothing compared Q3 to the title.
+
+**Fixed live**, as `prep_app_dml`, with new
+[`scripts/fall2026/fix_215_q3_rotation.py`](scripts/fall2026/fix_215_q3_rotation.py) (dry-run by
+default, idempotent: each Q3 is found by its opening words, not by position). It moved the `q3`
+object, `reference_pdf` and `reference_pages` on 8 written activities — the 4 live ones and the 4
+training-sandbox copies. Committed 2026-11-15 05:43 UTC (22:43 MST); a re-run reports all 8 already
+right. Before-state snapshots are in `_snapshots/` (gitignored). Preflight 37 would have opened to
+M-day cadets at midnight that night with the double-slit question.
+
+**Six cadets had already answered the nuclear question on preflight 36** (4 M-day, 2 T-day, all
+written path, none graded). **Course director's decision: keep their answers and give them
+credit.** The same script inserted an instructor **draft** grade for each (`source='instructor'`,
+`is_finalized=false`, `graded_by` the course director) holding only Q3 at full credit, with
+feedback telling the cadet why. `/preflight-analyze` guard 2 preserves a question that carries
+feedback, grades Q2 normally, and writes the diagnostic; the instructor finalizes as usual. Expect
+six nuclear answers in lesson 36's free-response panel on the Report page.
+
+**Not covered:** a cadet who opened preflight 36 before 22:43 MST and submitted after it saw the old
+question but is not credited automatically. None had by 22:45 MST.
+
+**Builder:** `build_fall_preflights.py` now remaps those four lessons (`DOCX_LESSON`), so a rebuild
+from the DOCX cannot reintroduce this. The DOCX itself was not renumbered; it lives outside the repo.
+
+---
+
 ## 2026-11-04 — Matthew Recker via Claude
 
 ### Grade page: an "Open rollup" button
