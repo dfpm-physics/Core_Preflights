@@ -6,6 +6,26 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-04 — Matthew Recker via Claude (staging: made-up test data removed)
+
+- **What.** Deleted every made-up test row from the STAGING database (`wkibeptktbnaddfynrwr`, schema `app`): the courses
+  `phys-110`, `phys-120`, `phys-215`, `phys-310` and `prep-train` with their 5 offerings and everything under them (22
+  activities, 23 assignments, 20 assignment offerings, 9 sections, 37 enrollments, 30 submissions, 21 grades), the terms
+  `fall-2026` and `training-sandbox`, all 36 test cadets, and all 48 `@prep-staging.example` sign-in accounts (7 of them test
+  staff). Also 1 test feedback row, 12 test or orphan preference rows, and 10 `content_key_archive` rows whose questions were gone.
+- **Kept, checked after.** The 10 real staff accounts the director added (all `@afacademy.af.edu`), the term `spring-2027`, the
+  courses `phys-356` and `sci-203` with their offerings, staff rows and the one `sci-203` assignment (1 activity, 4 questions,
+  4 keys), 3 real preference rows, `assignment_kinds` and `migration_ledger`. Before and after counts of all of these matched.
+- **Why.** The course director: "Clear the fake data from the staging database. I added some instructors and they should
+  stay. I also added the spring semester and two courses."
+- **How.** Snapshot of every `app` table and the non-secret `auth` columns to the git-ignored `_snapshots/` folder, checked
+  against live counts; a rolled-back dry run; then one transaction that re-checked the kept rows before it committed. The
+  one-off script is not in the repo.
+- **Not done.** Production was not touched. The append-only audit tables were left as they are (`grade_events` now holds 21
+  more "removed" rows; `credential_events` and `grade_excusal_events` unchanged). **The seeded test logins are gone**, so the
+  live test suites and any tester who used a `@prep-staging.example` login cannot sign in. Running `seed_staging.py`,
+  `seed_v2_gate.py` or `seed_v2_training.py` again puts the made-up courses, cadets and logins back; the seeds were not changed.
+
 ## 2026-11-13 — Matthew Recker via Claude (new auto-graded assignment opens its questions page; prominent questions button)
 
 - **What.** In `site/faculty/items.html`: (1) saving a NEW assignment whose delivery is "Questions answered on the site" (the
