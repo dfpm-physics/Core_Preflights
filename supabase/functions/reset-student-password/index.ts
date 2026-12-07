@@ -130,11 +130,15 @@ serve(async (req) => {
     if (authErr || !caller) return ok({ error: "Not authenticated: " + (authErr?.message ?? "no user") });
 
     // ── Authorization ────────────────────────────────────────────────────────────────────
-    // Any staff member of the offering may reset — instructor, grader, or director. This is
+    // Staff of the offering may reset, but only for a cadet in THEIR OWN section or class (the
+    // course director's decision, 2026-12-05). A staff row with no section (offering-wide: every
+    // director, and an instructor assigned to the whole course) reaches every cadet of the
+    // offering. A row for one section reaches the cadets of that section only. This is still
     // wider than provision-students (director-only) on purpose: the cadet who is locked out is
     // standing in front of whoever teaches their section, and routing them to the course
-    // director for a button that reveals nothing would just mean the lockout lasts a day. The
-    // narrowing that matters is on WHAT the action can do, not on who may do it.
+    // director for a button that reveals nothing would just mean the lockout lasts a day.
+    // Since migration 091 any faculty member can set up a course and direct it, so every reset
+    // is written to credential_events below, and the cadet sees it at the next sign-in.
     const { data: callerInstructor, error: instrErr } = await supabaseAdmin
       .from("instructors")
       .select("is_global_admin")
@@ -146,17 +150,21 @@ serve(async (req) => {
 
     const isGlobalAdmin = callerInstructor.is_global_admin === true;
 
+    // null = every section of the offering; otherwise only these sections.
+    let ownSections: string[] | null = null;
     if (!isGlobalAdmin) {
-      const { data: staff } = await supabaseAdmin
+      const { data: staff, error: staffErr } = await supabaseAdmin
         .from("staff_assignments")
-        .select("id")
+        .select("section_id")
         .eq("instructor_id", caller.id)
-        .eq("course_offering_id", courseOfferingId)
-        .limit(1);
+        .eq("course_offering_id", courseOfferingId);
 
+      if (staffErr) return ok({ error: dbError("check your place in this course", staffErr) });
       if (!staff?.length) {
         return ok({ error: "You are not assigned to this course, so you cannot reset its students' passwords." });
       }
+      const rows = staff as { section_id: string | null }[];
+      if (!rows.some((r) => r.section_id === null)) ownSections = rows.map((r) => r.section_id as string);
     }
 
     // ── The target must be a student of THIS offering ────────────────────────────────────
@@ -170,8 +178,10 @@ serve(async (req) => {
 
     if (sectErr) return ok({ error: dbError("look up this course's sections", sectErr) });
 
-    const sectionIds = (sections || []).map((s: { id: string }) => s.id);
-    if (!sectionIds.length) return ok({ error: "This course has no sections." });
+    const allSections = (sections || []).map((s: { id: string }) => s.id);
+    if (!allSections.length) return ok({ error: "This course has no sections." });
+    const sectionIds = ownSections ? allSections.filter((id: string) => ownSections!.includes(id)) : allSections;
+    if (!sectionIds.length) return ok({ error: "You do not teach a section of this course, so you cannot reset its students' passwords." });
 
     const { data: enrollment, error: enrErr } = await supabaseAdmin
       .from("enrollments")
@@ -182,7 +192,13 @@ serve(async (req) => {
       .maybeSingle();
 
     if (enrErr) return ok({ error: dbError("look up the student", enrErr) });
-    if (!enrollment) return ok({ error: "That student is not enrolled in this course." });
+    if (!enrollment) {
+      return ok({
+        error: ownSections
+          ? "That student is not in a section you teach. Ask their instructor or the course director."
+          : "That student is not enrolled in this course.",
+      });
+    }
 
     const student = enrollment.students as unknown as {
       student_id: number; name: string; auth_user_id: string | null;

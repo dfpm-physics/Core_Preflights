@@ -84,12 +84,14 @@ serve(async (req) => {
     if (!name || !email) {
       return ok({ error: "name and email are required" });
     }
-    if (role !== "system_admin" && !courseOfferingId) {
-      return ok({
-        error: body.course_id
-          ? "course_id is no longer accepted — staffing is per term. Send course_offering_id."
-          : "course_offering_id is required for instructor and director roles",
-      });
+    if (body.course_id && !courseOfferingId) {
+      return ok({ error: "course_id is no longer accepted — staffing is per term. Send course_offering_id." });
+    }
+    // 2026-12-04: a faculty account may be made with NO course. Any faculty member can now set up
+    // and direct a course of their own (app.create_course_offering, migration 091), so the usual
+    // new account is just a login. A director, though, is always a director OF something.
+    if (role === "director" && !courseOfferingId) {
+      return ok({ error: "course_offering_id is required for the director role" });
     }
     // 'grader' was withdrawn on 2026-07-27: it meant "grades only, no authoring", and authoring
     // has always been gated on DIRECTOR, so it was privilege-identical to 'instructor'. The CHECK
@@ -132,23 +134,15 @@ serve(async (req) => {
 
     const isGlobalAdmin = callerInstructor.is_global_admin === true;
 
-    let isCourseDirector = false;
-    if (courseOfferingId) {
-      const { data: callerStaff } = await supabaseAdmin
-        .from("staff_assignments")
-        .select("role")
-        .eq("instructor_id", caller.id)
-        .eq("course_offering_id", courseOfferingId)
-        .eq("role", "director");
-      isCourseDirector = (callerStaff || []).length > 0;
-    }
-
-    // Only a system admin may mint another system admin.
-    if (role === "system_admin" && !isGlobalAdmin) {
-      return ok({ error: "Only system admins can create other system admins" });
-    }
-    if (role !== "system_admin" && !isGlobalAdmin && !isCourseDirector) {
-      return ok({ error: "Only course directors or system admins can add instructors" });
+    // 2026-12-04, the course director's decision: making a staff ACCOUNT is a site administrator's
+    // job, and only theirs. Until then a course director could also make one for their own offering.
+    // A director still adds a person who ALREADY has an account to their course (the Staff tab writes
+    // staff_assignments directly, under the policy staff_write); only the login itself is withheld.
+    if (!isGlobalAdmin) {
+      return ok({
+        error: "Only a site administrator can create a staff account. " +
+               "A director can add a person who already has an account from the Staff tab.",
+      });
     }
 
     // A caller-supplied password is tier D and is admitted only from a system admin — see the
@@ -195,7 +189,7 @@ serve(async (req) => {
       return ok({ error: "Instructors insert failed: " + instrInsertError.message });
     }
 
-    if (role !== "system_admin") {
+    if (role !== "system_admin" && courseOfferingId) {
       const { error: staffError } = await supabaseAdmin
         .from("staff_assignments")
         .insert({

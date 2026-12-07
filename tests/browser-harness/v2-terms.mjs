@@ -325,16 +325,20 @@ check('control: the administrator can read those keys (so the cadet\'s zero mean
 /* ============================ 7. a director who is not an administrator ============================ */
 console.log('\n== 7. a director who is not an administrator');
 text = await open(dir.page, '/site/faculty/terms.html');
-check('the page says only a site administrator can create a course, a term or an offering', !!(await dir.page.$('#admin-only-note')));
+check('the separate create forms are for an administrator only (091)', !!(await dir.page.$('#admin-only-note')));
 check('...and shows no create buttons', !(await dir.page.$('#c-save')) && !(await dir.page.$('#t-save')) && !(await dir.page.$('#o-save')));
 check('...but offers the rollover', !!(await dir.page.$('#ro-preview')));
+check('...and the guided setup, with the director as its director and no new-term choice (091)',
+  !!(await dir.page.$('#su-go')) && !!(await dir.page.$('#su-self-director')) && !(await dir.page.$('#su-tm-new')) && !(await dir.page.$('#su-director')));
 const intoOpts = await dir.page.$$eval('#ro-to option', os => os.map(o => o.value).filter(Boolean));
 check('the "copy into" list holds only offerings the director directs (the new course\'s three, plus the gate courses)', intoOpts.includes(ids.b) && intoOpts.includes(ids.c));
 const ins = await signIn(`gateinstructor@${DOMAIN}`, 'gateinstructor1234');
 text = await open(ins.page, '/site/faculty/terms.html', 800);
-await ins.page.waitForFunction(() => /Directors only|Copy a term/.test(document.body?.innerText || ''), { timeout: 20000 }).catch(() => {});
+await ins.page.waitForFunction(() => /Set up a course|Directors only/.test(document.body?.innerText || ''), { timeout: 20000 }).catch(() => {});
 text = await pageText(ins.page);
-check('an instructor who is not a director gets the directors-only state', /Directors only/.test(text) && !(await ins.page.$('#ro-preview')));
+// 091: any faculty member may set up a course of their own. The instructor gets the guided form, not a wall.
+check('an instructor who is not a director gets the guided setup (091), not a directors-only wall',
+  !/Directors only/.test(text) && !!(await ins.page.$('#su-go')) && !!(await ins.page.$('#su-self-director')));
 
 for (const [who, s] of [['administrator', adm], ['director', dir], ['cadet', cad], ['instructor', ins]]) {
   check(`no uncaught page error (${who})`, s.problems.length === 0, s.problems.join('; '));

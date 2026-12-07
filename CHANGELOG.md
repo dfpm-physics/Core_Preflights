@@ -6,6 +6,48 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-04 — Matthew Recker via Claude (any faculty member can set up and direct a course; only admins make staff logins)
+
+- **Why.** The course director: faculty were being made site administrators only so they could make a course, which also
+  gave them the System page, every course and every password reset. His decisions: any faculty member can make a course,
+  or a new term of an existing course ("in case the person leaves and we need another person to take over"), and make it
+  active; directors keep adding students and resetting their passwords; creating staff logins stays an admin job.
+- **Two limits he chose after review (2026-12-05).** (1) A new term of an EXISTING course is only for somebody who already
+  teaches or directs some term of that course, or an admin, because a director edits the course's shared assignments,
+  questions and keys, which every term uses. A brand-new course stays open to every faculty member. (2) A cadet password
+  reset by a non-admin reaches only a cadet of the caller's own section or class: a staff row for one section reaches that
+  section, an offering-wide row (every director) reaches the whole offering.
+- **Accepted as it is (the course director, 2026-12-07).** A director can enroll any cadet into a course they direct, so
+  limit (2) does not keep a director's resets to cadets who really take that course. He chose to keep it open rather than
+  add a further limit: every reset is written to `credential_events` with who did it, and the cadet must pick a new
+  password at the next sign-in. Also left as it is: a director can make an older term of their course active again, once
+  the current one is not active.
+- **Database, migration `app/091_faculty_course_setup.sql` (written, NOT applied anywhere real).** A new function,
+  `app.create_course_offering`, lets any signed-in faculty member make a course (or use an existing one they already
+  teach or direct), make its offering
+  in an existing term, and become its director, all at once. It never names anybody else as director. The 043 guard now
+  lets a director change whether their own offering is active; deleting an offering stays admin-only. A new trigger lets
+  only an admin set or change a cadet's sign-in link (`students.auth_user_id`), because any faculty member can now enroll
+  any cadet into a course they direct. Rollback file in `supabase/migrations/app/rollback/`. Number 091 because 089 and
+  090 are already used on staging by the feedback-triage branch, and 092 is reserved by the assignments work.
+- **Proof.** `scripts/staging/test_faculty_course_setup_scratch.py`: 54 of 54 checks pass on a throwaway database on the
+  staging server (built through 088, applied, rolled back, re-applied; the schema fingerprint matches both ways).
+- **Edge function `create-instructor`.** Now refuses every caller who is not a global admin. A course may be left out, which
+  makes a login with no course yet. **Not deployed.**
+- **Edge function `reset-student-password`.** A caller who is not an admin reaches only the cadets of their own section,
+  or of the whole offering when their staff row is offering-wide. **Not deployed**, and the live edge-function suite was
+  not run (staging has no test logins).
+- **Pages.** `faculty/terms.html` shows "Set up a course for a term" to every faculty member: a non-admin picks an existing
+  term and becomes the director, and is offered only the existing courses they teach or direct; the Active button shows
+  to that course's director. The menu shows Courses and terms to
+  every faculty member. On the Staff tab, "Or create a new account" shows to admins only. The "Create a new course"
+  walk-through has one path for everybody. Tests and help pages are updated to match; the page security hashes are re-pinned.
+- **Checked.** All offline suites pass (80 of 80). `node --check` on the changed scripts. **Not checked in a browser:**
+  staging has no test logins now, and a real sign-in is needed to see the pages as a non-admin.
+- **Not done.** Nothing applied to staging or production, and the edge function is not deployed. Nobody's admin flag was
+  removed. A new director cannot yet read an older term of a course they took over, so "copy a term in" cannot copy from
+  it. A course made by mistake can be deleted only by an admin.
+
 ## 2026-12-04 — Matthew Recker via Claude (staging: guard real classes, snapshot them, and the one-way copy)
 
 - **What.** Tools for the plan in which instructors build Spring 2027 classes on the STAGING project and the content is

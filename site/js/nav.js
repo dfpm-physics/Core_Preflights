@@ -157,10 +157,11 @@ export const USER_MENU_LINKS = [
     icon: 'info', emoji: '⚠️', facultyOnly: true },
   /* Courses and terms -- create a course, a term or an offering, and copy one term's design into
    * the next. In the menu, not on the bar, for the reason Artifacts is: it is opened a few times a
-   * term, not while teaching. `directorOnly` is discoverability; the page itself says what only a
-   * site administrator can do, and the database holds the line. */
+   * term, not while teaching. Every faculty member since migration 091 (2026-12-04): anyone may set
+   * up a course of their own and direct it. The page says what only a site administrator can do
+   * (make a term), and the database holds the line. */
   { key: 'terms', label: 'Courses and terms', href: 'terms.html', icon: 'settings', emoji: '🗓️',
-    facultyOnly: true, directorOnly: true },
+    facultyOnly: true },
   // Separated by a rule above it: it is a different tier from "your own account", and running the
   // two together is how somebody lands on the raw table browser looking for their password.
   { key: 'system',  label: 'System',  href: 'system.html',  icon: 'settings', emoji: '🛠️',

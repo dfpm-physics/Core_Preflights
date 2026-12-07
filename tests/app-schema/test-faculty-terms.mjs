@@ -87,6 +87,9 @@ section('plain sentences for the database refusals');
   check('a second offering in a term says so', /already has an offering in that term/.test(T.termsError({ message: 'violates "course_offerings_unique"' })));
   check('a duplicate course code says so', /course with that code already exists/.test(T.termsError({ message: 'violates "courses_code_key"' })));
   check('a row-level refusal names the administrator', /site administrator/.test(T.termsError({ code: '42501', message: 'x' })));
+  check('a new term of a course the person has never taught says who may start one (091)',
+    /already teaches or directs this course/.test(T.termsError({ code: '42501',
+      message: 'only somebody who teaches or directs this course, or a site administrator, may start a new term of it' })));
   const lost = T.termsError({ message: 'TypeError: Failed to fetch' });
   check('a dropped connection says it is not known what was written (B2 S1)', /connection dropped/.test(lost) && /not known/.test(lost) && !/database refused/.test(lost), lost);
   check('a clash during a partly finished run does not claim nothing changed', !/Nothing was changed/.test(T.termsError({ code: '23505', message: 'x' }, { partial: true })) && /Nothing was changed/.test(T.termsError({ code: '23505', message: 'x' })));
@@ -401,14 +404,19 @@ section('creating: the active flag is stated, never defaulted');
 section('the page and the menu');
 {
   const html = read('site/faculty/terms.html');
-  check('the page tells a non-administrator what only an administrator can do', /Only a site administrator can create a course, a term or an offering/.test(html));
+  check('the page tells a non-administrator that the separate forms and new terms are an administrator\'s', /These separate forms are for a site administrator/.test(html) && /A new term is made by a site administrator/.test(html));
   check('the create forms are drawn only for an administrator', /isAdmin\(\) \? createHtml\(\) : adminNote\(\)/.test(html));
-  check('the page checks the director test before it loads anything', html.indexOf('if (!directs())') > -1 && html.indexOf('if (!directs())') < html.indexOf('T.loadOfferings('));
+  // 091: any faculty member may set up a course of their own, so the page has no directors-only wall any more.
+  check('the page has no directors-only wall (091)', !html.includes('if (!directs())') && !/Directors only/.test(html));
+  check('a non-administrator is offered only courses they already teach or direct (091)',
+    /const pickable = pickableCourses\(\)/.test(html) && /courses\.filter\(c => mine\.has\(c\.id\)\)/.test(html) && /pickable\.map\(/.test(html));
+  check('a non-administrator runs the guided setup through the database function',
+    html.includes('isAdmin() ? await T.runSetup(db, form, state.offerings) : await T.runOwnSetup(db, form, state.offerings)'));
   check('dates default to blank', /id="ro-blank" value="blank" checked/.test(html));
   check('the offering is inactive unless the person picks active', /id="o-inactive" value="no" checked/.test(html));
   check('the page has no publish control', !/>\s*Publish\s*</i.test(html));
   const nav = read('site/js/nav.js');
-  check('the menu links to it for directors', /key: 'terms'[\s\S]{0,200}directorOnly: true/.test(nav));
+  check('the menu links to it for every faculty member (091)', /key: 'terms'[^}]*facultyOnly: true \}/.test(nav) && !/key: 'terms'[^}]*directorOnly/.test(nav));
 }
 
 section('E30: no course code gates a page where it would hide or break a new course');
@@ -545,7 +553,7 @@ section('the checklist');
   const guided = html.slice(html.indexOf('function setupHtml'), html.indexOf('function readSetup'));
   check('no "offering" in the words on the guided form', !/offering/i.test(guided.replace(/offeringId|c-offering/g, '')), (guided.match(/.{20}offering.{20}/i) || [''])[0]);
   check('the copy into the next term is reachable from the checklist', /data-scroll="sec-rollover"/.test(html));
-  check('turning a course on stays a site-administrator button', /isAdmin\(\)\s*\n?\s*\? \(o\.isActive/.test(html));
+  check('turning a course on is a button for a director of that course or an administrator (091)', /active: canDirect\(o\)\s*\r?\n?\s*\? \(o\.isActive/.test(html));
 }
 
 section('a symbolic question keeps its expression, its variables and the ones that can be negative when a term rolls over');

@@ -37,8 +37,8 @@ not use M and T days. It is a starting value stored on the section, not a rule a
 so a code that does not begin with the day it meets needs correcting once; left wrong, that section
 falls back to each assignment's default deadline rather than its own day's.
 
-Each course also keeps its own list of meeting days, M and T unless changed. A site administrator sets
-it under **More options** when making a course on **Courses and terms**. **Add a section** offers only
+Each course also keeps its own list of meeting days, M and T unless changed. Whoever makes the course
+sets it under **More options** on **Courses and terms**. **Add a section** offers only
 the days on that list, and a roster preview adds a line when a new section's day is not on it. The
 list guides what is offered; it never changes a section that already holds another day.
 
@@ -47,9 +47,20 @@ address on their roster row, taken from the registrar's export; anyone imported 
 skipped rather than given a fabricated address, and the count is reported back. New accounts start
 on the last six digits of the cadet ID and are forced to change it at first sign-in.
 
+**Who can make a course** (2026-12-04): any faculty member. **Courses and terms → Set up a course
+for a term** makes a new course, or a new term of a course that already exists (so somebody can take
+a course over when its director leaves), and makes the person who sets it up its director. A new term
+of an existing course is only for somebody who already teaches or directs some term of it, because a
+director edits the course's shared assignments and questions, which every term uses; anybody else asks
+a site administrator. That
+director can make it active from its checklist, once no other term of the same course is active.
+Only a site administrator makes a **term**, makes somebody **else** the director of a new course, or
+deletes a course for a term.
+
 **Staff accounts work the same way** (2026-07-27): a new instructor is created on a derived default
 — their last name plus `1234` — is forced to replace it before PREP will do anything, and can be
-put back on it by a course director from **Admin → Staff**. Nobody types or is shown a password at
+put back on it by a course director from **Admin → Staff**. **Only a site administrator creates a
+staff login** (2026-12-04); a director adds people who already have one. Nobody types or is shown a password at
 any point, for either role. There is no password reset by email anywhere in PREP — see
 [Student accounts and passwords](help.html?doc=accounts).
 

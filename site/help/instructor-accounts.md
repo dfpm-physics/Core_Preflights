@@ -22,7 +22,8 @@ been provisioned yet — the **Auth** column reads `—` rather than `✓`, and 
 the same tab creates the logins.
 
 **This is a course-director action.** The underlying `reset-student-password` function would accept
-any staff member of the offering — it derives the password from a cadet ID you are already looking
+any staff member of the offering for a cadet of their own section (or of the whole course, for
+somebody assigned to the whole course) — it derives the password from a cadet ID you are already looking
 at, so it reveals nothing — but the only page carrying the button has always been director-only, so
 in practice an instructor asks their director. If that turns out to make lockouts last a day, the
 fix is to expose the Students tab read-only to instructors, not to hand out a password field.
@@ -73,8 +74,10 @@ role you choose below the list. Typing filters the list.
 **Prefer this to creating an account** whenever the person already has one — usually because they
 teach your other course. Grades, extensions and unlocks are attributed to the person, so a second
 login for the same colleague splits their history across two identities with no way to rejoin it.
-Somebody who has genuinely never used PREP is created under *Or create a new account*, on the
-derived default password above.
+Somebody who has genuinely never used PREP needs a login first, and **only a site administrator
+makes one** (since 4 December 2026). An administrator sees *Or create a new account* in the same
+form; it creates the login on the derived default password above. A director does not see that
+choice: ask a site administrator, then add the person from the list.
 
 Everyone added in one pass gets the **same role**. If one of them should be a director, add the
 group as instructors and change that one person's role in the Staff table afterwards — a role
@@ -224,8 +227,8 @@ that appears in week three.
 **Which days a course meets.** A course meets on M and T by default, the split schedule. **Add a section** offers
 only the days the course meets. A section that already holds another day keeps it and is shown with it. When a roster
 file names a new section whose day is not one of the course's days, the preview adds one line saying so; the section is
-still created and the rows still import. A site administrator sets the days under **More options** when making a course
-on **Courses and terms**.
+still created and the rows still import. Whoever makes the course sets the days under **More options** on **Courses and
+terms**.
 
 *(Corrected 2026-07-28. These two screens used to point at each other: Section coverage said
 sections were created by a roster import, and the import refused any file naming a section that did
