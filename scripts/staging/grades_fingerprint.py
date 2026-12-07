@@ -47,6 +47,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import db_target  # noqa: E402
+import real_guard  # noqa: E402  (the --controls writes refuse if a real class moved)
 import schema_fingerprint as sf  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -242,7 +243,7 @@ def undo_control(url, key):
     """Put a control's marker back out of the row. The row must really change for a control to see it: the grade touch
     trigger (migration 068) leaves updated_at alone when an update writes the same values back."""
     import psycopg2
-    c = psycopg2.connect(url, connect_timeout=15)
+    c = real_guard.connect(url, connect_timeout=15)
     cur = c.cursor()
     cur.execute("UPDATE app.grades SET diagnostic = diagnostic - 'fp_control' WHERE id = %s", (key,))
     c.commit()
@@ -255,13 +256,13 @@ def run_controls(url):
     db_target.require_staging(url)
 
     def snap():
-        c = psycopg2.connect(url, connect_timeout=15)
+        c = real_guard.connect(url, connect_timeout=15)
         s = snapshot(c)
         c.close()
         return s
 
     def one(table):
-        c = psycopg2.connect(url, connect_timeout=15)
+        c = real_guard.connect(url, connect_timeout=15)
         cur = c.cursor()
         cur.execute(f"SELECT {'id' if table != 'enrollments' else 'id'}::text FROM app.{table} ORDER BY 1 LIMIT 1")  # noqa: S608
         k = cur.fetchone()[0]
@@ -272,7 +273,7 @@ def run_controls(url):
     # Control A: an ordinary session changes a row of a table that has a touch trigger.
     key = one("grades")
     before = snap()
-    c = psycopg2.connect(url, connect_timeout=15)
+    c = real_guard.connect(url, connect_timeout=15)
     cur = c.cursor()
     cur.execute("UPDATE app.grades SET diagnostic = diagnostic || '{\"fp_control\": 1}'::jsonb WHERE id = %s", (key,))
     c.commit()
@@ -287,7 +288,7 @@ def run_controls(url):
 
     # Control B: the same kind of change inside a recorded transaction.
     before = snap()
-    c = psycopg2.connect(url, connect_timeout=15)
+    c = real_guard.connect(url, connect_timeout=15)
     cur = c.cursor()
     cur.execute("UPDATE app.grades SET diagnostic = diagnostic || '{\"fp_control\": 1}'::jsonb WHERE id = %s", (key,))
     cur.execute("SELECT txid_current()")
@@ -305,7 +306,7 @@ def run_controls(url):
     # Control C: a change that leaves updated_at alone on a table with a touch trigger. A bulk repair that
     # switches triggers off would do this. The change is made and then undone, with a snapshot between.
     before = snap()
-    c = psycopg2.connect(url, connect_timeout=15)
+    c = real_guard.connect(url, connect_timeout=15)
     cur = c.cursor()
     try:
         cur.execute("SET session_replication_role = replica")

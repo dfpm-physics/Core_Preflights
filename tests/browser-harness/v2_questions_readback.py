@@ -24,14 +24,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "app-schema"))
+sys.path.insert(0, str(HERE.parent.parent / "scripts" / "staging"))
 from staging_guard import require_staging  # noqa: E402
+import real_guard  # noqa: E402  (every commit refuses if a real class moved)
 
 
 def connect():
     url = os.environ.get("STAGING_DB_URL", "").strip()
     require_staging(url)
     import psycopg2
-    conn = psycopg2.connect(url, connect_timeout=15)
+    conn = real_guard.connect(url, connect_timeout=15)
     conn.set_session(readonly=True)
     cur = conn.cursor()
     cur.execute("SET search_path = app, public, extensions")

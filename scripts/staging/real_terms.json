@@ -1,0 +1,4 @@
+{
+  "about": "The term codes whose rows on the STAGING project are REAL class content, built by instructors for the next term. Nothing is real unless its term is listed here. Every staging writer refuses to touch a row under a listed term, or a row of a course that has an offering under one (scripts/staging/real_guard.py), and the one-way content copy (scripts/staging/content_copy.py) copies only offerings under a listed term. Add a term only on the course director's word, and log the change in CHANGELOG.md. Removing a term takes its rows out of every guard at once.",
+  "real_terms": ["spring-2027"]
+}

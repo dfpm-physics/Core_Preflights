@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "app-schema"))
 sys.path.insert(0, str(HERE.parent.parent / "scripts" / "staging"))
 from staging_guard import require_staging  # noqa: E402
+import real_guard  # noqa: E402  (every commit refuses if a real class moved)
 
 NS = uuid.UUID("5a1e9c34-2d7b-4f60-9b1a-3c8d0e6f7a22")
 COURSE, TERM_A, TERM_B = "e30-lab", "e30-term-a", "e30-term-b"
@@ -37,7 +38,7 @@ def connect(readonly=False):
     url = os.environ.get("STAGING_DB_URL", "").strip()
     require_staging(url)
     import psycopg2
-    conn = psycopg2.connect(url, connect_timeout=15)
+    conn = real_guard.connect(url, connect_timeout=15)
     if readonly:
         conn.set_session(readonly=True)
     cur = conn.cursor()

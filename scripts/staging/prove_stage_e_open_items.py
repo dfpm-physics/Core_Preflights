@@ -46,6 +46,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import db_target  # noqa: E402
+import real_guard  # noqa: E402  (every commit refuses if a real class moved)
 import v2_gate_lib as lib  # noqa: E402
 import load_check_answer as L  # noqa: E402  (its Client, sign_in and count helpers; its main() is not run)
 from serve_local import read_targets  # noqa: E402
@@ -341,7 +342,7 @@ def main(argv=None):
     anon = staging["anon"]
 
     import psycopg2
-    conn = psycopg2.connect(url, connect_timeout=15)
+    conn = real_guard.connect(url, connect_timeout=15)
     cur = conn.cursor()
     print(f"target   staging project {ref}")
     print(f"mode     {'COMMIT' if args.commit else 'dry run (rolled back; no request is sent; add --commit to run)'}")
@@ -540,7 +541,7 @@ def main(argv=None):
             a = api.answer(P["ao"], P["q"], "3.7", expiry_token)
             check("an expired token is refused", a["status"] in (401, 403) or (a["body"] or {}).get("ok") is False, f"HTTP {a['status']} {(a['body'] or {}).get('code') or ''}")
             conn.close()
-            conn = psycopg2.connect(url, connect_timeout=15)
+            conn = real_guard.connect(url, connect_timeout=15)
             cur = conn.cursor()
             cur.execute("SELECT count(*) FROM app.question_attempts a JOIN app.enrollments e ON e.id = a.enrollment_id WHERE e.student_id = %s", (s(5),))
             check("and it stored nothing", cur.fetchone()[0] == 0)
@@ -557,7 +558,7 @@ def main(argv=None):
                 conn.close()
             except Exception:  # noqa: BLE001
                 pass
-            conn = psycopg2.connect(url, connect_timeout=15)
+            conn = real_guard.connect(url, connect_timeout=15)
             cur = conn.cursor()
             print("\ndeleting what this run made")
             for k, v in teardown(cur).items():

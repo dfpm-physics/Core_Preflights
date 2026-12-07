@@ -27,6 +27,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from staging_guard import require_staging  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "staging"))
+import real_guard  # noqa: E402  (the commit refuses if a real class moved)
 
 TEST_STUDENT = 3009999999
 
@@ -42,7 +44,7 @@ def main():
 
     import psycopg2  # noqa: E402
 
-    conn = psycopg2.connect(url, connect_timeout=15)
+    conn = real_guard.connect(url, connect_timeout=15)
     conn.autocommit = False
     cur = conn.cursor()
     cur.execute("SET search_path = app, public, extensions")
