@@ -210,6 +210,14 @@ serve(async (req) => {
     // The PASSWORD itself is deliberately not returned: the caller derives it from the name they
     // just typed, and putting it in a response body would write it to every proxy log and devtools
     // history between here and the director's screen. Same rule as reset-student-password.
+    // The record of who made this login (credential_events, migration 093). The login exists by now and is
+    // correct, so a failed record does not undo it: it is reported in the function log instead.
+    const { error: logErr } = await supabaseAdmin.from("credential_events").insert({
+      event: "staff_login_created", actor: caller.id,
+      course_offering_id: role !== "system_admin" ? (courseOfferingId ?? null) : null, target_staff: userId,
+    });
+    if (logErr) console.error("credential_events: the staff_login_created row was not written");
+
     return ok({ success: true, user_id: userId, must_change_password: true, derived_password: derived });
 
   } catch (err) {

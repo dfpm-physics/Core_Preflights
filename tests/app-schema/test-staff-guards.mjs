@@ -27,4 +27,21 @@ check("a system admin target skips both checks, so an admin can still clear anot
 check('the course check runs before the admin flag is cleared',
   rm.indexOf('That person is not on the staff of this course.') < rm.indexOf('.update({ is_global_admin: false })'));
 
+section('create-instructor and provision-students — each login is recorded');
+const ci = read('supabase/functions/create-instructor/index.ts');
+const ps = read('supabase/functions/provision-students/index.ts');
+check('create-instructor writes staff_login_created with the caller as actor',
+  /event: "staff_login_created", actor: caller\.id/.test(ci));
+check('provision-students writes student_login_created with the caller as actor',
+  /event: "student_login_created", actor: caller\.id/.test(ps));
+check('provision-students records only after the cadet row is linked',
+  ps.indexOf('student_login_created') > ps.indexOf('.update({ auth_user_id: newUser.user.id })'));
+const m93 = read('supabase/migrations/app/093_staff_guards.sql');
+check('093 adds both events to the credential_events check',
+  m93.includes("'staff_login_created', 'student_login_created'"));
+const fa = read('site/js/faculty-admin.js');
+check('adding a person to a section writes instructor for the retired grader role',
+  /role: \(!role \|\| role === 'grader'\) \? 'instructor' : role,/.test(fa));
+check('setStaffSections stops when its delete fails', /if \(del\.error\) return del;/.test(fa));
+
 process.exit(summary() ? 0 : 1);

@@ -181,6 +181,14 @@ serve(async (req) => {
         continue;
       }
 
+      // The record of who made this login (credential_events, migration 093). The login is made and linked by
+      // now, so a failed record does not undo it: it is reported in the function log instead.
+      const { error: logErr } = await supabaseAdmin.from("credential_events").insert({
+        event: "student_login_created", actor: caller.id,
+        course_offering_id: courseOfferingId, target_student: studentId,
+      });
+      if (logErr) console.error("credential_events: a student_login_created row was not written");
+
       count++;
     }
 
