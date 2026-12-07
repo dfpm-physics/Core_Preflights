@@ -6,6 +6,40 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-04 — Matthew Recker via Claude (staging: guard real classes, snapshot them, and the one-way copy)
+
+- **What.** Tools for the plan in which instructors build Spring 2027 classes on the STAGING project and the content is
+  later copied one way into the new production database. All are new except where noted; all are described in
+  `docs/operations/STAGING-REAL-CONTENT.md`.
+  - `scripts/staging/real_terms.json`: the only list of real terms. Its one entry is `spring-2027`.
+  - `scripts/staging/real_guard.py`: "real" spreads over foreign keys from those terms, plus every staff member and
+    student whose email is not at the test domain. The three seeds (`seed_staging.py`, `seed_v2_gate.py`,
+    `seed_v2_training.py`) now refuse to run beside real content unless `--beside-real` is given, and refuse a course
+    or term code that is real. Every other staging writer (`prove_stage_e_open_items.py`, the writer path of
+    `load_check_answer.py`, `grades_fingerprint.py --controls`, `scripts/v2/backfill_paths.py` on staging,
+    `tests/walk/db.py`, `tests/app-schema/cleanup.py` and the five `tests/browser-harness/v2_*_readback.py`) connects
+    through a guarded connection: a fingerprint of every real row is compared before each commit, and any change
+    refuses it and prints the count.
+  - `scripts/staging/content_snapshot.py`: the 17 content tables to the git-ignored `_snapshots/content/`, checked
+    against counts; nightly kind keeps 14 and reports a table that shrank. `content_restore.py` restores one into a
+    throwaway database and compares every row.
+  - `scripts/staging/step1_apply.py` (changed): `--commit` on staging's own database needs `--content-snapshot`, a
+    pre-migration snapshot of the same project under two hours old that verifies.
+  - `scripts/staging/content_copy.py`: the one-way copy. Dry run by default; `--commit` snapshots the target, writes in
+    one transaction and reads back. `--target-ref` is required; the production ref needs the ref typed again at run
+    time; staging's own database is refused as a target.
+- **Proven**, on throwaway databases on the staging server: the guard (39 checks), the snapshot, rotation, shrink alarm,
+  restore and migration gate (17), and the copy (48, including a run over the real staging content: 19 rows, then a
+  second run that changed nothing). On staging itself, read-only: a nightly snapshot of the real content restored
+  exactly into a throwaway database, and the `seed_staging.py` and `seed_v2_gate.py` dry runs refused (29 real rows,
+  10 accounts). The existing offline staging tests still pass.
+- **Why.** The course director decided that real Spring 2027 classes are built on staging, on one condition: "the new
+  official database ends up on the paid project." Staging tooling assumed it held only invented data.
+- **Not done.** The nightly snapshot is not scheduled. The browser harness and the Node suites write through the public
+  API and are not guarded. The copy was not run against a second project's Storage or a restore of production. No
+  production access, no DDL on any real database. `--beside-real` was chosen over a hard refusal so a director can still
+  re-seed test data beside real classes, checked row by row.
+
 ## 2026-12-04 — Matthew Recker via Claude (staging: made-up test data removed)
 
 - **What.** Deleted every made-up test row from the STAGING database (`wkibeptktbnaddfynrwr`, schema `app`): the courses

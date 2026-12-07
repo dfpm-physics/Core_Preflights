@@ -197,7 +197,7 @@
       "doc": "docs/operations/STEP1-TOOLS.md",
       "kind": "operations",
       "tier": null,
-      "reviewed": "2026-11-10",
+      "reviewed": "2026-12-04",
       "sources": [
         "scripts/staging/step1_precheck_run.py",
         "scripts/staging/step1_snapshot.py",
@@ -209,6 +209,24 @@
         "scripts/v2/backfill_paths.py"
       ],
       "note": "The step 1 day tools: what each does, whether it writes, and what none of them can show. The scripts are the source for flags, refusals and the transaction-number method."
+    },
+    {
+      "doc": "docs/operations/STAGING-REAL-CONTENT.md",
+      "kind": "operations",
+      "tier": null,
+      "reviewed": "2026-12-04",
+      "sources": [
+        "scripts/staging/real_terms.json",
+        "scripts/staging/real_guard.py",
+        "scripts/staging/content_snapshot.py",
+        "scripts/staging/content_restore.py",
+        "scripts/staging/content_copy.py",
+        "scripts/staging/step1_apply.py",
+        "scripts/staging/seed_staging.py",
+        "scripts/staging/seed_v2_gate.py",
+        "scripts/staging/seed_v2_training.py"
+      ],
+      "note": "What protects real class content on staging, what copies it and what moves it. The scripts are the source for the guard's reach, the snapshot tables and kinds, the copy's matching and refusals, and the migration gate. If the guard's reach or the copy's refusals change, the page tells an operator something is safe that is not."
     },
     {
       "doc": ".ai/skills/docs-author/SKILL.md",

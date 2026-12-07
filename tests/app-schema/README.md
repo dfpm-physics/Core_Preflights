@@ -57,6 +57,8 @@ Set `PREP_PYTHON` to a Python that has `psycopg2` if there is no `.venv` in the 
 
 Seed (or re-seed, which moves the deadlines back around today) first:
 `python scripts/staging/seed_staging.py --expect-ref <staging ref> --commit`.
+While staging holds real classes the seed refuses to run unless `--beside-real` is given, and then it refuses any
+change to a real row (`docs/operations/STAGING-REAL-CONTENT.md`). Ask the course director before seeding beside real classes.
 
 ### Result vocabulary
 
