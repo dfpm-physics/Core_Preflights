@@ -162,9 +162,9 @@ export const TUTORIALS = [
 
   /* ── Tasks ─────────────────────────────────────────────────────────────── */
   {
-    id: 'task-create-course', kind: 'task', tier: 'director', since: SINCE, version: 1,
+    id: 'task-create-course', kind: 'task', tier: 'instructor', since: SINCE, version: 1,
     title: 'Create a new course',
-    summary: 'Make a course for a term with the setup form. A site administrator does this step.',
+    summary: 'Make a course for a term with the setup form. Any faculty member can; you become its director.',
     steps: [
       { page: null, target: '[data-user-toggle]', title: 'Open your menu',
         text: 'Click your name to open the menu.', advance: { click: '[data-user-toggle]' } },
@@ -181,9 +181,9 @@ export const TUTORIALS = [
       { page: 'faculty/terms.html', target: '#su-cdept', title: 'Department',
         text: 'The department is optional. Under More options you can change the days the course meets.', advance: 'next' },
       { page: 'faculty/terms.html', target: ['#su-term-existing', '#su-term-new'], title: 'The term',
-        text: 'Pick a term that already exists, or choose Make a new term and fill in its name and dates.', advance: 'next' },
-      { page: 'faculty/terms.html', target: '#su-director', title: 'Who directs it',
-        text: 'Choose the director. You can leave this for later and add one from the Staff tab.', advance: 'next' },
+        text: 'Pick a term from the list. A site administrator can also make a new term here, with its name and dates.', advance: 'next' },
+      { page: 'faculty/terms.html', target: ['#su-director', '#su-self-director'], title: 'Who directs it',
+        text: 'A site administrator chooses the director here. Anybody else who sets up a course is its director.', advance: 'next' },
       { page: 'faculty/terms.html', target: '#su-go', title: 'Set it up',
         text: 'Press Set up this course.', advance: { click: '#su-go' } },
       { page: 'faculty/terms.html', target: '#sec-setup', title: 'Making the course',
@@ -191,15 +191,7 @@ export const TUTORIALS = [
       { page: 'faculty/terms.html', target: 'section.checklist ol.cl-steps', optional: true, title: 'The checklist',
         text: 'A checklist appears for the new course: the roster, the assignments, the letter scale, and making it active. Each button takes you to that step.', advance: 'next' },
       { page: 'faculty/terms.html', target: null, title: 'Your course exists',
-        text: 'Your course exists. It is not active yet, so cadets cannot see it.', advance: 'next' },
-    ],
-    stepsNonAdmin: [
-      { page: null, target: null, title: 'Who makes a course',
-        text: 'A site administrator makes new courses, so there is no form for you to fill in. Your own course already exists, and this page shows its checklist.', advance: 'next' },
-      { page: 'faculty/terms.html', entry: true, target: 'section.checklist', optional: true, title: 'Your course checklist',
-        text: 'Each course you direct has a checklist: the roster, the assignments, the letter scale, and a site administrator making it active.', advance: 'next' },
-      { page: 'faculty/terms.html', target: null, title: 'Next steps',
-        text: 'The other tutorials in Help walk you through the roster and the assignments.', advance: 'next' },
+        text: 'Your course exists. It is not active yet; its director makes it active from the checklist.', advance: 'next' },
     ],
   },
   {
@@ -252,7 +244,7 @@ export const TUTORIALS = [
       { page: 'faculty/admin.html', tab: 'staff', entry: true, target: '#add-btn', title: 'Add staff',
         text: 'Click Add staff.', advance: { click: '#add-btn' } },
       { page: 'faculty/admin.html', tab: 'staff', target: '#ax-search', title: 'Who',
-        text: 'Tick the people who already have a PREP login. For somebody new, open Or create a new account below it.', advance: 'next' },
+        text: 'Tick the people who already have a PREP login. If somebody has no login yet, a site administrator makes one first (an administrator sees Or create a new account below it).', advance: 'next' },
       { page: 'faculty/admin.html', tab: 'staff', target: '#ax-role', title: 'Their role',
         text: 'An instructor grades their own sections. A director runs the whole course.', advance: 'next' },
       { page: 'faculty/admin.html', tab: 'staff', target: '#mk-ok', title: 'Add them',

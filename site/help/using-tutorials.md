@@ -28,4 +28,4 @@ When a new feature arrives with its own tutorial, that one tour shows once, even
 
 ## Who sees which
 
-Everyone sees the tours and walk-throughs for their own role. Staff also see the ones for the work below their role. A walk-through that only a site administrator can finish, such as making a new course, tells everyone else who does it and shows them the checklist for their own course.
+Everyone sees the tours and walk-throughs for their own role. Staff also see the ones for the work below their role. A walk-through that only a site administrator can finish tells everyone else who does it. Making a new course is not one of those: any faculty member can do it.

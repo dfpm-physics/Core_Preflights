@@ -105,12 +105,12 @@ check('System carries the global-admin gate', USER_MENU_LINKS.find(l => l.key ==
 check('so does Test views', USER_MENU_LINKS.find(l => l.key === 'tests').adminOnly === true);
 eq('a global admin sees System, System health and Test views', menuKeys(ADMIN),
    ['account', 'help', 'tutorials', 'artifacts', 'tutor-errors', 'terms', 'system', 'health', 'tests']);
-const STAFF_ONLY = ['account', 'help', 'tutorials', 'artifacts', 'tutor-errors'];  // facultyOnly entries
+const STAFF_ONLY = ['account', 'help', 'tutorials', 'artifacts', 'tutor-errors', 'terms'];  // facultyOnly entries; Courses and terms since 091
 eq('a plain instructor does NOT see System or Test views', menuKeys(FACULTY), STAFF_ONLY);
 // A director is the case the split exists for: full authority over one course, none over the
 // system tier. Switching course must never be a way to acquire it.
 eq('nor does a DIRECTOR of the current course',
-   menuKeys({ ...FACULTY, isDirectorForCurrent: () => true }), [...STAFF_ONLY, 'terms', 'health']);
+   menuKeys({ ...FACULTY, isDirectorForCurrent: () => true }), [...STAFF_ONLY, 'health']);
 eq('a student sees nothing faculty-only', menuKeys(STUDENT), ['account', 'help', 'tutorials']);
 
 // Same href check as the bar's, split by where the target lives. Both halves matter: a bare

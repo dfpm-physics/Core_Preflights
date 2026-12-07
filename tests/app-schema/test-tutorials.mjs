@@ -111,10 +111,11 @@ check('a destructive control is never a step (nothing targets a delete, remove o
   C.catalogSelectors().every(s => !/remove|delete|rm-hold|hold-btn|data-reset|finalize-btn.*click/i.test(s.selector)));
 check('the grade task stops before Finalize: it is an info step, not a click',
   C.tutorialById('task-grade').steps.filter(s => /finalize/.test(JSON.stringify(s.target))).every(s => s.advance === 'next'));
-check('a director who opens "create a course" gets a path of their own, and it is valid',
-  Array.isArray(C.tutorialById('task-create-course').stepsNonAdmin) && C.validateCatalog().length === 0);
+// 091: any faculty member may set up a course, so "create a course" has one path for everybody.
+check('"create a course" has no separate non-admin path any more (091), and the catalogue is valid',
+  !C.tutorialById('task-create-course').stepsNonAdmin && C.validateCatalog().length === 0);
 eq('an admin runs the full path', C.stepsFor(C.tutorialById('task-create-course'), { instructorRow: { is_global_admin: true } }).length, C.tutorialById('task-create-course').steps.length);
-eq('a director runs the shorter one', C.stepsFor(C.tutorialById('task-create-course'), { instructorRow: { is_global_admin: false } }).length, C.tutorialById('task-create-course').stepsNonAdmin.length);
+eq('...and so does anybody else', C.stepsFor(C.tutorialById('task-create-course'), { instructorRow: { is_global_admin: false } }).length, C.tutorialById('task-create-course').steps.length);
 
 section('the Help list is cumulative like the help topics');
 const forTier = (tier) => C.tutorialsForTier(tier).map(t => t.id);

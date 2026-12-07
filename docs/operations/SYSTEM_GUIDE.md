@@ -21,6 +21,15 @@ Director-only tabs (Assignments, Roster, Sections, Instructors) are hidden from 
 
 Only a System Admin can create another System Admin.
 
+**Since 2026-12-04 (migration `app/091`):** any faculty member can set up a course, or a new term of an
+existing course, from **Courses and terms**, and becomes its director; that director can make it active.
+A new term of an **existing** course is only for somebody who already teaches or directs some term of
+it (or a System Admin), because a director edits the course's shared library, which every term uses.
+A cadet password reset reaches only the cadets of the caller's own section, or of the whole course for
+a director or an instructor assigned to the whole course.
+Being a System Admin is no longer needed to make a course. Only a System Admin creates a staff
+**login** (`create-instructor`), makes a term, or deletes an offering.
+
 ---
 
 ## Adding an Instructor
@@ -29,6 +38,8 @@ Only a System Admin can create another System Admin.
 > The PREP v2 app (`site/faculty/admin.html` → **Staff**) replaced it, and two differences will
 > bite whoever follows the steps below after the cutover:
 >
+> - **Only a System Admin creates a login** (since 2026-12-04). A director adds people who already
+>   have one; the *create a new account* part of the form shows to System Admins only.
 > - **You no longer type a temporary password, and there is no field for one.** The account is
 >   created on a derived default — the person's last name plus `1234`, lowercase, cut at the first
 >   hyphen — and PREP forces them to replace it before they can do anything. Tell them in person.
@@ -519,7 +530,7 @@ This section documents what was done to deploy the system — only needed if sta
 
 | Function | Why it cannot live in the browser |
 |---|---|
-| `create-instructor` | Creates an auth user plus its access rows, and rolls back a partial failure. **Derives** the staff default password (last name + `1234`) and flags the account for forced rotation — the caller supplies no password (2026-07-27) |
+| `create-instructor` | Creates an auth user plus its access rows, and rolls back a partial failure. **Derives** the staff default password (last name + `1234`) and flags the account for forced rotation — the caller supplies no password (2026-07-27). **System admins only** since 2026-12-04; a course may be omitted, giving a login with no course yet |
 | `remove-instructor` | Removes course access, or clears the global-admin flag |
 | `provision-students` | Bulk-creates cadet auth accounts from the roster |
 | `reset-student-password` | Derives the default password server-side, and **rejects** a request that carries one — so nobody can set a cadet's password to a value they then know |

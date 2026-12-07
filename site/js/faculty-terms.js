@@ -57,12 +57,16 @@ export function termsError(error, { partial = false } = {}) {
       'Create this one as inactive, or make the other one inactive first.';
   }
   if (/course_offerings_unique/.test(raw)) return 'That course already has an offering in that term.';
+  if (/teaches or directs this course/.test(raw)) {
+    return 'Only somebody who already teaches or directs this course, or a site administrator, can start a new term of it. ' +
+      'Ask a site administrator.' + nothing;
+  }
   if (/courses_code_key|courses_code/.test(raw)) return 'A course with that code already exists.';
   if (/terms_code_key|terms_code/.test(raw)) return 'A term with that code already exists.';
   if (/terms_date_order/.test(raw)) return 'The term cannot end before it starts.';
   if (error?.code === '42501' || /row-level security|permission denied/i.test(raw)) {
-    return 'You do not have permission to do this. Creating a course, a term or an offering is for a site administrator; ' +
-      'rolling over needs a director of the offering you copy into.';
+    return 'You do not have permission to do this. Making a term is for a site administrator; changing a course for a term ' +
+      'and rolling over need a director of that course for that term.';
   }
   if (error?.code === '23505') return 'Something with that name already exists.' + nothing;
   if (error?.code === '57014' || /statement timeout/i.test(raw)) {
@@ -788,6 +792,36 @@ export async function runSetup(db, form, existing = []) {
 }
 
 /**
+ * The guided setup for a faculty member who is not a site administrator (migration 091). One database call,
+ * app.create_course_offering, makes the course if it is new, the course for that term, and the CALLER its director,
+ * all or nothing. The term must already exist: only an administrator makes terms. Same result shape as runSetup, so
+ * setupMessage words it; `made.selfDirector` adds "You are its director."
+ */
+export async function runOwnSetup(db, form, existing = []) {
+  const made = { courseId: null, courseCode: null, termId: null, termLabel: null, offeringId: null };
+  const c = form.course, t = form.term;
+  const problems = t.mode === 'new'
+    ? ['Choose a term from the list. Only a site administrator can make a new term.']
+    : checkSetup(form, existing);
+  if (problems.length) return { made, failedAt: null, error: { message: problems.join(' ') }, directorError: null, refused: true };
+  const args = { p_term_id: t.id };
+  if (c.mode === 'new') {
+    Object.assign(args, { p_code: String(c.code).trim(), p_title: String(c.title).trim(),
+                          p_department: String(c.department || '').trim() || null });
+    if (c.meetingDays !== undefined && !sameDays(c.meetingDays, DEFAULT_DAYS)) args.p_meeting_days = cleanDays(c.meetingDays);
+  } else {
+    args.p_course_id = c.id;
+  }
+  const r = await db.rpc('create_course_offering', args);
+  if (r.error) return { made, failedAt: 'link', error: r.error, directorError: null };
+  made.offeringId = r.data;
+  made.termId = t.id;
+  made.selfDirector = true;
+  if (c.mode === 'new') { made.courseCreated = true; made.courseCode = args.p_code; } else made.courseId = c.id;
+  return { made, failedAt: null, error: null, directorError: null };
+}
+
+/**
  * What to tell the person after a guided setup, in plain words with no mention of "offerings". On a failure it lists
  * what WAS made and what to do next, so nobody is left guessing whether to start over.
  */
@@ -803,6 +837,7 @@ export function setupMessage(res, form) {
     let text = `Done. Made ${bits.join(', ')}.`;
     if (res.directorError) text += ` The director could not be added: ${termsError(res.directorError)} Add them from the Staff tab of Course Admin.`;
     else if (form.directorId) text += ' The director has been added.';
+    else if (res.made.selfDirector) text += ' You are its director.';
     return text + ' Next, work down the checklist below.';
   }
   if (res.refused) return res.error.message;
