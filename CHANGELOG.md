@@ -6,6 +6,25 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (staff removal keeps a director; Reset follows the admin rule)
+
+- **Why.** Follow-up to the 2026-12-04 change that lets any faculty member direct a course: small gaps in who may remove
+  or reset a staff member, found in the review of that change. The course director approved working through them.
+- **Edge function `remove-instructor`.** When it is given a course, it now refuses a person who holds no staff row in that
+  course (it used to report success and change nothing). A caller who is not a site administrator can no longer remove the
+  only director of a course. A system admin target is left out of both checks, so an admin still clears another admin's
+  flag from the Staff tab as before. **Not deployed.**
+- **Staff tab.** *Reset password* is greyed out on a system admin's row unless you are one. The function already refused
+  it; the button now says so before you click.
+- **Help.** `instructor-accounts.md` says both rules. **Test.** New offline suite `test-staff-guards.mjs`, in both suite lists.
+- **Checked.** All offline suites pass (81 of 81). Page security hashes re-pinned. **Not checked:** the live edge-function
+  suite and a browser (staging has no test logins).
+- **Not done here, on purpose.** The same director rule for a direct database request, the retired `grader` role, and a
+  record of account creation are a database change and come separately. `reset-student-password` already reaches only
+  the caller's own section or class (2026-12-04 entry). The branch `v2-create-staff` (a separate page for making staff
+  logins, reachable by directors) is **not merged and will not be**: only a site administrator makes staff logins. The
+  branch is kept.
+
 ## 2026-12-07 — Matthew Recker via Claude (cutover plan updated with what was built; restore proven again; one guard gap closed)
 
 - **What.** (1) `docs/operations/V2-PAID-PROJECT-CUTOVER.md` is committed (it was written 2026-12-04, entry below) and
