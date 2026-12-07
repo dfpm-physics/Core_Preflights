@@ -2243,3 +2243,17 @@ site proven on them, 20 Nov. **Go or no-go, 24 Nov.** Staff pages done on stagin
 Excused leaves the total, and only the Course Director sets it. Missing counts as 0. Ungraded stays
 out of the official total. Late work is accepted and marked, with no automatic point loss. No
 rounding. Exact decimal math.
+
+
+### V2.7 — Build real classes on staging, then move to a new paid project · *plan written 2026-12-04, nothing built*
+
+The course director decided on 2026-12-04: instructors build next term's real class content on the
+staging project now, and after Fall 2026 grading closes the production project is restored to a new
+project, upgraded with the same migrations, and filled from staging by a one-way copy. The new
+project must be in the paid organization. Production stays untouched and is the rollback. No real
+cadet data goes to staging. The plan, the content tables, the protections to build first, and five
+open questions are in [`operations/V2-PAID-PROJECT-CUTOVER.md`](operations/V2-PAID-PROJECT-CUTOVER.md).
+This changes where V2.6 "step 1" happens; the other V2.6 dates stand.
+
+To build, in order: the "real term" marker file and guards in every staging script that deletes;
+the nightly content snapshot; the one-way copy script.

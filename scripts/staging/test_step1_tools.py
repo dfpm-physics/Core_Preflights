@@ -12,7 +12,9 @@ import io
 import os
 import sys
 import tempfile
+import importlib.util
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -423,6 +425,22 @@ class BackfillDotenv(unittest.TestCase):
             p = Path(d, "e.env")
             p.write_text("\n".join(f"{k}={v}" for k, v in prod_env(tier="DML").items()), encoding="utf-8")
             self.assertTrue(refused(bp.connect_dotenv, str(p), PROD, False))
+
+    @unittest.skipUnless(importlib.util.find_spec("psycopg2"), "needs psycopg2 for the guarded connection class")
+    def test_dotenv_on_staging_connects_through_the_guard(self):
+        import backfill_paths as bp
+        import real_guard
+        seen = {}
+
+        def fake_connect(spec_self, connection_factory=None):
+            seen["factory"] = connection_factory
+            return object()
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(conn.Spec, "connect", fake_connect):
+            p = Path(d, "e.env")
+            p.write_text("\n".join(f"{k}={v}" for k, v in prod_env(ref=STG, tier="DML").items()), encoding="utf-8")
+            _, ref = bp.connect_dotenv(str(p), STG, False)
+        self.assertEqual(ref, STG)
+        self.assertIs(seen["factory"], real_guard.connection_class())
 
     def test_both_connection_options_together_are_refused(self):
         import backfill_paths as bp

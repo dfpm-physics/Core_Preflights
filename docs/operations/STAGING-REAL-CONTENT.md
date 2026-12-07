@@ -3,8 +3,9 @@
 Since 2026-12-04 the staging project holds real class content: instructors build next term's classes there, and the
 content is later copied one way into the new production database. Staging was built to be thrown away, so these tools
 keep its test tooling from damaging that content, keep copies of it, and move it. All are dry-run or read-only by
-default, take their connection from an environment variable named on the command line, and never print a password,
-a host or a connection string. Run them through the secret launcher, as every staging tool is run.
+default, take their connection from the environment, and never print a password, a host or a connection string.
+Staging is read from `STAGING_DB_URL` (`content_snapshot.py` takes another name with `--url-env`); the copy's target is
+named with `--target-url-env`. Run them through the secret launcher, as every staging tool is run.
 
 | Tool | What it does | Writes? |
 |---|---|---|
@@ -24,15 +25,25 @@ Proofs, each on throwaway databases on the staging server: `test_real_guard_scra
 "Real" starts from the terms in `real_terms.json` and spreads over foreign keys until nothing new is found: the
 offerings under a real term and everything that hangs from them, the courses, assignments and activities those
 offerings use, and every staff member and student whose email is not at the test domain `prep-staging.example` (a
-missing email counts as real). The sign-in rows (`auth.users`) of real people are included.
+missing email counts as real). The sign-in rows (`auth.users`) of real people are included. It spreads both ways: a real
+course makes every offering of that course real, and a real person makes every row that points at them real.
 
 - **Seeds** (`seed_staging.py`, `seed_v2_gate.py`, `seed_v2_training.py`) refuse to run at all while anything real is
   present, unless `--beside-real` is given. A seed whose course or term code is already real is refused before it
   writes, with or without that flag.
-- **Every other staging writer** connects through `real_guard.connect()`. The guard takes a fingerprint of every real
-  row before the first write and again before each commit, in the same transaction. Any added, changed or removed real
-  row refuses the commit, and the refusal prints how many rows it would have touched. Inserts, updates, deletes,
-  cascades and triggers are all caught, because whole rows are compared.
+- **These writers connect through the guard** (`real_guard.connect()`): `prove_stage_e_open_items.py`,
+  `load_check_answer.py`, `grades_fingerprint.py --controls`, `scripts/v2/backfill_paths.py` on staging (both
+  `--url-env` and `--dotenv`), `tests/walk/db.py`, `tests/app-schema/cleanup.py`, and five of the
+  `tests/browser-harness/` readbacks: `v2_items_readback.py`, `v2_questions_readback.py`, `v2_roster_readback.py`, `v2_scale_readback.py` and `v2_terms_readback.py`. The guard takes a fingerprint of every real row before the first write and
+  again before each commit, in the same transaction. Any added, changed or removed real row refuses the commit, and the
+  refusal prints how many rows it would have touched. Inserts, updates, deletes, cascades and triggers are all caught,
+  because whole rows are compared. A person editing real content in the site during a guarded run also changes the
+  fingerprint, so the run is refused; run it again.
+- **Not guarded, on purpose:** `step1_apply.py` (a migration is meant to change rows; it is gated by the snapshot
+  rule in the table above instead), `install_staging.py` (refuses when schema `app` exists), and the tools that build
+  and drop throwaway databases (`restore_drill.py`, `scratch_lib.py` and the scratch tests). `migration_ledger.py`
+  writes only its own ledger table. A read-only connection, such as the pool sampler in `load_check_answer.py` and the
+  `v2_old_writes_readback.py` and `v2_training_readback.py` readbacks, needs no guard.
 - A missing or broken `real_terms.json` refuses every guarded write.
 
 **What it does not cover.** The browser harness and the Node suites write through the public API as a signed-in user,
@@ -50,7 +61,11 @@ target. Dry run by default. With `--commit` it first snapshots the target's cont
 transaction, then reads every row back.
 
 - **One way.** It never writes to staging. Staging's own database is refused as a target.
-- **Matching.** Terms, courses and assignments are matched by their code or slug. Any other row whose natural key is
+- **What it copies.** Only offerings under a real term, with the courses, assignments and activities they use.
+  Assignments and activities whose slug starts with `test-` are skipped. Students, enrollments, submissions, grades,
+  instructors and sign-in rows are never copied.
+- **Matching.** Terms, courses and assignments are matched by their code or slug, and a matched row must be equal in
+  content or the copy is refused. Any other row whose natural key is
   already on the target with a different id is refused. An activity slug already on the target is always refused. A
   row that exists with different content is refused; the copy never updates or deletes a target row. A second run
   changes nothing.
@@ -60,11 +75,21 @@ transaction, then reads every row back.
 - **Staff** are mapped by email, case ignored. A staff member with no match on the target is refused.
 - **Figures** are copied between the two `lesson-figures` buckets with `--target-service-key-env`, never overwriting,
   and read back, before the database transaction. If the transaction is then refused, the uploaded figures stay; a
-  later run finds them already there. Figure addresses in the copied rows are rewritten to the target.
+  later run finds them already there. Figure addresses in the copied rows are rewritten to the target. `--commit` with
+  any figure needs `--target-service-key-env`.
+- **Exit codes.** 0 when the plan is clean or the copy is done, 1 when the plan is refused, 2 when the target or an argument is
+  refused.
 - `question_keys.checked_at` is set to the copy time by the target's own trigger.
 
 **Proven:** from staging into a throwaway database on the staging server, including a run over the real staging
 content. **Not proven:** a real Storage copy into a second project, and a run against a restore of production.
+
+## The restore
+
+`content_restore.py` builds the throwaway database from this repository's migrations, which can be ahead of staging.
+A column added by a newer migration is not in the snapshot; the restore names it in a note and compares only the saved
+columns. Every saved value must still come back exactly. Proven on 2026-12-04 and again on 2026-12-07, when the
+repository was one migration (092) ahead of staging.
 
 ## The nightly snapshot
 
