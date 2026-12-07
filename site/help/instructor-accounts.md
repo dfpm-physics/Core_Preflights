@@ -53,7 +53,8 @@ the same predictable default, so until they change it, it is not really private.
 
 **Ask your course director**, who resets staff accounts from **Admin → Staff → Reset password**.
 It works exactly like the cadet one: it restores your default and nothing else, and PREP forces you
-to pick a new password before you can do anything.
+to pick a new password before you can do anything. A system administrator's password is reset only by
+another system administrator, so on a system administrator's row a director sees the button greyed out.
 
 **A staff default is your last name followed by `1234`** — `doe1234` for Jane Doe, lowercase. A
 hyphenated or two-part surname uses the first part only: Jane Smith-Jones gets `smith1234`.
@@ -84,6 +85,10 @@ group as instructors and change that one person's role in the Staff table afterw
 dropdown per row in a batch control is how somebody quietly becomes a director.
 
 Adding somebody grants them nothing in any other course or any other semester.
+
+**Removing** somebody (**Remove** on their row) takes them off this term of this course only; their
+login stays. You cannot remove yourself, and **Remove** will not take away the only director of a
+course: add another director first, or ask a site administrator.
 
 ## Importing a roster
 

@@ -96,6 +96,33 @@ serve(async (req) => {
       return ok({ error: "Only system admins can remove other system admins" });
     }
 
+    // Removing somebody from ONE offering: they must hold a row in it. Without this check the call
+    // reported success for a person who was never on the course. A system admin target is left out
+    // of both checks: admins hold no staff row (the Staff tab lists them anyway), only another admin
+    // gets this far for one, and what that admin is doing is clearing the flag below.
+    if (courseOfferingId && !target.is_global_admin) {
+      const { data: rows, error: rowsErr } = await supabaseAdmin
+        .from("staff_assignments")
+        .select("instructor_id, role")
+        .eq("course_offering_id", courseOfferingId);
+      if (rowsErr) return ok({ error: "Could not read this course's staff: " + rowsErr.message });
+      const all = (rows || []) as { instructor_id: string; role: string }[];
+      if (!all.some((r) => r.instructor_id === instructor_id)) {
+        return ok({ error: "That person is not on the staff of this course." });
+      }
+      // Somebody must still direct the course afterwards. Since any faculty member can set up a course, a
+      // director could otherwise remove every other director. A site administrator may still do it, for
+      // example to hand a course over.
+      const directorsLeft = all.some((r) => r.role === "director" && r.instructor_id !== instructor_id);
+      const targetDirects = all.some((r) => r.role === "director" && r.instructor_id === instructor_id);
+      if (targetDirects && !directorsLeft && !isGlobalAdmin) {
+        return ok({
+          error: "This person is the only director of this course. Add another director first, " +
+                 "or ask a site administrator.",
+        });
+      }
+    }
+
     if (target.is_global_admin) {
       const { error: updateErr } = await supabaseAdmin
         .from("instructors")

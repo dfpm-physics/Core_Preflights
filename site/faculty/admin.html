@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-8iK8NtVfMFHEGEBscDGHQYxCUvZCv8GL3qyDiRnlzjQ=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-lsJRc3WZIkDutSSQz4dmA/2Qgx+qFm6SZadnLqdRg28='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Course administration · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -1339,13 +1339,17 @@
 
         // Only a system admin may change another system admin — mirrors remove-instructor.
         const canRemove = !isMe && (!s.sysadmin || isAdmin());
+        // Only a system admin may reset a system admin's password — mirrors reset-staff-password, which refuses it.
+        const canReset = !s.sysadmin || isAdmin();
         return `<tr>
           <td><strong>${esc(lastFirst(s.name))}</strong>${
             s.sysadmin ? ' <span class="score-badge partial">System admin</span>' : ''}</td>
           <td>${roleCell}</td>
           <td>${scope}</td>
           <td style="text-align:right;white-space:nowrap">
-            <button class="btn btn-ghost btn-sm" data-reset="${esc(s.instructorId)}">Reset password</button>
+            ${canReset
+              ? `<button class="btn btn-ghost btn-sm" data-reset="${esc(s.instructorId)}">Reset password</button>`
+              : `<button class="btn btn-ghost btn-sm" disabled title="Only a system admin can reset another system admin's password">Reset password</button>`}
             ${canRemove
               ? `<button class="btn btn-ghost btn-sm" style="color:var(--red)" data-remove="${esc(s.instructorId)}">Remove</button>`
               : `<button class="btn btn-ghost btn-sm" disabled title="${isMe ? 'You cannot remove yourself' : 'Only a system admin can change another system admin'}">Remove</button>`}
