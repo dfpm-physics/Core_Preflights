@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-sd8fi+TCcjI4yvoRtUsoE3MMYclKp5iULI1axgUuDOU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-86zvrdPQVZE6QWOdtVUzG92HbtcoqZpCLuEgFukyH0E=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignments · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -543,16 +543,19 @@
       const saved = editing ? mainOf(editing) : null;
       const seq = ++countSeq;
       if (d === 'online_questions') {
+        // Many questions at once come from a CSV file on the questions page. The help says which of its two tools to use.
+        const csvHint = `<div class="field-hint" id="i-q-csv" style="margin-top:6px">To add many questions at once from a spreadsheet, use <strong>Upload a problem file</strong> on the questions page.
+            <a href="help.html?doc=assignment-setup" target="_blank" rel="noopener">How to write the CSV file</a> (opens in a new tab).</div>`;
         if (saved && saved.delivery === 'online_questions' && saved.activityId) {
           panel.innerHTML = `<a class="btn btn-primary" id="i-q-link" style="padding:12px 24px;font-size:1.05em" href="questions.html?a=${encodeURIComponent(editing.offeringId)}">Open the questions page</a>
-            <span class="muted" id="i-q-count" style="margin-left:8px">Counting the questions…</span>`;
+            <span class="muted" id="i-q-count" style="margin-left:8px">Counting the questions…</span>${csvHint}`;
           I.countQuestionsAndKeys(db, [saved.activityId]).then(c => {
             if (seq !== countSeq || !$('i-q-count')) return;
             $('i-q-count').textContent = c.error ? 'The questions could not be counted. Reload the page to try again.'
               : c.questions === 1 ? '1 question so far.' : `${c.questions} questions so far.`;
           });
         } else {
-          panel.innerHTML = '<span class="muted">Save this change first. Then the questions are added on their own page.</span>';
+          panel.innerHTML = '<span class="muted">Save this change first. Then the questions are added on their own page.</span>' + csvHint;
         }
       } else {
         const n = saved && saved.delivery === 'typed_response' && Array.isArray(saved.content?.questions) ? saved.content.questions.length : null;

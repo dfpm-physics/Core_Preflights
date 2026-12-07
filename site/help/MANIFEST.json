@@ -56,7 +56,7 @@
       "id": "assignment-setup",
       "tier": "director",
       "title": "Setting up an assignment",
-      "summary": "Choose questions, tutor or both, write expression questions, and fix an answer key that the Health page says cannot be read.",
+      "summary": "Choose questions, tutor or both, write expression questions, add many questions from a CSV, and fix an answer key that the Health page says cannot be read.",
       "file": "director-assignment-setup.md"
     },
     {

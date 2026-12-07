@@ -615,4 +615,28 @@ section('a variable listed under two spellings is refused on save, in plain word
   check('two different names are fine', problems(symbolic({ expression: 'mu*nu', variables: 'mu, nu' })).length === 0);
 }
 
+section('the help section "Add many questions from a CSV" agrees with both readers');
+{
+  // A director copies these examples. If a reader changes, this fails before the help can mislead anyone.
+  const PF = await import('../../site/js/problem-file.js');
+  const doc = read('site/help/director-assignment-setup.md').replace(/\r\n/g, '\n');
+  const blocks = [...doc.matchAll(/```csv\n([\s\S]*?)```/g)].map(m => m[1]);
+  eq('the help has two CSV examples', blocks.length, 2);
+  const pf = PF.readProblemFile(blocks[0] || '', { existingQids: [], askedOrigin: null, startPosition: 0 });
+  check('the problem-file example is accepted with no warning', pf.ok && pf.warnings.length === 0, JSON.stringify([pf.fileErrors, pf.rows.flatMap(r => r.problems), pf.warnings]));
+  check('the problem-file example uses every problem type', ['numeric', 'multiple_choice', 'multiple_select', 'symbolic'].every(f => pf.toWrite.some(w => w.columns.format === f)));
+  const human = Q.planImport(blocks[1] || '', { grading: 'human_graded', existing: [] });
+  check('the Import from CSV example is accepted on a human-graded assignment', human.ok, JSON.stringify([human.fileErrors, human.rows.flatMap(r => r.problems)]));
+  const auto = Q.planImport(blocks[1] || '', { grading: 'auto_checked', existing: [] });
+  check('the same example is refused on an auto-checked assignment, for its prose row only, as the help says',
+    !auto.ok && auto.rows.filter(r => !r.ok).length === 1 && auto.rows.find(r => !r.ok)?.question?.format === 'prose');
+  const part = doc.slice(doc.indexOf('## Add many questions from a CSV'));
+  // A column counts as described only on a bullet line, not because it appears in an example's header row.
+  const bullets = part.split('\n').filter(l => l.startsWith('- ')).join('\n');
+  check('the help describes every problem-file column on a bullet line', PF.COLUMNS.every(c => bullets.includes('`' + c + '`')), PF.COLUMNS.filter(c => !bullets.includes('`' + c + '`')).join(', '));
+  check('the help describes every Import from CSV column on a bullet line', Object.keys(Q.CSV_COLUMNS).every(c => bullets.includes('`' + c + '`')), Object.keys(Q.CSV_COLUMNS).filter(c => !bullets.includes('`' + c + '`')).join(', '));
+  check('the help states both row limits', part.includes(String(PF.MAX_ROWS)) && PF.MAX_ROWS === Q.MAX_IMPORT_ROWS);
+  check('the help states both size limits', part.includes(PF.MAX_CHARS.toLocaleString('en-US')) && PF.MAX_CHARS === Q.MAX_IMPORT_CHARS);
+}
+
 summary();
