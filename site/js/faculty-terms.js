@@ -527,6 +527,9 @@ export async function createTerm(db, form) {
   const r = await db.from('terms').insert({
     code: String(form.code).trim(), label: String(form.label).trim(),
     starts_on: form.startsOn || null, ends_on: form.endsOn || null,
+    // The M-days and T-days picked from the academy calendar (migration app/092). Named only when there are some, so a
+    // term made without the calendar, or before 092 is applied, is written exactly as it always was.
+    ...(form.teachingDays ? { teaching_days: form.teachingDays } : {}),
   }).select('id').single();
   return r.error ? { error: r.error } : { error: null, id: r.data.id };
 }

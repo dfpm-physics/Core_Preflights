@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-BcXZ860cpT8YgN2d8UrO/9v/tNURJhEnZOn8HoYwp2Q=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-sd8fi+TCcjI4yvoRtUsoE3MMYclKp5iULI1axgUuDOU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignments · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -32,6 +32,10 @@
           <div class="field-hint" id="i-points-note"></div></div>
         <div class="field"><label for="i-alldate">Due date</label><input id="i-alldate" type="date">
           <div class="field-hint" id="i-due-note">Leave empty for no deadline.</div></div>
+        <div class="field" id="i-lesson-wrap" style="display:none"><label for="i-lesson">Due before lesson (optional)</label>
+          <div class="row" style="gap:6px;flex-wrap:nowrap"><input id="i-lesson" type="text" inputmode="numeric" placeholder="14" style="max-width:80px">
+            <button type="button" class="btn btn-ghost btn-sm" id="i-lesson-fill">Fill dates</button></div>
+          <div class="field-hint" id="i-lesson-note">Fills the due dates from the academy calendar.</div></div>
       </div>
       <section id="i-setup" style="display:none;margin:4px 0 16px">
         <h3 style="margin:0 0 4px;font-size:1.02em">How cadets do this work <span id="i-setup-info"></span></h3>
@@ -197,6 +201,7 @@
     import { esc, runPage, wireModalDismiss, iconHTML, infoHTML } from '../js/util.js';
     import * as I from '../js/faculty-items.js';
     import * as LK from '../js/lesson-link.js';
+    import * as TD from '../js/term-days.js';
     import { mountFreeResponse, loadManifest } from '../js/free-response-ui.js';
     import { emptyEditor, editorFromContent, applyKeys, contentFromEditor } from '../js/free-response.js';
     import { loadQuestionKeys } from '../js/faculty-lessons.js';
@@ -211,6 +216,7 @@
 
     let vm = null;               // { items, sections, kinds }
     let backups = { builds: {}, error: null };   // the Gemini build list, only used to pick the Launch address
+    let termDays = { teachingDays: null, missingColumn: true, error: null };   // the term's M-days and T-days (terms.teaching_days)
     let editing = null;          // the assignment being edited, or null for a new one
     let saving = false;
     let fr = null;               // the free-response question editor (shown when the work is a typed response)
@@ -263,7 +269,10 @@
 
       if (!ctx.currentOffering) { root.innerHTML = head() + `<div class="alert alert-warn">No course access found.</div>`; return; }
       root.innerHTML = head() + `<div class="center-load"><span class="spinner"></span><span>Loading…</span></div>`;
-      vm = await I.loadItems(db, ctx.currentOffering);
+      termDays = { teachingDays: null, missingColumn: true, error: null };
+      [vm, termDays] = await Promise.all([I.loadItems(db, ctx.currentOffering),
+        TD.loadOfferingTermDays(db, ctx.currentOffering).catch(e => ({ teachingDays: null, missingColumn: false, error: e }))]);
+      if (termDays.error) console.error('term days read failed', termDays.error);
       if (vm.error) {
         console.error('items load failed', vm.error);
         root.innerHTML = head() + `<div class="alert alert-error">${esc(I.databaseNotReady(vm.error)
@@ -437,6 +446,8 @@
       });
       $('i-daybox').addEventListener('input', () => { syncTopDate(); syncDueNote(); });
       $('i-time').addEventListener('input', syncDueNote);
+      $('i-lesson-fill').addEventListener('click', fillFromCalendar);
+      $('i-lesson').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fillFromCalendar(); } });
       $('im-save').addEventListener('click', save);
     }
 
@@ -613,6 +624,41 @@
       else if ($('i-release-hint').textContent.startsWith('A fixed')) $('i-release-hint').textContent = '';
       if (!fixed && !$('i-release-hint').textContent) $('i-release-hint').textContent = 'Each cadet sees it in the days before their own deadline.';
     }
+    // "Due before lesson": the term's calendar days give each track's date, the night before that track's meeting.
+    // Hidden until migration 092 is applied; shown, but unusable, when the term's days are not loaded yet.
+    function syncLessonField() {
+      const show = !termDays.missingColumn;
+      $('i-lesson-wrap').style.display = show ? '' : 'none';
+      $('i-lesson').value = '';
+      const loaded = !!termDays.teachingDays;
+      $('i-lesson').disabled = !loaded; $('i-lesson-fill').disabled = !loaded;
+      $('i-lesson-note').style.color = '';
+      $('i-lesson-note').textContent = loaded ? 'Fills the due dates from the academy calendar.'
+        : termDays.error ? "The term's calendar days could not be read, so dates are typed by hand."
+        : "This term's M-days and T-days are not loaded yet. A site administrator loads them for the term.";
+    }
+    function fillFromCalendar() {
+      const n = $('i-lesson').value.trim();
+      const plan = TD.fillPlan(termDays.teachingDays, n, I.meetingDays(vm.sections), I.isTwoTrack(vm.sections),
+        $('i-time').value.trim() || I.DEFAULT_TIME);
+      const note = $('i-lesson-note');
+      note.style.color = plan.problem ? 'var(--alert-error-fg)' : '';
+      note.textContent = plan.problem || plan.note;
+      if (plan.problem) return;
+      if (plan.dayDates) {
+        document.querySelectorAll('#i-daybox [data-day]').forEach(el => { if (plan.dayDates[el.dataset.day]) el.value = plan.dayDates[el.dataset.day]; });
+        syncTopDate();
+      } else $('i-alldate').value = plan.allDate;
+      // A section with a date of its own (More options) keeps it, and that date wins at save. Say so, never clear it.
+      const own = [...document.querySelectorAll('#i-sections [data-sec]')].filter(el => {
+        if (!el.value) return false;
+        const sec = (vm.sections || []).find(s => s.id === el.dataset.sec);
+        const filled = plan.dayDates ? plan.dayDates[(sec?.meeting_days || []).find(d => plan.dayDates[d])] : plan.allDate;
+        return el.value !== filled;
+      }).length;
+      if (own) note.textContent += ` ${own === 1 ? '1 section has' : `${own} sections have`} a date of its own under More options, which still applies. Clear it there to use the filled date.`;
+      syncDueNote();
+    }
     // The top Due date shows the shared date only when every track has the same one.
     function syncTopDate() {
       const vals = [...document.querySelectorAll('#i-daybox [data-day]')].map(el => el.value);
@@ -759,6 +805,7 @@
       if (two) syncTopDate();
       $('i-time').value = sched.time;
       $('i-zone-note').textContent = zoneNote();
+      syncLessonField();
       $('i-sections').innerHTML = sectionRows(sched.sectionDates);
       syncDueNote();
       // A new form is closed. A saved one opens when anything in it is not the default, so nothing set is hidden.

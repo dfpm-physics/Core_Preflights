@@ -134,7 +134,8 @@
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
-        "docs/operations/SYSTEM_GUIDE.md"
+        "docs/operations/SYSTEM_GUIDE.md",
+        "site/js/term-days.js"
       ],
       "note": "Summarises the shared-state rules and the operating contract. Must never contain what SYSTEM_GUIDE.md may contain — help docs are public at every tier."
     },
@@ -262,11 +263,12 @@
       "doc": "site/help/director-assignment-setup.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-11-13",
+      "reviewed": "2026-12-07",
       "sources": [
         "site/faculty/items.html",
         "site/js/faculty-items.js",
         "site/js/tutor-setup-file.js",
+        "site/js/term-days.js",
         "site/faculty/questions.html",
         "site/js/faculty-questions.js",
         "site/js/problem-file.js",

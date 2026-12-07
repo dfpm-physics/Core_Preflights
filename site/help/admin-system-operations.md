@@ -57,6 +57,15 @@ director can make it active from its checklist, once no other term of the same c
 Only a site administrator makes a **term**, makes somebody **else** the director of a new course, or
 deletes a course for a term.
 
+**A term holds its M-days and T-days** (2026-12-07). Which dates are M-days and which are T-days
+comes from the academy calendar, copied into the site as a file. When a site administrator makes a
+new term, **From the academy calendar** fills its code, name and dates from that file, and the term
+stores its M-days and T-days. For a term that already exists, use **M-days and T-days of each term**
+on **Courses and terms**: choose the calendar term and select **Load days**. Every course in the term
+then reads those days, and the Assignments page uses them to fill due dates. Loading days changes no
+assignment. This needs a database update (migration 092); until it is applied the form still fills
+from the calendar, but no days are stored and the load section is not shown.
+
 **Staff accounts work the same way** (2026-07-27): a new instructor is created on a derived default
 — their last name plus `1234` — is forced to replace it before PREP will do anything, and can be
 put back on it by a course director from **Admin → Staff**. **Only a site administrator creates a

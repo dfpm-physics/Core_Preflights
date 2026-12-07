@@ -6,6 +6,49 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (a term holds its M-days and T-days; "Due before lesson" on Assignments; branch `claude/v2-assignments-0a653c`, not committed)
+
+- **What.** (1) Migration `app/092_term_teaching_days.sql` (with its rollback) adds one nullable column, `terms.teaching_days`
+  (jsonb): the term's teaching days copied from `site/data/academic-calendar.json`, `{source, copied_at, days: [{date, track,
+  n, soc}], cancelled: [...]}`. NULL means not loaded yet. No policy changes: only a site administrator writes `terms`.
+  (2) New DOM-free module `site/js/term-days.js`: what a term stores, the night-before date, and what the form fills.
+  (3) The Assignments form (`site/faculty/items.html`) has **Due before lesson** beside **Due date**: type a lesson number,
+  select **Fill dates**, and each track's date becomes the night before that track's meeting (M14, T14) at the form's time.
+  It fills only M and T sections, names a cancelled or missing lesson instead of guessing, and every date stays editable.
+  (4) Courses and terms (`site/faculty/terms.html`), administrators only: both new-term forms (the guided setup and the
+  separate form under Advanced) have **From the academy calendar**, which fills the code, name and dates and, once 092 is
+  applied, stores the term's days in the same insert (`createTerm` in `site/js/faculty-terms.js` names `teaching_days` only
+  when there are some, so any other term is written exactly as before). A new card, **M-days and T-days of each term**,
+  loads or replaces the days of a term that already exists, such as Spring 2027; it asks before replacing and before loading
+  a calendar term whose code differs, and a refusal (no row changed) is reported as a refusal. The card is hidden until 092
+  is applied. Loading changes no assignment. Built on `v2` at `599a52e`, which holds the faculty course-setup work
+  (`0668d92`) that changed the same two files.
+- **Why.** The course director: "I'd like the creation of the semester / term to grab all M and T days from the file and then
+  all courses that semester will have the knowledge." He chose a database column over reading the file by term code.
+- **Proved.** New offline suite `tests/app-schema/test-term-days.mjs` (96 pass, including the terms-page helpers, the
+  `createTerm` insert with and without days, and a refused load), against the real Spring 2027 calendar (M1 on
+  6 Jan 2027, T41 on 14 May 2027) and the cancelled Fall 2025 M7. The items, lesson-link, form-layout, course-days and schema
+  suites still pass, and so do `test-faculty-terms` (180), `test-nav` and `test-tutorials`. `node --check` on both pages'
+  inline scripts. CSP hashes rebuilt (`csp_pages.py`: 0 problems). `admin-system-operations.md` has a paragraph on loading a
+  term's days, with `term-days.js` added to its sources.
+  `director-assignment-setup.md` has a new section; its `reviewed` date is bumped and `term-days.js` is listed as a source.
+  `docs/decisions/V2-DATA-MODEL.md` has the 092 row.
+- **Reviewed** by two independent reviewers (database lens; page and dates lens): no blockers. Fixed from their notes:
+  **Fill dates** no longer writes the academy lesson number into **Assignment number**; it says when a section's own date
+  (More options) still applies, and that a section on another day needs its date by hand; the "before 092" check now
+  needs the error to name `teaching_days`, so a different missing column shows as a real fault; a failure loading the
+  calendar cannot stop the Courses and terms page. Not changed: loading days is last-write-wins (administrators only).
+  The page code is tested by its helpers and by reading the page source, not by driving the page.
+- **Proved on a throwaway database** (`scripts/staging/test_term_days_scratch.py`, new; 29 pass): built through 088, then
+  apply, rollback, re-apply and flagged rollback, with matching schema fingerprints; the real Spring 2027 days are accepted;
+  bad shapes are refused; a director cannot load days but can read them; an administrator can load them. Its first run caught
+  a check that let an object with no `days` through (NULL passes a CHECK); fixed with `coalesce` before the second run.
+  The database was dropped after each run. The real staging `app` schema was not touched.
+- **Not done.** 092 is not applied to any shared database. Until it is, the Assignments field and the load card stay
+  hidden, and a term made from the calendar stores no days. Not checked in a browser (staging has no test login). `.ai/instructions/CORE.md` §2 still says
+  the M/T days are not in the database; change it when 092 is applied. The per-course release window and removing the
+  W, R and F day choices are asked for and not started.
+
 ## 2026-12-04 — Matthew Recker via Claude (any faculty member can set up and direct a course; only admins make staff logins)
 
 - **Why.** The course director: faculty were being made site administrators only so they could make a course, which also

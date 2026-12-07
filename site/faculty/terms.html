@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-J2LuMFQeYPbw0K0bBR/RG59H8Rhdx9I0ccvKayJjOXY=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-T0LBT1KcGq7cZH2t4BrMrcJJmcEkZ/ODlVbdw/zO1xo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Courses and terms · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -24,6 +24,7 @@
     import { esc, runPage } from '../js/util.js';
     import * as T from '../js/faculty-terms.js';
     import * as CD from '../js/course-days.js';
+    import * as TD from '../js/term-days.js';
     import { setPref, flushPrefs } from '../js/prefs.js';
 
     const ctx = await bootstrap({ require: 'faculty' });
@@ -38,6 +39,8 @@
     let state = null;      // { offerings, courses, terms, instructors }
     let preview = null;    // { plan, src, tgt, key } for the dry run on screen
     let busy = false;
+    let cal = null;        // the academy calendar file (administrators only), or null when it could not be read
+    let termDays = { available: false, byId: {} };   // what each term holds (migration 092); available=false before 092
 
     function init() {
       initTheme();
@@ -60,7 +63,7 @@
 
     async function load(flash = '', focusId = '') {
       const root = $('main');
-      const [o, c] = await Promise.all([T.loadOfferings(db), T.loadCatalogue(db)]);
+      const [o, c] = await Promise.all([T.loadOfferings(db), T.loadCatalogue(db), isAdmin() ? loadCalendarBits() : null]);
       if (o.error || c.error) {
         console.error('terms load failed', o.error || c.error);
         root.innerHTML = head() + `<div class="alert alert-error">Could not load: ${esc(T.termsError(o.error || c.error))}</div>`;
@@ -70,8 +73,93 @@
       preview = null;
       lists = await loadLists(focusId);
       root.innerHTML = head() + (flash ? `<div class="alert alert-info" id="flash">${esc(flash)}</div>` : '') +
-        setupHtml() + checklistsHtml() + listHtml() + rolloverHtml() + advancedHtml();
+        setupHtml() + checklistsHtml() + listHtml() + termDaysHtml() + rolloverHtml() + advancedHtml();
       wire();
+    }
+
+    /* ── The academy calendar: a new term's fields and its M-days and T-days (administrators; migration 092) ── */
+    // Loaded only for an administrator, because only an administrator makes terms. Neither failure stops the page: without
+    // the file nothing is offered, and before 092 the form still fills from it but stores no days.
+    async function loadCalendarBits() {
+      try {
+        const [k, d] = await Promise.all([TD.loadCalendar(), TD.loadTermsDays(db)]);
+        if (k.error) console.error('calendar file', k.error);
+        if (d.error) console.error('term days', d.error);
+        cal = k.calendar;
+        termDays = d;
+      } catch (e) {
+        console.error('calendar bits', e);   // the page still loads; it offers nothing from the calendar
+        cal = null; termDays = { available: false, byId: {} };
+      }
+    }
+    // The fields each new-term form fills from a calendar pick: code, name, first and last class day.
+    const CAL_FIELDS = { 'su-t': ['su-tcode', 'su-tlabel', 'su-tstart', 'su-tend'], t: ['t-code', 't-label', 't-start', 't-end'] };
+    const calHint = () => termDays.available ? 'Pick a term to fill the code, name and dates, and to store its M-days and T-days with it.'
+      : 'Pick a term to fill the code, name and dates.';
+    function calPickHtml(prefix, selected = '') {
+      if (!cal) return '';
+      const made = new Set(state.terms.map(t => t.code));
+      const opts = TD.calendarTermChoices(cal).map(t => `<option value="${esc(t.code)}"${selected === t.code ? ' selected' : ''}>${esc(t.label)}${made.has(t.code) ? ' (already made)' : ''}</option>`).join('');
+      const note = TD.pickNote(TD.calendarTerm(cal, selected), termDays.available) || calHint();
+      return `<div class="field" style="grid-column:1/-1;max-width:520px"><label for="${prefix}-cal">From the academy calendar</label>
+        <select id="${prefix}-cal" data-cal-prefix="${prefix}"><option value="">Type it in myself</option>${opts}</select>
+        <div class="field-hint" id="${prefix}-cal-note">${esc(note)}</div></div>`;
+    }
+    function onCalPick(prefix) {
+      const code = $(`${prefix}-cal`).value;
+      const calTerm = code ? TD.calendarTerm(cal, code) : null;
+      const f = TD.termFormFrom(calTerm);
+      if (f) [f.code, f.label, f.startsOn, f.endsOn].forEach((x, i) => { const el = $(CAL_FIELDS[prefix][i]); if (el) el.value = x; });
+      const typed = CAL_FIELDS[prefix].some(id => $(id)?.value);
+      $(`${prefix}-cal-note`).textContent = TD.pickNote(calTerm, termDays.available)
+        || (typed ? 'No calendar term is picked, so no M-days and T-days are stored. The fields keep what is in them.' : calHint());
+    }
+    // The days to store with a new term: only when the database can hold them and a calendar term is picked.
+    const daysFromPick = (id) => (termDays.available && cal && val(id)) ? (TD.teachingDaysFrom(TD.calendarTerm(cal, val(id))) || undefined) : undefined;
+
+    // Load or replace the days of a term that already exists. Changes no assignment.
+    function termDaysHtml() {
+      if (!isAdmin() || !termDays.available) return '';
+      const choices = cal ? TD.calendarTermChoices(cal) : [];
+      const rows = state.terms.map(t => {
+        const held = termDays.byId[t.id] || null;
+        const match = cal && TD.calendarTerm(cal, t.code) ? t.code : '';
+        const opts = choices.map(c => `<option value="${esc(c.code)}"${c.code === match ? ' selected' : ''}>${esc(c.label)}</option>`).join('');
+        return `<tr data-term-days="${esc(t.id)}" data-loaded="${held ? '1' : '0'}"><td>${esc(t.label)} <span class="muted"><code>${esc(t.code)}</code></span></td>
+          <td>${held ? esc(TD.describeTeachingDays(held)) : '<span class="muted">Not loaded</span>'}</td>
+          <td>${cal ? `<select id="td-cal-${esc(t.id)}" aria-label="Calendar term for ${esc(t.label)}"><option value="">Choose…</option>${opts}</select>` : ''}</td>
+          <td>${cal ? `<button class="btn btn-ghost btn-sm" data-load-days="${esc(t.id)}">${held ? 'Load again' : 'Load days'}</button>` : ''}</td></tr>`;
+      }).join('');
+      return `<section class="card" id="sec-term-days"><h2>M-days and T-days of each term</h2>
+        <div class="sub" style="margin-bottom:8px">Every course in a term reads its M-days and T-days from here, to fill assignment due dates. Load them from the academy calendar. Loading changes no assignment.</div>
+        ${cal ? '' : '<div class="alert alert-error" id="td-no-file">The academy calendar file could not be read, so no days can be loaded. Reload the page to try again.</div>'}
+        <div class="alert alert-error" id="td-error" style="display:none"></div>
+        ${state.terms.length ? `<div class="table-wrap"><table id="term-days-table"><thead><tr><th>Term</th><th>M-days and T-days</th><th>From the calendar</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+          : '<div class="muted">No terms yet.</div>'}</section>`;
+    }
+
+    async function loadDays(termId) {
+      const err = $('td-error');
+      const show = (t) => { err.textContent = t; err.style.display = 'block'; };
+      if (busy) return;
+      err.style.display = 'none';
+      const t = state.terms.find(x => x.id === termId);
+      if (!t) return;
+      const code = $(`td-cal-${termId}`)?.value || '';
+      if (!code) { show(`Choose the calendar term for ${t.label}.`); return; }
+      const calTerm = TD.calendarTerm(cal, code);
+      const value = TD.teachingDaysFrom(calTerm);
+      if (!value) { show(`${calTerm?.label || code} has no M-days or T-days in the calendar file.`); return; }
+      if (code !== t.code && !window.confirm(`${t.label} has the code ${t.code}, but you chose ${calTerm.label} (${code}) from the calendar.\n\nLoad the days of ${calTerm.label} into ${t.label} anyway?`)) return;
+      const held = termDays.byId[termId];
+      if (held && !window.confirm(TD.replaceConfirmText(t.label, held, calTerm))) return;
+      busy = true;
+      try {
+        const r = await TD.saveTermDays(db, termId, value);
+        if (r.error) { console.error('load days failed', r.error); show(r.error.code ? T.termsError(r.error) : r.error.message); return; }
+        busy = false;
+        await load(`${t.label} now holds its M-days and T-days: ${TD.describeTeachingDays(value)}.`);
+      } finally { busy = false; }
     }
 
     /* ── Set up a course for a term (any faculty member; terms and other directors: administrators) ── */
@@ -134,6 +222,7 @@
         </div>
         ${isAdmin() ? `
         <div class="form-grid" id="su-term-new" style="--fg-min:170px;${tm === 'new' ? '' : 'display:none'}">
+          ${calPickHtml('su-t', d.term.calCode || '')}
           <div class="field"><label for="su-tcode">Code</label><input id="su-tcode" type="text" placeholder="spring-2027" maxlength="40" value="${v(d.term.code)}"></div>
           <div class="field"><label for="su-tlabel">Name</label><input id="su-tlabel" type="text" placeholder="Spring 2027" maxlength="60" value="${v(d.term.label)}"></div>
           <div class="field"><label for="su-tstart">First class day</label><input id="su-tstart" type="date" value="${v(d.term.startsOn)}"></div>
@@ -158,7 +247,8 @@
       const mode = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value || 'existing';
       return {
         course: { mode: mode('su-cm'), id: $('su-course').value, code: $('su-ccode').value, title: $('su-ctitle').value, department: $('su-cdept').value, meetingDays: readDays('su-c') },
-        term: { mode: mode('su-tm'), id: $('su-term').value, code: val('su-tcode'), label: val('su-tlabel'), startsOn: val('su-tstart'), endsOn: val('su-tend') },
+        term: { mode: mode('su-tm'), id: $('su-term').value, code: val('su-tcode'), label: val('su-tlabel'), startsOn: val('su-tstart'), endsOn: val('su-tend'),
+                calCode: val('su-t-cal'), teachingDays: daysFromPick('su-t-cal') },
         directorId: val('su-director'),
       };
     }
@@ -178,7 +268,8 @@
         $('sec-setup')?.scrollIntoView({ block: 'start' });
         return;
       }
-      draft = null; setupNote = { text, ok: true };
+      const daysNote = res.made.termCreated && form.term.teachingDays ? ' The term holds its M-days and T-days from the academy calendar.' : '';
+      draft = null; setupNote = { text: text + daysNote, ok: true };
       if (!isAdmin()) {
         // The person just became a director, which the page learns only at sign-in (ctx.courses). Make the new course
         // the current one and reload, so the checklist, the Students link and the Active button appear for it.
@@ -287,6 +378,7 @@
 
         <h3 style="margin-top:18px">New term</h3>
         <div class="form-grid" style="--fg-min:170px">
+          ${calPickHtml('t')}
           <div class="field"><label for="t-code">Code</label><input id="t-code" type="text" placeholder="spring-2027" maxlength="40"></div>
           <div class="field"><label for="t-label">Label</label><input id="t-label" type="text" placeholder="Spring 2027" maxlength="60"></div>
           <div class="field"><label for="t-start">First class day</label><input id="t-start" type="date"></div>
@@ -327,12 +419,12 @@
       await load(`Course ${form.code.trim()} created.`);
     }
     async function saveTerm() {
-      const form = { code: $('t-code').value, label: $('t-label').value, startsOn: $('t-start').value, endsOn: $('t-end').value };
+      const form = { code: $('t-code').value, label: $('t-label').value, startsOn: $('t-start').value, endsOn: $('t-end').value, teachingDays: daysFromPick('t-cal') };
       const problems = T.checkTerm(form);
       if (problems.length) { showCreateError(problems.join(' ')); return; }
       const r = await T.createTerm(db, form);
       if (r.error) { console.error('create term failed', r.error); showCreateError(T.termsError(r.error)); return; }
-      await load(`Term ${form.label.trim()} created.`);
+      await load(`Term ${form.label.trim()} created.` + (form.teachingDays ? ' It holds its M-days and T-days from the academy calendar.' : ''));
     }
     async function saveOffering() {
       const form = { courseId: $('o-course').value, termId: $('o-term').value, directorId: $('o-director').value,
@@ -480,6 +572,8 @@
         $('c-save').addEventListener('click', () => guarded(saveCourse));
         $('t-save').addEventListener('click', () => guarded(saveTerm));
         $('o-save').addEventListener('click', () => guarded(saveOffering));
+        document.querySelectorAll('[data-cal-prefix]').forEach(sel => sel.addEventListener('change', () => onCalPick(sel.dataset.calPrefix)));
+        document.querySelectorAll('[data-load-days]').forEach(btn => btn.addEventListener('click', () => loadDays(btn.dataset.loadDays)));
       }
       {
         $('su-go').addEventListener('click', () => guarded(doSetup));

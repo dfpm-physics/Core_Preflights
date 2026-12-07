@@ -39,6 +39,14 @@ To type the details yourself, open **Enter the details by hand**. Enter the **Tu
 
 Add the questions before you publish. The page does not let you publish an assignment that has none.
 
+## Fill the due dates from the academy calendar
+
+Next to **Due date** is **Due before lesson**. Type a lesson number and select **Fill dates**. The page fills each track's date from the academy calendar: the M-day sections are due the night before that lesson's M-day, and the T-day sections the night before its T-day. The time is the deadline time in **More options** (23:59 unless you change it). A line under the field says which dates it filled.
+
+Check the number. It is the academy's lesson number (M14, T14), which is not always your course's own lesson number. Every date can still be changed by hand, and nothing is saved until you select **Save assignment**.
+
+The page does not fill a lesson the calendar does not have, such as a cancelled one, and says so. It fills only M-day and T-day sections. A section that meets on another day keeps an empty date: enter it by hand before you save. A section that has a date of its own under **More options** keeps that date, and the line under the field says so. Clear it there to use the filled date. If the term's calendar days are not loaded yet, the field is grayed out and says so. A site administrator loads them for the term.
+
 ## Write an expression question
 
 An expression question has an answer such as `m*v^2/2`. The site marks it with fixed rules. No AI marks it.
