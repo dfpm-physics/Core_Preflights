@@ -270,18 +270,26 @@ export function removeStaff(ctx, instructorId) {
   });
 }
 
-/** Replace a person's section-scoped rows with exactly `sectionIds`. */
+/**
+ * Replace a person's section-scoped rows with exactly `sectionIds`.
+ *
+ * The retired role 'grader' is written back as 'instructor', which gives the same rights. Since migration 093 the
+ * database refuses a NEW grader row, and after the delete below a person whose only rows were section rows no longer
+ * holds one, so writing 'grader' again would be refused and leave them with no section at all.
+ */
 export async function setStaffSections(ctx, instructorId, role, sectionIds) {
-  await db.from('staff_assignments').delete()
+  const del = await db.from('staff_assignments').delete()
     .eq('course_offering_id', ctx.currentOffering)
     .eq('instructor_id', instructorId)
     .not('section_id', 'is', null);
+  if (del.error) return del;
   if (!sectionIds.length) return { error: null };
+  const writeRole = (!role || role === 'grader') ? 'instructor' : role;
   return db.from('staff_assignments').insert(sectionIds.map(id => ({
     instructor_id: instructorId,
     course_offering_id: ctx.currentOffering,
     section_id: id,
-    role: role || 'instructor',
+    role: writeRole,
   })));
 }
 
@@ -297,13 +305,18 @@ export async function setStaffSections(ctx, instructorId, role, sectionIds) {
  * silently re-promotes. The caller passes the person's existing role and this writes that.
  */
 
-/** Add one person to one section. Idempotent — re-dropping the same name changes nothing. */
+/**
+ * Add one person to one section. Idempotent — re-dropping the same name changes nothing.
+ *
+ * The retired role 'grader' is written as 'instructor' (the same rights): since migration 093 the database refuses a
+ * grader row for somebody who holds none in the offering, which is the case once their last section was removed.
+ */
 export function addStaffSection(ctx, instructorId, role, sectionId) {
   return db.from('staff_assignments').upsert({
     instructor_id: instructorId,
     course_offering_id: ctx.currentOffering,
     section_id: sectionId,
-    role: role || 'instructor',
+    role: (!role || role === 'grader') ? 'instructor' : role,
   }, { onConflict: 'instructor_id,course_offering_id,section_id' });
 }
 

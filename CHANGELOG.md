@@ -6,6 +6,30 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (database guards on staff rows; logins are recorded)
+
+- **Why.** The rest of the staff gaps from the review of the any-faculty-can-direct change, which need the database.
+- **Database, migration `app/093_staff_guards.sql` (written, NOT applied anywhere real).** For a request (not a
+  server-side connection): (1) the retired role `grader` can be written only for a person who already holds it in that
+  course, so the rows that exist keep working, and a grader row cannot be given to another person or moved to another
+  course; (2) nobody but a site administrator can leave a course with no director, whether by removing, demoting or
+  moving director rows, and also not when two directors remove each other at the same moment (the course row is locked
+  while it is checked). (3) `credential_events` takes two more events,
+  `staff_login_created` and `student_login_created`. Rollback file in `supabase/migrations/app/rollback/`.
+- **Edge functions `create-instructor` and `provision-students`.** Each login they make is now recorded in
+  `credential_events`, with who made it. A failed record does not undo the login; it is reported in the function log.
+  **Not deployed.** Apply 093 first, or the record is refused (the login is still made).
+- **Page code.** Adding a person to a section (`addStaffSection`, and the unused `setStaffSections`) writes `instructor`
+  for a grader, which gives the same rights; otherwise a grader whose last section was removed could not be given one
+  again. `setStaffSections` now stops if its delete fails.
+- **Proof.** `scripts/staging/test_staff_guards_scratch.py`: 49 of 49 checks pass on a throwaway database on the staging
+  server (built through 092, applied, rolled back, re-applied; the schema fingerprint matches both ways; the rollback also
+  works with a new-event row already in the log; two sessions show the director race is refused).
+- **Docs.** `PROJECT.md` (grader, the three staff functions) and the migration list in `docs/decisions/V2-DATA-MODEL.md`
+  (091 and 093). **Test.** `test-staff-guards.mjs` checks both functions write the record.
+- **Not done.** Nothing applied or deployed. A director can still add a new cadet record with any cadet ID that is not in
+  PREP yet; that is a separate decision for the course director.
+
 ## 2026-12-07 — Matthew Recker via Claude (staff removal keeps a director; Reset follows the admin rule)
 
 - **Why.** Follow-up to the 2026-12-04 change that lets any faculty member direct a course: small gaps in who may remove

@@ -123,8 +123,10 @@ the live equivalent is `ctx.isDirectorForCurrent()` from `site/js/auth.js`, desc
 In `app` the equivalent is `staff_assignments.role`, whose CHECK admits a **fourth** value,
 `grader`. It is **retired as of 2026-07-27** and no UI offers it: it meant "grades only, no
 authoring", but authoring is gated on *director* everywhere it is gated at all, so it was
-privilege-identical to `instructor`. The constraint is unchanged (DDL on `app` is sealed) and any
-existing row keeps working, labelled as retired rather than silently shown as something else.
+privilege-identical to `instructor`. The constraint is unchanged and any existing row keeps working,
+labelled as retired rather than silently shown as something else. Since migration `app/093` a request
+can no longer write a NEW `grader` (only a person who already holds one in that offering keeps it), and
+a request by anybody but a global admin cannot leave an offering with no director.
 
 The `app` "— all my sections —" scope is `actionableSections()` (schema.js) — sections you *teach*,
 intersected with what you may see, falling back to what you may see when you teach none. That
@@ -248,10 +250,10 @@ Deployed to Supabase (`supabase/functions/`). All verify the caller's JWT and au
 
 | Function | Purpose |
 |---|---|
-| `create-instructor` | Creates Supabase Auth user + `instructors` row + `staff_assignments` row; rolls back on partial failure. **Derives** the password (last name + `1234`, surname cut at the first hyphen/space) and sets `must_change_password` — the caller sends none, and one is accepted only from a global admin (the unbuilt tier D). Roles are `director`/`instructor`/`system_admin`; **`grader` is refused** as of 2026-07-27. **Callable by a global admin only** since 2026-12-04 (a director adds existing people instead); `course_offering_id` may be omitted for `instructor`, which makes a login with no course |
-| `remove-instructor` | Removes course access or clears `is_global_admin`; only SAs can remove other SAs |
+| `create-instructor` | Creates Supabase Auth user + `instructors` row + `staff_assignments` row; rolls back on partial failure. **Derives** the password (last name + `1234`, surname cut at the first hyphen/space) and sets `must_change_password` — the caller sends none, and one is accepted only from a global admin (the unbuilt tier D). Roles are `director`/`instructor`/`system_admin`; **`grader` is refused** as of 2026-07-27. **Callable by a global admin only** since 2026-12-04 (a director adds existing people instead); `course_offering_id` may be omitted for `instructor`, which makes a login with no course. Writes `staff_login_created` to `credential_events` (migration 093); a failed record does not undo the login |
+| `remove-instructor` | Removes course access or clears `is_global_admin`; only SAs can remove other SAs. Given a course, it refuses a person who holds no staff row in it, and refuses a non-admin removing the only director (an SA target skips both checks) |
 | `reset-staff-password` | Puts one staff member back on that derived default and flags them for forced rotation. **Accepts no password parameter and rejects a request carrying one**, exactly like the student equivalent. Narrower authorization, though: **directors and system admins only** (not any staff member), and a director may not reset a system admin |
-| `provision-students` | Bulk-creates Supabase Auth accounts for enrolled students where `auth_user_id IS NULL`; **email = the real address in `students.email`** (a student without one is skipped, not given a fabricated address), password = last 6 digits of the cadet ID, and the account is flagged `must_change_password`; runs serially; continues on individual failures; returns `{ success, count, errors, skipped_no_email }` |
+| `provision-students` | Bulk-creates Supabase Auth accounts for enrolled students where `auth_user_id IS NULL`; **email = the real address in `students.email`** (a student without one is skipped, not given a fabricated address), password = last 6 digits of the cadet ID, and the account is flagged `must_change_password`; runs serially; continues on individual failures; returns `{ success, count, errors, skipped_no_email }`. Writes `student_login_created` to `credential_events` for each login it makes and links (migration 093) |
 | `reset-student-password` | Puts one cadet back on the default password (last 6 digits of their cadet ID) and flags them for forced rotation. **Accepts no password parameter and rejects a request carrying one** — the value is derived, so an instructor cannot choose a credential and then sign in as the student. Any staff member of the offering may call it, for a cadet of their own section or class: a staff row for one section reaches that section's cadets only, an offering-wide row (every director) reaches the whole offering (2026-12-05). The target must be reachable through an enrollment in that offering |
 | `set-own-password` | Change your own password. Exists because the forced-rotation flag lives in `app_metadata`, which a browser session cannot write — a direct `auth.updateUser()` would leave a rotated user flagged forever. Re-verifies the current password server-side (`updateUser` does not), skipping that check only under forced rotation |
 
