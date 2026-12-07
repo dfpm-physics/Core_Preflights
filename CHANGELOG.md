@@ -6,6 +6,22 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (staging: migrations 091 and 092 applied; two edge functions deployed)
+
+- **What.** Migrations `app/091_faculty_course_setup.sql` and `app/092_term_teaching_days.sql` are applied to the
+  staging project (`wkibeptktbnaddfynrwr`) and recorded in `app.migration_ledger` as applied. Both ran as
+  `prep_app_owner` through `scripts/staging/step1_apply.py`, then `NOTIFY pgrst, 'reload schema'`.
+- **Why.** The course director said "Yes, staging only" to applying both and deploying the two changed functions.
+- **Safety.** A pre-migration content snapshot was taken first and verified against live counts
+  (`_snapshots/content/pre-migration-091-092-20261207T165717Z`, git-ignored). After the apply, `content_snapshot.py
+  --check` on that folder matched every count: the real Spring 2027 content did not change.
+- **Functions.** `create-instructor` and `reset-student-password` are deployed to staging from `v2` with
+  `scripts/staging/deploy_functions.py` (`--verify`: create-instructor version 2, reset-student-password version 7).
+  The first try failed with HTTP 401 because the Management API access token had expired; the course director made a
+  new one, and the second try worked.
+- **Not done.** Nothing was applied to or deployed on production. No page was checked in a browser. The ledger still lists 089 and 090 with no file on `v2`; those come
+  from the unmerged feedback-triage branch and are unchanged.
+
 ## 2026-12-07 — Matthew Recker via Claude (a term holds its M-days and T-days; "Due before lesson" on Assignments; branch `claude/v2-assignments-0a653c`, not committed)
 
 - **What.** (1) Migration `app/092_term_teaching_days.sql` (with its rollback) adds one nullable column, `terms.teaching_days`
