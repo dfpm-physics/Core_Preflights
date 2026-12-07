@@ -46,7 +46,7 @@ Newest entries first. Dates are `YYYY-MM-DD`.
 - **Not done.** Nothing was applied to or deployed on production. No page was checked in a browser. The ledger still lists 089 and 090 with no file on `v2`; those come
   from the unmerged feedback-triage branch and are unchanged.
 
-## 2026-12-07 — Matthew Recker via Claude (a term holds its M-days and T-days; "Due before lesson" on Assignments; branch `claude/v2-assignments-0a653c`, not committed)
+## 2026-12-07 — Matthew Recker via Claude (a term holds its M-days and T-days; "Due before lesson" on Assignments; commit `b14243f` on `v2`)
 
 - **What.** (1) Migration `app/092_term_teaching_days.sql` (with its rollback) adds one nullable column, `terms.teaching_days`
   (jsonb): the term's teaching days copied from `site/data/academic-calendar.json`, `{source, copied_at, days: [{date, track,
@@ -88,6 +88,9 @@ Newest entries first. Dates are `YYYY-MM-DD`.
   hidden, and a term made from the calendar stores no days. Not checked in a browser (staging has no test login). `.ai/instructions/CORE.md` §2 still says
   the M/T days are not in the database; change it when 092 is applied. The per-course release window and removing the
   W, R and F day choices are asked for and not started.
+- **How it landed.** Approved as one change, then committed as `b14243f`. The push went straight to `v2`, not to the
+  work branch, because that branch had been created to track `origin/v2`. The course director chose to keep it on `v2`
+  (2026-12-07). Nothing else moved: `main` did not change, nothing was deployed, and 092 is not applied.
 
 ## 2026-12-04 — Matthew Recker via Claude (plan: build real classes on staging, then move to a new paid project)
 
