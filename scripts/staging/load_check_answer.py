@@ -48,6 +48,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import db_target  # noqa: E402
+import real_guard  # noqa: E402  (every commit refuses if a real class moved)
 import v2_gate_lib as lib  # noqa: E402
 from serve_local import read_targets  # noqa: E402
 
@@ -547,8 +548,8 @@ def main(argv=None):
         sys.exit("REFUSED  the staging address in config.js is not the staging project.")
     anon = staging["anon"]
 
-    import psycopg2
-    conn = psycopg2.connect(url, connect_timeout=15)
+    import psycopg2  # noqa: F401
+    conn = real_guard.connect(url, connect_timeout=15)
     cur = conn.cursor()
     print(f"target   staging project {ref}")
     print(f"mode     {'COMMIT' if args.commit else 'dry run (rolled back; no request is sent; add --commit to run)'}")

@@ -27,7 +27,8 @@ point of P0.5.
 - Python, for the local server (`scripts/staging/serve_local.py`)
 - A seeded staging database: `scripts/staging/seed_staging.py` creates the director and cadet
   logins these scripts use (its header lists them). Run it first, and again to move deadlines back
-  around today.
+  around today. While staging holds real classes the seed needs `--beside-real` and the course
+  director's word (`docs/operations/STAGING-REAL-CONTENT.md`).
 
 ## Logins: seeded staging accounts, no credential file
 

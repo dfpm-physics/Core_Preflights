@@ -29,6 +29,11 @@ the width of each range; more than 50 numbers for one file means someone else wa
 CONNECTION   --env-file PATH (alias --dotenv) with --tier owner for migrations (default), or --url-env NAME for a
 scratch database. --set-role NAME runs SET ROLE after connecting (a scratch database connected as a superuser).
 
+STAGING HOLDS REAL CLASSES (since 2026-12-04)   On the staging project's own database, --commit also needs
+--content-snapshot FOLDER: a pre-migration snapshot from content_snapshot.py, of this same database, taken under two
+hours ago, that still verifies against its files and the live counts. Without one nothing runs. A scratch database on
+the staging server does not need one.
+
   py -3.14 scripts/staging/step1_apply.py apply 024 025 --env-file <file> --expect-ref <ref> --allow-production-write
   py -3.14 scripts/staging/step1_apply.py apply 024 025 --env-file <file> --expect-ref <ref> --allow-production-write --commit --xid-file C:\\prep-step1\\xids.txt
 """
@@ -40,6 +45,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import step1_conn as conn  # noqa: E402
+import db_target  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 WIDE = 50
@@ -103,6 +109,38 @@ def record(path, label, x0, x1):
     return width
 
 
+def target_dbname(spec):
+    if spec.url:
+        return db_target.parse(spec.url).dbname or "postgres"
+    return (spec._kw or {}).get("dbname") or "postgres"  # noqa: SLF001 -- the env-file shape keeps it here
+
+
+def need_content_snapshot(spec, folder, check=None):
+    """On staging's own database, refuse unless `folder` is a fresh pre-migration snapshot that verifies. Exits."""
+    if spec.ref != db_target.STAGING_REF or target_dbname(spec) != "postgres":
+        return
+    import content_snapshot as cs
+    if not folder:
+        sys.exit("REFUSED  staging holds real classes. Take a snapshot first:\n"
+                 "         content_snapshot.py --url-env STAGING_DB_URL --kind pre-migration --label <migration>\n"
+                 "         then pass its folder as --content-snapshot. Nothing was run.")
+    folder = Path(folder)
+    try:
+        manifest, fails, warns = (check or cs.check)(spec.connect, folder)
+    except (OSError, ValueError) as exc:
+        sys.exit(f"REFUSED  the content snapshot could not be read ({type(exc).__name__}). Nothing was run.")
+    if manifest.get("kind") != "pre-migration" or manifest.get("project") != spec.ref \
+            or manifest.get("database", "postgres") != "postgres":
+        sys.exit("REFUSED  that folder is not a pre-migration snapshot of staging's own database. Nothing was run.")
+    if not cs.fresh_enough(manifest):
+        sys.exit("REFUSED  that snapshot is more than two hours old. Take a new one. Nothing was run.")
+    if fails:
+        for f in fails:
+            print("FAIL     " + f)
+        sys.exit("REFUSED  the content snapshot does not verify. Nothing was run.")
+    print(f"snapshot {folder.name} verifies ({sum(m['count_in_transaction'] for m in manifest['tables'].values())} rows)")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -115,6 +153,8 @@ def main(argv=None):
         p.add_argument("--xid-file")
         p.add_argument("--set-role")
         p.add_argument("--root", default=str(REPO), help="repository root holding supabase/migrations (default: this one)")
+        p.add_argument("--content-snapshot", metavar="FOLDER",
+                       help="staging's own database with --commit: a verified pre-migration snapshot (content_snapshot.py)")
         if name == "sql":
             g = p.add_mutually_exclusive_group(required=True)
             g.add_argument("--file")
@@ -149,6 +189,9 @@ def main(argv=None):
             plan.append((Path(args.file).name, text, None, checksum(Path(args.file))))
         else:
             plan.append(("command", args.command, None, hashlib.sha256(args.command.encode()).hexdigest()[:12]))
+
+    if args.commit:
+        need_content_snapshot(spec, args.content_snapshot)
 
     c = spec.connect()
     c.autocommit = True

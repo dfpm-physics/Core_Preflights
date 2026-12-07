@@ -39,6 +39,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "staging"))
 import db_target  # noqa: E402
+import real_guard  # noqa: E402
 # step1_conn (imported inside connect_dotenv) reads the env file; it lives beside db_target.
 
 SCOPE_SQL = """
@@ -123,7 +124,9 @@ def main(argv=None):
 
         import psycopg2
 
-        conn = psycopg2.connect(url, connect_timeout=15)
+        # On staging every commit refuses if a real class moved (real_guard.py).
+        conn = (real_guard.connect(url, connect_timeout=15) if ref == db_target.STAGING_REF
+                else psycopg2.connect(url, connect_timeout=15))
     cur = conn.cursor()
     print(f"target   project {ref}")
     print(f"mode     {'COMMIT' if args.commit else 'dry run (nothing is written)'}")

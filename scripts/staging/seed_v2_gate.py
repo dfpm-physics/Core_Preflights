@@ -29,6 +29,10 @@ neither course.
 
 STAFF   gatedirector@ directs both offerings. gateinstructor@ teaches section VM only.
 PASSWORDS   staff: last name in lower case + 1234. cadets: last 6 digits of the id. (The site's own rule.)
+REAL CLASSES  Since 2026-12-04 staging also holds real classes for the next term. Every run goes through
+        real_guard.py: it refuses if a course or term this seed builds is real, refuses while any real row exists
+        unless --beside-real is given (ask the course director: the seeded logins are guessable), and rolls back
+        if any real row was added, changed or removed.
 SAFETY  Staging only, through db_target.py. Dry run by default (runs everything, rolls back).
         Re-runnable: it moves the deadlines and work times back around today and changes nothing else.
 
@@ -47,6 +51,7 @@ import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import db_target  # noqa: E402
+import real_guard  # noqa: E402
 from v2_gate_lib import Builder, days, iso  # noqa: E402
 
 NS = uuid.UUID("0b4f6a52-91d3-4c57-8e0a-5c3f2d9b7a41")
@@ -280,6 +285,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--expect-ref", required=True)
     ap.add_argument("--commit", action="store_true")
+    ap.add_argument("--beside-real", action="store_true",
+                    help="seed even though the database holds real classes (ask the course director first)")
     args = ap.parse_args(argv)
     url = os.environ.get("STAGING_DB_URL", "").strip()
     if not url:
@@ -291,26 +298,18 @@ def main(argv=None):
     import psycopg2
 
     conn = psycopg2.connect(url, connect_timeout=15)
-    cur = conn.cursor()
     print(f"target   staging project {ref}")
     print(f"mode     {'COMMIT' if args.commit else 'dry run (rolled back; add --commit to write)'}")
-    try:
-        seed(cur)
+    def work(c):
+        seed(c)
         print("after seeding:")
-        counts(cur)
-        if args.commit:
-            conn.commit()
-            print("committed.")
-        else:
-            conn.rollback()
-            print("rolled back. Nothing written.")
-    except Exception as exc:  # noqa: BLE001
-        conn.rollback()
-        print(f"FAILED, rolled back. {type(exc).__name__}: {str(exc).strip().splitlines()[0]}")
-        return 1
+        counts(c)
+
+    try:
+        return real_guard.guarded(conn, work, commit=args.commit, beside_real=args.beside_real,
+                                  course_codes=(ENTRY_CODE, VECTOR_CODE), term_codes=("fall-2026",))
     finally:
         conn.close()
-    return 0
 
 
 if __name__ == "__main__":
