@@ -6,6 +6,30 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (cutover plan updated with what was built; restore proven again; one guard gap closed)
+
+- **What.** (1) `docs/operations/V2-PAID-PROJECT-CUTOVER.md` is committed (it was written 2026-12-04, entry below) and
+  updated: Phase 0 steps 1, 2, 5, 6 and 7 and the Phase 3 copy are marked built, the writer table says which writers are
+  guarded, gated or not guarded, and open questions 1 (the term is `spring-2027`) and 4 (staging has no test logins
+  now) are answered. Its DOC-SOURCES entry now lists the guard, snapshot, restore and copy scripts. (2)
+  `content_restore.py` compares only the columns a snapshot saved and names any newer column in a note. (3)
+  `backfill_paths.py --dotenv` on staging now connects through the real-content guard, as `--url-env` already did
+  (`real_guard.connection_class()`, and an optional `connection_factory` on `step1_conn.Spec.connect`). (4)
+  `STAGING-REAL-CONTENT.md` and `STEP1-TOOLS.md` were re-read against their sources and corrected.
+- **Why.** (2) The Phase 0 step 7 restore test failed on `terms`: this repository has migration 092 (`terms.teaching_days`)
+  and staging does not, so every restored term carried one extra empty column. No saved value was lost; the compare was
+  too strict for a schema that is ahead of the snapshot. (3) The `--dotenv` path used a plain connection on staging, a
+  hole in the guard. (4) A review found claims the code does not support: "every other staging writer" is guarded
+  (`step1_apply.py`, `install_staging.py`, `migration_ledger.py` and the throwaway-database tools are not, on purpose),
+  `step1_rehearse.py` does not run the API check, and several flags and exit codes were missing. The 2026-12-04 entry
+  below counts `step1_apply.py` among the guarded writers; it is gated by the snapshot rule instead.
+- **Proven.** A fresh read-only snapshot of staging (36 rows, 17 tables) restored exactly into a throwaway database,
+  with `teaching_days` named in a note. `test_content_snapshot_scratch.py` 17 of 17 and `test_real_guard_scratch.py`
+  39 of 39 on throwaway databases; `test_step1_tools.py` 63 tests (one needs `psycopg2` and is skipped without it);
+  `test_backfill_paths.py` 14 of 14.
+- **Not done.** The nightly snapshot is still not scheduled: that needs the course director's OK. Nothing was written to
+  the staging project's own database, and production was not touched.
+
 ## 2026-12-07 — Matthew Recker via Claude (a term holds its M-days and T-days; "Due before lesson" on Assignments; branch `claude/v2-assignments-0a653c`, not committed)
 
 - **What.** (1) Migration `app/092_term_teaching_days.sql` (with its rollback) adds one nullable column, `terms.teaching_days`
@@ -48,6 +72,31 @@ Newest entries first. Dates are `YYYY-MM-DD`.
   hidden, and a term made from the calendar stores no days. Not checked in a browser (staging has no test login). `.ai/instructions/CORE.md` §2 still says
   the M/T days are not in the database; change it when 092 is applied. The per-course release window and removing the
   W, R and F day choices are asked for and not started.
+
+## 2026-12-04 — Matthew Recker via Claude (plan: build real classes on staging, then move to a new paid project)
+
+- **What.** Wrote `docs/operations/V2-PAID-PROJECT-CUTOVER.md`, registered it in `docs/DOC-SOURCES.json`, and added
+  item V2.7 to `docs/ROADMAP.md`. The plan: instructors build next term's real class content on the staging project;
+  after Fall 2026 grading closes the production project is restored to a new project (Supabase "Restore to a new
+  project"), upgraded with the same numbered `app` migrations, and filled from staging by a one-way content copy;
+  the site is then pointed at the new project. Production stays untouched and is the rollback.
+- **Why.** The course director asked whether people could build their real classes on the test database and then
+  upgrade a copy of the old one and fill it from staging. He agreed "as long as the new official database ends up on
+  the paid project." Supabase's clone guide does not say which organization a restored project lands in, so the plan
+  has a step that confirms it before anything else.
+- **What the research found.** Content tables in foreign-key order and their natural keys are in the doc. Staff are
+  mapped by email, because `app.instructors` has no email column. Question figures are stored as full public URLs that
+  name the project, and the restore copies no Storage objects, so figures need copying and rewriting. The 92 Gemini and
+  GenAI lesson pages carry the production URL themselves. The staging seeds and test tools do not delete real rows, but
+  they share course codes with real courses, and a migration or a hand clean-up can.
+- **Not done.** No script was built (not the copy script, the guards, the marker file or the snapshot job). No database
+  was read or written, and nothing was committed or pushed. The Supabase restore behavior was taken from its public
+  guide (read 2026-12-02) and not tried.
+- **Revised after review (same day).** Storage buckets and policies (migrations 019, 023, 024) are now set up in
+  Phase 2, before the content copy. Added a production slug export and slug rules (reuse the `assignments` row with a
+  new `assignment_offerings` row; refuse a slug already on production), course matching by `courses.code`, a second
+  paid-organization check at go-live, a longer guard list, and staff roles taken from the staging row. Long bullets
+  were shortened.
 
 ## 2026-12-04 — Matthew Recker via Claude (any faculty member can set up and direct a course; only admins make staff logins)
 

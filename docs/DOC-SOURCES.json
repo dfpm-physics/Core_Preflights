@@ -198,7 +198,7 @@
       "doc": "docs/operations/STEP1-TOOLS.md",
       "kind": "operations",
       "tier": null,
-      "reviewed": "2026-12-04",
+      "reviewed": "2026-12-07",
       "sources": [
         "scripts/staging/step1_precheck_run.py",
         "scripts/staging/step1_snapshot.py",
@@ -215,7 +215,7 @@
       "doc": "docs/operations/STAGING-REAL-CONTENT.md",
       "kind": "operations",
       "tier": null,
-      "reviewed": "2026-12-04",
+      "reviewed": "2026-12-07",
       "sources": [
         "scripts/staging/real_terms.json",
         "scripts/staging/real_guard.py",
@@ -580,6 +580,39 @@
         ".ai/instructions/CORE.md"
       ],
       "note": "Where the Ask Sage key is stored and what one iPREP session costs. The proxy is the source for the secret names, the allowlist and the staff gate; extract_prompts.py for the per-lesson prompt sizes the arithmetic in section 3 is built on. CORE.md section 2 is why the key cannot live in the static site at all. The token figures are ESTIMATES at 4 chars/token until a real run replaces them - when one does, section 3 is wrong until it is updated."
+    },
+    {
+      "doc": "docs/operations/V2-PAID-PROJECT-CUTOVER.md",
+      "kind": "operations",
+      "tier": "staff",
+      "reviewed": "2026-12-07",
+      "sources": [
+        ".ai/instructions/CORE.md",
+        ".ai/instructions/PROJECT.md",
+        "docs/operations/PREP-V2-CUTOVER.md",
+        "site/js/config.js",
+        "scripts/staging/seed_staging.py",
+        "scripts/staging/seed_v2_gate.py",
+        "scripts/staging/real_terms.json",
+        "scripts/staging/real_guard.py",
+        "scripts/staging/content_snapshot.py",
+        "scripts/staging/content_restore.py",
+        "scripts/staging/content_copy.py",
+        "scripts/staging/seed_v2_training.py",
+        "scripts/staging/db_target.py",
+        "scripts/staging/serve_local.py",
+        "scripts/staging/deploy_functions.py",
+        "scripts/staging/migration_ledger.py",
+        "scripts/staging/schema_fingerprint.py",
+        "scripts/staging/fingerprint_diff.py",
+        "scripts/staging/step1_snapshot.py",
+        "scripts/staging/restore_drill.py",
+        "tests/app-schema/cleanup.py",
+        "supabase/migrations/app/001_core_model.sql",
+        "supabase/migrations/app/028_offering_policy.sql",
+        "supabase/migrations/app/030_questions_and_keys.sql"
+      ],
+      "note": "A plan, not a record: nothing in it is built. Its protection section is only as true as the list of staging writers (seeds, cleanup.py, the rolled-back trials, the scratch and drill tools), so a new script that deletes on staging makes it wrong. The content-table list and its natural keys are read from the app migrations: a new table, a changed unique key, or a column that points at staff changes the copy script's requirements. config.js is a source because the plan relies on production being chosen only on the exact published address, and the 92 Gemini and GenAI pages carrying their own copy of the production values. The Supabase restore behavior (what is and is not copied, paid plans only) was read from Supabase's clone-project guide on 2026-12-02 and is not in the repo; recheck it before the restore. Which organization a restored project lands in is NOT documented there, which is why the plan has a confirm step."
     }
   ]
 }
