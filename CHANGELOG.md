@@ -6,6 +6,28 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (help: add many questions from a CSV; a pointer on Assignments)
+
+- **Why.** Feedback from the Assignments page on staging asked how to add questions from a CSV. The Questions page has
+  two CSV tools with different column names, and the help described only the expression columns of one of them.
+- **What.** `site/help/director-assignment-setup.md` has a new section, "Add many questions from a CSV": the steps,
+  which tool to use, every column of both tools, an example file for each, the dry run, and what refuses a file. Use
+  **Upload a problem file** for number, choice, select and expression questions; use **Import from CSV** only for a
+  prose question, because it records every answer as written by a person (the `written_by` default). The old
+  "Many expression questions from a file" part now points to the new section, and "Check answers an AI model wrote"
+  moved into it.
+- **Assignments page.** When the card is a questions-on-the-site setting, the questions panel in
+  `site/faculty/items.html` now says to use **Upload a problem file** on the questions page, with a link to that help
+  topic in a new tab. CSP hash rebuilt (`csp_pages.py`: 0 problems).
+- **Tests.** `tests/app-schema/test-faculty-questions.mjs` runs both help examples through the real readers
+  (`readProblemFile`, `planImport`), checks the prose row is refused on an auto-checked assignment, and checks the help
+  names every column of both tools. All 81 offline suites pass (7427 checks).
+- **Index.** `site/help/MANIFEST.json` summary names the CSV section. `docs/DOC-SOURCES.json`: the note for
+  `director-assignment-setup.md` names the section and its test; `site/help/README.md` reviewed 2026-12-07 (only a
+  manifest summary changed).
+- **Not done.** Neither CSV format is merged or removed; the course director decides that later. Bulk import of
+  assignments is out of scope. Not checked in a browser. No database writes.
+
 ## 2026-12-07 — Matthew Recker via Claude (staging: Spring 2027 M-days and T-days loaded into the term)
 
 - **What.** On staging only, `app.terms.teaching_days` for `spring-2027` was NULL, because that term was made before

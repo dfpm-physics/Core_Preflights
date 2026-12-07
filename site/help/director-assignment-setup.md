@@ -86,13 +86,113 @@ A Greek letter and its Latin spelling, such as theta, count as one name. Listing
 
 ### Many expression questions from a file
 
-Select **Upload a problem file** and use a CSV file. For an expression row, set the `type` column to `expression` and fill these columns:
+Use **Upload a problem file**, with `type` set to `expression`. Fill `expression`, `variables` (separated by `|`) and, if needed, `signed_variables`. The dry run shows how each expression is read. See **Add many questions from a CSV** below for every column.
 
-- `expression`: the expected expression.
-- `variables`: the names an answer may use, separated by `|`.
-- `signed_variables`: optional, the ones also tried at negative values.
+## Add many questions from a CSV
 
-A formula cannot start with `=`, `+`, `-` or `@`. Write `0-x` or `(-x)*y` instead. Select **Check the file (dry run)** first. It shows how each expression is read, and it saves nothing. If any row is wrong, nothing is saved.
+A CSV file is a spreadsheet saved as plain text, with a comma between the columns. Use one to add many questions to an assignment at once. This works on an assignment whose questions are answered on the site, such as one set up as **Auto-graded questions**.
+
+1. On **Assignments**, edit the assignment and select **Open the questions page**. The **Questions** button on the assignment's row opens the same page. When you save a new assignment of this kind, the page opens by itself.
+2. On the Questions page, select **Upload a problem file** or **Import from CSV**. The next part says which.
+3. Select a file, or paste its text into the box.
+4. Select **Check the file (dry run)**. The page lists every row and what is wrong with it. It saves nothing.
+5. When every row is good, select **Save these questions** (or **Write these questions**). If any row is wrong, nothing is saved. Correct the file and check it again.
+
+Both tools only add questions. They never change or remove a question that is already there. The questions of a published assignment cannot be changed.
+
+### Which tool to use
+
+Use **Upload a problem file** for number, choice, select and expression questions. It is the stricter tool, and it records whether a person or an AI model wrote the answers.
+
+Use **Import from CSV** only when you need a prose question. A prose question is one a person marks. The problem file cannot make one. Import from CSV records every answer as written by a person, so do not use it for answers an AI model wrote.
+
+| | Upload a problem file | Import from CSV |
+|---|---|---|
+| Question types | number, choice, select, expression | the same, and prose |
+| Column names | only its own names, in capitals or small letters | a few other names are also read, such as `question` for `prompt` |
+| Who wrote the answers | the `written_by` column, or the page asks | always recorded as a person |
+| Instructions for your own AI model | yes, under **Instructions to give your own AI model** | no |
+| Example file | **Download an example file** | **Download the example** |
+
+### Columns of a problem file
+
+The first row names the columns. You need only the columns you use. `type`, `question` and `points` are required.
+
+- `question_id`: a short name, such as `accel1`. Letters, digits, dot, dash and underscore. Leave it empty to get the next free name, such as `q4`.
+- `type`: `number`, `choice` (one right answer), `select` (several right answers) or `expression` (the answer is a formula).
+- `question`: the text the cadet reads. Every cadet gets the same numbers, so put the numbers in this text.
+- `points`: 0 to 9999.99, with two decimals at most.
+- `choices` (choice and select): the choices, separated by `|`. They get the letters a, b, c, and so on. Two to ten choices.
+- `correct` (choice and select): the letters of the right choices, separated by `|`. For example `b` or `a|c`.
+- `answer` (number): the correct value, as a plain number such as `9.8`, `-3`, `1e3` or `0`.
+- `tolerance_percent` (number): how far from the answer, in percent, is still right. `2` means 2 percent.
+- `tolerance_absolute` (number): how far from the answer, in the answer's own units, is still right. Required when the answer is 0.
+- `unit`, `unit_aliases` (number): the unit, and other ways to write it, separated by `|`.
+- `unit_rule` (number): `ignore`, `warn` or `require`. Empty means `ignore`.
+- `sig_figs`, `sig_fig_rule` (number): how many significant figures, and `ignore`, `warn` or `require`.
+- `unit_hint` (number): a unit shown to the cadet beside the answer box.
+- `expression`, `variables`, `signed_variables` (expression): see **Write an expression question** above.
+- `variant`: leave it empty. It is kept for a later version that gives each cadet different numbers.
+- `written_by`: `human` or `ai`, who wrote the answers. If the file has no such column, the page asks.
+
+An example. Each row is one question:
+
+```csv
+question_id,type,question,points,choices,correct,answer,tolerance_percent,tolerance_absolute,unit,expression,variables,written_by
+vec,choice,Which of these is a vector quantity?,1,Speed|Velocity|Distance|Time,b,,,,,,,human
+forces,select,Select every force that acts on a book at rest on a table.,2,Weight|Normal force|Friction|Thrust,a|b,,,,,,,human
+accel,number,"A 2.0 kg cart is pushed by a net force of 6.0 N. What is its acceleration in m/s^2?",2,,,3,2,,m/s^2,,,human
+net,number,"A crate slides at constant velocity. What is the net force on it, in newtons?",1,,,0,,0.01,N,,,human
+energy,expression,A cart of mass m moves at speed v. Write its kinetic energy.,2,,,,,,,m*v^2/2,m|v,human
+```
+
+### Columns of an Import from CSV file
+
+`format`, `prompt` and `points` are required.
+
+- `qid`: the question's name. Leave it empty to get the next free name.
+- `format`: `multiple_choice`, `multiple_select`, `numeric`, `symbolic` or `prose`.
+- `prompt`: the text the cadet reads.
+- `points`: 0 to 9999.99, with two decimals at most.
+- `choices`: the choices, separated by `|`. They get the letters a, b, c, and so on.
+- `correct`: the right choices, by letter or by their exact text, separated by `|`.
+- `value`, `tol_abs`, `tol_pct`, `sig_figs`, `sig_fig_mode`, `unit`, `unit_aliases`, `unit_mode`, `unit_hint`: the same as the number columns of a problem file.
+- `expression`, `variables`, `signed_variables`: the same as in a problem file.
+- `reference`: for a prose question only. Text that tells the person who marks it what a good answer says.
+
+A prose question is refused on an auto-checked assignment, because a machine never marks prose. An example:
+
+```csv
+qid,format,prompt,points,choices,correct,value,tol_pct,unit,reference
+vec,multiple_choice,Which quantity is a vector?,1,Speed|Velocity|Distance|Time,Velocity,,,,
+accel,numeric,"A 2.0 kg block is pushed by a net force of 6.0 N. What is its acceleration in m/s^2?",2,,,3.0,2,m/s^2,
+why,prose,Explain in one sentence why the block speeds up.,2,,,,,,"A net force acts on it, so it accelerates."
+```
+
+### Why a file is refused
+
+If one row is wrong, the whole file is refused and nothing is saved. The dry run lists every wrong row at once, with the reason. Both tools refuse:
+
+- a column name they do not know, a column named twice, or a missing required column. A name is never guessed.
+- more than 500 questions, or more than 400,000 characters. Split the file.
+- a file that is not saved as UTF-8. In Excel select **File**, **Save As**, then **CSV UTF-8 (Comma delimited)**.
+- a row with more cells than the header. A cell that holds a comma needs quotes around it.
+- a question name that is already used on this assignment, even by a retired question, or used twice in the file.
+- a number that is not plain: no comma, no unit, no words, no fraction.
+- points with more than two decimals.
+- a correct value of 0 with no absolute tolerance, because a percentage of 0 is 0.
+- a choice question with fewer than two choices, or a one-answer choice question with more than one right answer.
+
+A problem file is also refused for:
+
+- an Excel workbook (.xlsx). Save it as CSV first.
+- columns separated by semicolons. Some spreadsheets do this in countries that write decimals with a comma.
+- any cell that starts with `=` or `@`, or with `+` or `-` and is not a plain number. A spreadsheet runs such a cell as a formula. Write `0-x` or `(-x)*y` instead.
+- a value in `variant`.
+- every choice marked right on a select question.
+- an answer the answer checker cannot read back.
+
+A number question with no tolerance is not refused. Then only the exact answer is marked right. Upload a problem file warns you about this in the dry run. Import from CSV does not warn.
 
 ### Check answers an AI model wrote
 
