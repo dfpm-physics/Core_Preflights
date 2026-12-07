@@ -97,6 +97,9 @@ def connect_dotenv(path, expect_ref, allow_production):
     import step1_conn
     spec = step1_conn.from_env_dict(step1_conn.read_env_file(path), "dml", "STAGING_DB_URL")
     check_ref(spec.ref, expect_ref, allow_production)
+    # On staging every commit refuses if a real class moved (real_guard.py), on this path as on --url-env.
+    if spec.ref == db_target.STAGING_REF:
+        return spec.connect(connection_factory=real_guard.connection_class()), spec.ref
     return spec.connect(), spec.ref
 
 

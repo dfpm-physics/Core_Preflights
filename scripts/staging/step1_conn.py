@@ -68,11 +68,12 @@ class Spec:
     def __init__(self, ref, kind, kwargs=None, url=None):
         self.ref, self.kind, self._kw, self._url = ref, kind, kwargs, url
 
-    def connect(self):
+    def connect(self, connection_factory=None):
+        """connection_factory: a psycopg2 connection class, e.g. real_guard.connection_class() for a staging writer."""
         import psycopg2
         if self.kind == "url":
-            return psycopg2.connect(self._url, connect_timeout=15)
-        return psycopg2.connect(connect_timeout=15, **self._kw)
+            return psycopg2.connect(self._url, connect_timeout=15, connection_factory=connection_factory)
+        return psycopg2.connect(connect_timeout=15, connection_factory=connection_factory, **self._kw)
 
     @property
     def url(self):

@@ -90,7 +90,15 @@ def restore_into(cur, rows, tables=cs.TABLES, out=print):
         cur.execute("RESET ROLE")
     for t in order:
         cur.execute(f'SELECT to_jsonb(m)::text FROM app."{t}" m')  # noqa: S608
-        got = Counter(_canon(json.loads(x)) for (x,) in cur.fetchall())
+        restored = [json.loads(x) for (x,) in cur.fetchall()]
+        # Compare on the columns the snapshot saved. The scratch schema is built from this repository's migrations,
+        # which can be ahead of the project the snapshot came from: a column added since (092 added
+        # terms.teaching_days) is not in the files, and is not a loss. It is named below, never compared away silently.
+        saved_cols = set().union(*rows[t]) if rows[t] else None
+        newer = sorted(set().union(*restored) - saved_cols) if saved_cols is not None and restored else []
+        if saved_cols is not None:
+            restored = [{c: r.get(c) for c in saved_cols} for r in restored]
+        got = Counter(_canon(r) for r in restored)
         want = Counter(_canon(r) for r in rows[t])
         missing, extra = sum((want - got).values()), sum((got - want).values())
         line = f"{t:<26}saved {sum(want.values()):>6}  restored {sum(got.values()):>6}"
@@ -99,6 +107,8 @@ def restore_into(cur, rows, tables=cs.TABLES, out=print):
             out(line + f"  MISMATCH ({missing} missing, {extra} extra)")
         else:
             out(line + "  exact")
+        if newer:
+            out(f"{'':<26}note: column(s) newer than the snapshot, not compared: {', '.join(newer)}")
     return fails
 
 

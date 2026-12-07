@@ -354,10 +354,15 @@ def _guarded_connection_class():
 _CLASS = None
 
 
-def connect(url, **kw):
-    """psycopg2.connect(url, **kw) with the guard on every commit. Use it for any writer on the staging database."""
+def connection_class():
+    """The guarded psycopg2 connection class, for a writer that builds its own psycopg2.connect() call."""
     global _CLASS
-    import psycopg2
     if _CLASS is None:
         _CLASS = _guarded_connection_class()
-    return psycopg2.connect(url, connection_factory=_CLASS, **kw)
+    return _CLASS
+
+
+def connect(url, **kw):
+    """psycopg2.connect(url, **kw) with the guard on every commit. Use it for any writer on the staging database."""
+    import psycopg2
+    return psycopg2.connect(url, connection_factory=connection_class(), **kw)
