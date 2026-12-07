@@ -6,6 +6,25 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (staging: Spring 2027 M-days and T-days loaded into the term)
+
+- **What.** On staging only, `app.terms.teaching_days` for `spring-2027` was NULL, because that term was made before
+  migration `app/092` added the column. It now holds the Spring 2027 days from `site/data/academic-calendar.json`:
+  82 teaching days, M1 on 6 Jan 2027 to T41 on 14 May 2027, none cancelled. The value was built by `teachingDaysFrom`
+  in `site/js/term-days.js`, the same code the page's load card runs, and written as `prep_app_dml`. Only that one row
+  changed, and only because it was still NULL. The two courses in that term now read their M and T days from it.
+- **Why.** The course director asked whether Spring 2027 had been run against the official calendar, then chose
+  "You load them".
+- **Checked first.** The Spring 2027 part of the calendar file was compared with today's published academy calendar feed:
+  the same 82 days, tracks, lesson numbers and modified-SOC days, nothing cancelled. The file did not need rebuilding
+  for this term.
+- **Safety.** A JSON snapshot of `app.terms` was taken first (1 row, matching live), kept local and uncommitted under
+  `_snapshots/`. A dry run rolled back, then the real write. A fresh read-back matched the file day for day.
+- **Not done.** Production is not touched. No assignment date changed. The load card on the Courses and terms page is
+  still not checked in a browser. **The calendar file's Fall 2026 part is out of date** (today's feed cancels T22 on
+  9 Oct 2026 and moves three modified-SOC days). It was not rebuilt, because a rebuild with `--commit` today would also
+  drop Fall 2025, which the feed no longer carries.
+
 ## 2026-12-07 — Matthew Recker via Claude (staff removal keeps a director; Reset follows the admin rule)
 
 - **Why.** Follow-up to the 2026-12-04 change that lets any faculty member direct a course: small gaps in who may remove
