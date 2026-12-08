@@ -13,7 +13,7 @@ import {
   departures, returning, sectionMoves,
   REQUIRED_FIELDS,
   sectionDefaultsFrom, sectionCodeProblem, describeSectionDefaults,
-  groupSkipped, importHeadline,
+  groupSkipped, importHeadline, provisionFailures,
 } from '../../site/js/roster-import.js';
 
 // The display half of the name pipeline lives in util.js, which resolves its icon base from
@@ -630,4 +630,69 @@ section('groupSkipped and importHeadline');
   const r = parseRosterFile(example, { knownSections: known, courseCode: 'mock-101', termCode: 'fall-2026', approved: key });
   eq('letting the other course in moves exactly that row to ready', [r.rows.length, groupSkipped(r).otherCourse.length], [6, 0]);
   eq('the two bad rows still stay out', groupSkipped(r).stayOut.length, 2);
+}
+
+/* ── The registrar writes the subject long or short (director, 2026-12-07) ─────────────────────
+ * The Spring 2027 Physics 356 export said "Physics" where the Fall 2026 one said "Phys", and the
+ * file could only be imported after its Subject column was deleted. */
+section('a Subject written out in full is the same subject');
+{
+  const P356 = { courseCode: 'phys-356', termCode: 'spring-2027' };
+  eq('"Physics" is the subject of phys-356', keys({ subject: 'Physics', course_number: '356', term: 'Spring 2027' }, P356), '');
+  eq('...in capitals too', keys({ subject: 'PHYSICS', course_number: '356' }, P356), '');
+  eq('...and "Phys" still is', keys({ subject: 'Phys', course_number: '356' }, P356), '');
+  eq('"Science" is the subject of sci-203', keys({ subject: 'Science', course_number: '203' }, { courseCode: 'sci-203' }), '');
+  eq('a different subject is still flagged', keys({ subject: 'Chemistry', course_number: '356' }, P356), 'subject=chemistry');
+  eq('...and so is a two-letter start, which is too short to trust', keys({ subject: 'Ph' }, P356), 'subject=ph');
+  eq('...and a subject that only shares the first letters is flagged when it does not begin with the code', keys({ subject: 'Phdroll' }, P356), 'subject=phdroll');
+  eq('the full word does not excuse a wrong number', keys({ subject: 'Physics', course_number: '215' }, P356), 'course_number=215');
+  eq('only Subject gets this: a number that starts the same is still a different number', keys({ course_number: '3560' }, P356), 'course_number=3560');
+  const file = [
+    'Term,Subject,Course Number,Section,Cadet EMPLID,Cadet Name,Email',
+    'Spring 2027,Physics,356,M1A,3000000951,"Testcase, Ada",ada@example.edu',
+    'Spring 2027,Physics,356,T3A,3000000952,"Testcase, Bo",bo@example.edu',
+    'Spring 2027,Chemistry,100,T3A,3000000953,"Testcase, Cy",cy@example.edu',
+  ].join('\n');
+  const r = parseRosterFile(file, { knownSections: KNOWN, courseCode: 'phys-356', termCode: 'spring-2027' });
+  eq('a whole file that says "Physics" imports with its Subject column in place', r.rows.length, 2);
+  eq('...and the other-course row still stays out', r.skipped.map(x => x.code), ['other-course']);
+}
+
+/* ── Provisioning failures, shown on the page (director, 2026-12-07) ─────────────────────────── */
+section('provisionFailures');
+eq('nothing failed', provisionFailures({ success: true, count: 3, errors: [] }), []);
+eq('no answer at all is no failures', provisionFailures(null), []);
+eq('the structured list is used when the function sends it',
+   provisionFailures({ failures: [{ student_id: 3000000961, reason: 'no email address on file' }], errors: ['ignored'] }),
+   [{ student_id: '3000000961', reason: 'no email address on file' }]);
+eq('an older answer is read from its strings',
+   provisionFailures({ errors: ['3000000962: A user with this email address has already been registered'] }),
+   [{ student_id: '3000000962', reason: 'A user with this email address has already been registered' }]);
+eq('a note in brackets after the ID is kept in the reason',
+   provisionFailures({ errors: ['3000000963 (auth account created but NOT linked — link it manually): boom'] }),
+   [{ student_id: '3000000963', reason: '(auth account created but NOT linked — link it manually): boom' }]);
+eq('a string with no cadet ID is kept whole, not dropped',
+   provisionFailures({ errors: ['rate limited'] }), [{ student_id: null, reason: 'rate limited' }]);
+eq('an eleven-digit number is not taken for a cadet ID',
+   provisionFailures({ errors: ['30000009641: x'] }), [{ student_id: null, reason: '30000009641: x' }]);
+eq('an empty reason says so', provisionFailures({ failures: [{ student_id: '3000000965' }] }),
+   [{ student_id: '3000000965', reason: 'no reason given' }]);
+
+section('Course Admin: one provisioning run at a time, and its failures on the page');
+{
+  const page = readFileSync(new URL('../../site/faculty/admin.html', import.meta.url), 'utf8');
+  const body = (name) => { const i = page.indexOf(`function ${name}(`); return i < 0 ? '' : page.slice(i, page.indexOf('\n    }', i)); };
+  check('a run in progress hides the Provision button', /if \(provisioning\) \{[\s\S]{0,300}Creating logins/.test(body('renderProvision')));
+  check('a second call during a run does nothing', /if \(provisioning\) \{[\s\S]{0,600}?return;\s*\}\s*provisioning = true;/.test(body('runProvision')));
+  check('the flag is cleared even when the call throws', /finally \{\s*provisioning = false;/.test(body('runProvision')));
+  check('the roster is loaded again when a run ends', /await refreshRoster\(\);/.test(body('runProvision')));
+  check('a failed reload still brings the button back', /catch \(e\) \{[\s\S]{0,200}renderProvision\(provCounts\.total, provCounts\.unprovisioned\)/.test(body('runProvision')));
+  check('a cadet added during a run is told what to do', /logins were being made already/.test(body('runProvision')));
+  check('...and that note is shown again with the run result', /const pending = provPending;[\s\S]{0,200}insertAdjacentHTML\('beforeend'[\s\S]{0,80}esc\(pending\)/.test(body('runProvision')));
+  check('a result that cannot be shown does not leave the page stuck', /try \{\s*showProvisionResult\(/.test(body('runProvision')));
+  check('the automatic run and the button share that one path',
+        /runProvision\(prefix\)/.test(body('autoProvision')) && /runProvision\(null\)/.test(body('doProvision')));
+  check('each failure is listed with its cadet ID', /RI\.provisionFailures\(res\)/.test(body('showProvisionResult')) && /esc\(f\.student_id\)/.test(page));
+  check('nothing is sent to the console about provisioning', !/console\.(warn|log|error)\('Provision/.test(page));
+  check('"see the browser console" is gone', !/see the browser console/.test(page));
 }

@@ -29,6 +29,58 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // The flag lives in `app_metadata`, which is service-role-only — in `user_metadata` the student
 // could clear it from a browser console and keep the default forever.
 
+// ── 2026-12-07: AN ADDRESS THAT ALREADY HAS A LOGIN IS LINKED, NOT REPORTED AS A FAILURE ────────
+// A second run started while the first was still making logins (the page showed the old count and a
+// Provision button), and every createUser for a login the first run had just made failed with "already
+// registered". The page could only say "N failed - see the browser console" (director's feedback).
+// Now, when the address already has a login, that login is linked to this cadet if it is safe:
+// it is not a staff login, and it is not linked to another cadet. Its password is never changed.
+// Otherwise the cadet is reported with the reason. Each failure is also returned as
+// { student_id, reason } in `failures`, which the page lists; no failure text carries a name.
+
+const ALREADY_REGISTERED = /already (been )?registered|already exists/i;
+
+// Every login's address, read once per run and only when the first "already registered" answer comes back. The
+// admin API has no lookup by address, so the list is paged; reading it once keeps a run with many such cadets
+// inside the function's time limit.
+// deno-lint-ignore no-explicit-any
+async function loginsByEmail(admin: any): Promise<Map<string, string> | "error"> {
+  const map = new Map<string, string>();
+  for (let page = 1; page <= 200; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) return "error";
+    const users = (data?.users ?? []) as { id: string; email?: string }[];
+    for (const u of users) if (u.email) map.set(u.email.toLowerCase(), u.id);
+    // Stop on an empty page or when the API says there is no next one; never trust the page size.
+    if (!users.length || (data && "nextPage" in data && !data.nextPage)) break;
+  }
+  return map;
+}
+
+// deno-lint-ignore no-explicit-any
+async function linkExistingLogin(admin: any, logins: Map<string, string> | "error", studentId: number, email: string): Promise<string | null> {
+  if (logins === "error") return "this email address already has a login, and the login list could not be read to link it";
+  const loginId = logins.get(email.toLowerCase());
+  if (!loginId) return "this email address already has a login, but it could not be found to link it";
+
+  const { data: staff, error: staffErr } = await admin.from("instructors").select("id").eq("id", loginId).maybeSingle();
+  if (staffErr) return "could not check whether that login is a staff login: " + staffErr.message;
+  if (staff) return "this email address belongs to a staff login, so it was not linked to the cadet";
+
+  const { data: holders, error: holdErr } = await admin.from("students").select("student_id").eq("auth_user_id", loginId);
+  if (holdErr) return "could not check who that login belongs to: " + holdErr.message;
+  const other = (holders ?? []).find((h: { student_id: number }) => Number(h.student_id) !== studentId);
+  if (other) return "the login for this email address is already linked to another cadet";
+  if ((holders ?? []).length) return null;      // another run linked it to this cadet already
+
+  // Only a cadet who still has no login. Both columns are UNIQUE, so the database refuses a second link.
+  const { data: done, error: linkErr } = await admin.from("students")
+    .update({ auth_user_id: loginId }).eq("student_id", studentId).is("auth_user_id", null).select("student_id");
+  if (linkErr) return "could not link the existing login: " + linkErr.message;
+  if (!(done ?? []).length) return "this cadet was given a different login while this run was working";
+  return null;
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -137,8 +189,12 @@ serve(async (req) => {
 
     // Provision serially to avoid rate limiting.
     let count = 0;
+    let linked = 0;
     let skippedNoEmail = 0;
     const errors: string[] = [];
+    const failures: { student_id: string; reason: string }[] = [];
+    let logins: Map<string, string> | "error" | null = null;     // read on the first "already registered"
+    const fail = (id: string, reason: string) => { errors.push(`${id}: ${reason}`); failures.push({ student_id: id, reason }); };
 
     for (const [studentId, person] of byId) {
       const studentIdStr = String(studentId);
@@ -149,10 +205,7 @@ serve(async (req) => {
         // No fabricated fallback — see the header note. Naming the cadet and the remedy makes
         // this a task rather than a mystery.
         skippedNoEmail++;
-        errors.push(
-          `${studentId}${person.name ? ` (${person.name})` : ""}: no email address on file — ` +
-          `re-import the roster with the registrar's Email column, then provision again.`
-        );
+        fail(studentIdStr, "no email address on file — re-import the roster with the registrar's Email column, then provision again.");
         continue;
       }
 
@@ -164,7 +217,16 @@ serve(async (req) => {
       });
 
       if (createErr) {
-        errors.push(`${studentId}: ${createErr.message}`);
+        const code = (createErr as { code?: string }).code;
+        if (code === "email_exists" || ALREADY_REGISTERED.test(createErr.message)) {
+          // Read once. A failed read is not tried again for each later cadet, which could run past the time limit.
+          if (logins === null) logins = await loginsByEmail(supabaseAdmin);
+          const why = await linkExistingLogin(supabaseAdmin, logins, studentId, email);
+          if (why === null) { linked++; continue; }
+          fail(studentIdStr, why);
+          continue;
+        }
+        fail(studentIdStr, createErr.message);
         continue;
       }
 
@@ -174,10 +236,9 @@ serve(async (req) => {
         .eq("student_id", studentId);
 
       if (updateErr) {
-        // The auth user exists but is unlinked. Say so precisely — re-running will now fail
-        // with "email already registered" for this cadet, and the operator needs to know the
-        // fix is to link the existing user, not to create another.
-        errors.push(`${studentId} (auth account created but NOT linked — link it manually): ${updateErr.message}`);
+        // The login exists but is unlinked. A second run finds it under "already registered" and links it
+        // (linkExistingLogin), so the remedy is to run again, not to make the login by hand.
+        fail(studentIdStr, `the login was made but NOT linked to the cadet; use Provision accounts again to link it (${updateErr.message})`);
         continue;
       }
 
@@ -192,7 +253,7 @@ serve(async (req) => {
       count++;
     }
 
-    return ok({ success: true, count, errors, skipped_no_email: skippedNoEmail });
+    return ok({ success: true, count, linked, errors, failures, skipped_no_email: skippedNoEmail });
 
   } catch (err) {
     return ok({ error: "Unexpected error: " + (err as Error).message });

@@ -275,6 +275,24 @@ const IDENTITY_NORM = {
 };
 
 /**
+ * Do two normalised values name the same thing? Plain equality, except for Subject.
+ *
+ * The registrar writes the subject both ways. The Fall 2026 Physics 215 export said `Phys`, and the
+ * Spring 2027 Physics 356 export said `Physics` (director, 2026-12-07). A course code keeps the short
+ * form (`phys-356`), so `Physics` was flagged as another subject, and the only way through was to
+ * delete the column. So a Subject agrees when one value is the start of the other (`phys` and
+ * `physics`, `sci` and `science`), as long as the shorter one has at least three letters. A different
+ * subject (`Chem`) still begins differently and is still flagged. `Physiology` would pass this test,
+ * but its Course Number still has to match.
+ */
+function identitySame(field, want, got) {
+  if (want === got) return true;
+  if (field !== 'subject') return false;
+  const [short, long] = want.length <= got.length ? [want, got] : [got, want];
+  return short.length >= 3 && long.startsWith(short);
+}
+
+/**
  * How one row's course identity disagrees with the offering's: one entry per field, [] when it
  * agrees or cannot be compared.
  *
@@ -306,7 +324,7 @@ export function identityFlags(row, opts = {}) {
     const norm = IDENTITY_NORM[field];
     const want = norm(expected[field]);
     const got = norm(row[field]);
-    if (!want || !got || want === got) continue;
+    if (!want || !got || identitySame(field, want, got)) continue;
     flags.push({
       field, label,
       key: `${field}=${got}`,
@@ -920,4 +938,31 @@ export function outsideDaysNote(codes, courseDays) {
   const days = [...listed].join(', ') || 'none';
   return out.map(x => `${x.code} would meet on ${names[x.day]} (${x.day}), which is not one of this course's meeting days (${days}).`).join(' ')
     + ' It will still be created and imported. If that day is not right, ask a site administrator to check the meeting days set for this course.';
+}
+
+/**
+ * The cadets a provisioning run could not give a login, as [{ student_id, reason }].
+ *
+ * The page used to say only "N failed - see the browser console" (director's feedback, 2026-12-07),
+ * which is no use to somebody who does not open the console. This turns the function's answer into a
+ * list the page can show. It reads `failures` ({ student_id, reason }) when the function sends it, and
+ * otherwise reads the older `errors` strings, which start with the cadet ID ("3001234567: reason").
+ * A string with no cadet ID is kept whole, with student_id null, so nothing is dropped.
+ *
+ * The no-email skips are in the list too: each one is a cadet who has no login.
+ */
+export function provisionFailures(res) {
+  const r = res || {};
+  if (Array.isArray(r.failures)) {
+    return r.failures.map(f => ({
+      student_id: f && f.student_id != null ? String(f.student_id) : null,
+      reason: String((f && f.reason) || 'no reason given'),
+    }));
+  }
+  return (Array.isArray(r.errors) ? r.errors : []).map((e) => {
+    const s = String(e || '').trim();
+    const m = s.match(/^(\d{10})(?!\d)\s*:?\s*(.*)$/s);
+    if (!m) return { student_id: null, reason: s || 'no reason given' };
+    return { student_id: m[1], reason: m[2].replace(/^:\s*/, '').trim() || 'no reason given' };
+  });
 }
