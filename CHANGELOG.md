@@ -6,6 +6,27 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (the content snapshot also saves the question images)
+
+- **What.** `scripts/staging/content_snapshot.py` now saves every object in staging's `lesson-figures` bucket with the
+  content tables: the list (path, size, content type) from `storage.objects`, in the same read-only transaction, and
+  each object's bytes, read with GET from the bucket's public address. They go into the snapshot folder as
+  `figures/<sha256>.bin` and `figures.jsonl`, which the git-ignored `_snapshots/` folder keeps out of git. `--check`
+  re-hashes the saved files and compares each saved object with the bucket: one gone from the bucket fails, one changed
+  or added is a note. A nightly run reports the bucket as SHRANK when it lost objects. Pruning still deletes only what
+  the script wrote. A throwaway database's snapshot saves no figures.
+- **Why.** The question images live in that bucket, and a Supabase backup does not include Storage files. The course
+  director chose to back them up in the content snapshot.
+- **Proven.** `scripts/staging/test_content_figures.py`, 19 offline tests with a fake database and a fake bucket (added
+  to the CI offline list): saving, one file for equal bytes, refusal of an unreadable object, a wrong size and a path
+  that is not plain, GET as the only method, every `--check` outcome, the shrink alarm and pruning. A live read-only
+  nightly of staging into a test folder, then `--check`: both passed. Staging's bucket holds no objects today, so the
+  live run saved none, and the read of a real object is proven offline only. `test_step1_tools.py` 63 tests and
+  `test_content_snapshot_scratch.py` on throwaway databases still pass.
+- **Not done.** The nightly run is still not scheduled: that needs the course director's OK. No tool restores figures;
+  `content_restore.py` puts back the tables only. Nothing was written to Storage or to the staging database, and
+  production was not touched.
+
 ## 2026-12-07 — Matthew Recker via Claude (database guards on staff rows; logins are recorded)
 
 - **Why.** The rest of the staff gaps from the review of the any-faculty-can-direct change, which need the database.

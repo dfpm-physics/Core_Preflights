@@ -11,7 +11,7 @@ named with `--target-url-env`. Run them through the secret launcher, as every st
 |---|---|---|
 | `scripts/staging/real_terms.json` | The only list of real terms. Its one entry is `spring-2027`. A term is added only on the course director's word, with a CHANGELOG entry. | (data) |
 | `scripts/staging/real_guard.py` | The guard every staging writer uses. See below. | No |
-| `scripts/staging/content_snapshot.py` | Writes the 17 content tables to `_snapshots/content/<kind>-<time>/` as JSON lines, in one read-only transaction, and checks the files against counts taken in that transaction and against live counts. `--kind nightly` keeps the last 14 and reports any table that shrank (exit 1); `--kind pre-migration --label <name>` feeds the migration gate; `--check <folder>` re-checks old files. Exit 2 when it cannot connect, for example when the free project is paused. | Local files only |
+| `scripts/staging/content_snapshot.py` | Writes the 17 content tables to `_snapshots/content/<kind>-<time>/` as JSON lines, in one read-only transaction, and checks the files against counts taken in that transaction and against live counts. `--kind nightly` keeps the last 14 and reports any table that shrank (exit 1); `--kind pre-migration --label <name>` feeds the migration gate; `--check <folder>` re-checks old files. It also saves every object in the `lesson-figures` bucket (see the nightly snapshot below). Exit 2 when it cannot connect, for example when the free project is paused. | Local files only |
 | `scripts/staging/content_restore.py` | Restores one snapshot into a throwaway database on the staging server, built from this repository's migrations, compares every row exactly, then drops the database. Proves the copy can be put back. | A throwaway database |
 | `scripts/staging/content_copy.py` | The one-way copy of real content from staging into a target project. See below. | Yes, with `--commit` |
 | `scripts/staging/step1_apply.py --content-snapshot <folder>` | On staging's own database, `--commit` is refused unless the folder is a pre-migration snapshot of this project, under two hours old, that verifies. A throwaway database needs none. | (gate) |
@@ -48,7 +48,7 @@ course makes every offering of that course real, and a real person makes every r
 
 **What it does not cover.** The browser harness and the Node suites write through the public API as a signed-in user,
 not through these scripts, so they are not guarded. A person running SQL by hand in the dashboard is not guarded.
-The guard reads schema `app` and the sign-in rows only: figure files in Storage, `auth.identities` and other `auth`
+The guard reads schema `app` and the sign-in rows only: figure files in Storage (the snapshot keeps copies of them), `auth.identities` and other `auth`
 tables are not checked. A script that switches its own connection to autocommit after the first cursor, or sends
 `COMMIT` as SQL text, gets past the check; none of the wired scripts does either. Every check re-reads all real rows,
 so it slows as real content grows.
@@ -100,3 +100,18 @@ py -3.14 <secret launcher> iprep-staging -- <venv python> scripts/staging/conten
 ```
 
 The files hold class content and staff names, never cadet data, and stay in the git-ignored `_snapshots/` folder.
+
+**Figures.** A Supabase backup does not include Storage files, so the snapshot of staging's own database also saves
+every object in the `lesson-figures` bucket. The list of objects (path, size, content type) is read in the same
+read-only transaction as the tables. Each object is then read with GET from the bucket's public address and saved as
+`figures/<sha256>.bin`, with one line per object in `figures.jsonl`. An object that cannot be read, or whose size is not
+the listed size, fails the run. The tool never writes, moves or deletes anything in Storage. `--check` re-hashes every
+saved file and reads every saved object from the bucket again: an object gone from the bucket fails, one whose bytes
+changed and one added since are notes. A nightly run reports the bucket as SHRANK when it holds fewer objects than the
+newest earlier nightly. A snapshot of a throwaway database saves no figures, and neither does the copy's pre-copy
+snapshot of its target (the copy never overwrites an object there). The public address can serve a cached copy for a
+short time after an object is replaced; the size check catches most of that, and `--check` names a changed object.
+Each snapshot folder holds a full copy of the bucket, so 14 nightly folders hold it 14 times. Offline tests:
+`scripts/staging/test_content_figures.py`. On 2026-12-07 staging's bucket held no objects, so a live run saved none;
+the read of a real object is proven by the offline tests only. `content_restore.py` puts back the tables only, not the
+figures.

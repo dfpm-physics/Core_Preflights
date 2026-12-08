@@ -115,7 +115,8 @@ assignment, 10 real staff and no students.
    and reports a table that shrank. Content only, so the files hold no cadet data. **Built:**
    `scripts/staging/content_snapshot.py --kind nightly`. **Not scheduled yet**: that needs the
    director's OK. Exit 1 when a table shrank, exit 2 when it cannot connect (for example a paused
-   project).
+   project). It also saves every object in the `lesson-figures` bucket, read-only, because a
+   Supabase backup does not include Storage files (`STAGING-REAL-CONTENT.md`).
 7. **When the free project pauses.** A free project pauses after about a week idle. Unpause it in
    the dashboard. Data is kept while paused. The nightly snapshot makes a paused project visible
    (the job fails), so a pause is noticed in a day. If the project was paused longer than the
