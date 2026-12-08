@@ -137,7 +137,7 @@ student_id,name,section
 
 The page will preview the data and report any invalid student IDs or unknown section codes before committing.
 
-After uploading, the Roster tab shows how many students lack login accounts. Click **Provision Accounts** to create those accounts in bulk. Each student's email is `studentID@usafa.edu`, and the default password is the last 6 digits of their student ID number.
+After an import, logins are made by themselves; the Students tab shows how many students still lack one. **Provision accounts** makes the rest in bulk. While a run is in progress the button is replaced by *Creating logins…*, and each cadet who did not get a login is listed with the cadet ID and the reason. A login's address is the student's real email from the registrar roster (a student with none is skipped), and the default password is the last 6 digits of the cadet ID, which the student must change at first sign-in.
 
 ---
 

@@ -44,6 +44,7 @@ OFFLINE = [
     "test-faculty-scale.mjs",
     "test-faculty-terms.mjs",
     "test-staff-guards.mjs",
+    "test-provision-students.mjs",
     "test-course-days.mjs",
     "test-student-view.mjs",
     "test-student-loader.mjs",

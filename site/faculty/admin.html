@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-lsJRc3WZIkDutSSQz4dmA/2Qgx+qFm6SZadnLqdRg28='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-Nf9EkR/7Ki4AwA32pTVW1pnqQhEr7cHojMvspNONnG0=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Course administration · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -182,6 +182,9 @@
     let query = '';
     let addPicked = null;         // the existing cadet chosen in the add-student modal, if any
     let addSearchTimer = null;    // debounce for that modal's live search
+    let provisioning = false;     // a provision-students run is in progress (see autoProvision)
+    let provPending = '';         // a note for a cadet added during a run, shown with that run's result
+    let provCounts = { total: 0, unprovisioned: 0 };   // the last roster counts, for renderProvision
 
     const ctx = await bootstrap({ require: 'faculty' });
     const isAdmin = () => !!ctx?.instructorRow?.is_global_admin;
@@ -346,13 +349,35 @@
         await previewImport(t, 'pasted rows');
       });
 
+      provCounts = { total, unprovisioned };
       renderProvision(total, unprovisioned);
       renderRosterTable();
       if (staged) { document.getElementById('imp').open = true; renderPreview(); }
     }
 
+    /* Load the roster again and redraw only the table and the login count. Unlike renderStudents(), this
+     * keeps the provisioning result on the page, so it can run as soon as a run ends. */
+    async function refreshRoster() {
+      if (!document.getElementById('prov-box')) return;          // the Students tab is no longer shown
+      const { students, dropped, sections, total, unprovisioned } = await R.loadRoster(ctx);
+      if (!document.getElementById('prov-box')) return;
+      offeringSections = sections;
+      roster = students;
+      droppedRoster = dropped || [];
+      provCounts = { total, unprovisioned };
+      renderProvision(total, unprovisioned);
+      renderRosterTable();
+    }
+
     function renderProvision(total, unprovisioned) {
       const box = document.getElementById('prov-box');
+      if (!box) return;
+      // While a run is in progress the count is out of date, and a second click starts a second run
+      // that tries to make the same logins again (director's feedback, 2026-12-07). So no button.
+      if (provisioning) {
+        box.innerHTML = `<span class="muted" style="font-size:0.9em"><span class="spinner"></span> Creating logins…</span>`;
+        return;
+      }
       box.innerHTML = unprovisioned > 0
         ? `<div class="row" style="gap:10px;align-items:center">
              <span class="muted" style="font-size:0.9em">${unprovisioned} of ${total} need logins.</span>
@@ -1167,45 +1192,89 @@
      * design — and that needs a visible, retryable control rather than a silent partial result.
      */
     async function autoProvision(prefix) {
-      const out = document.getElementById('prov-result');
-      const { data, error } = await R.provision(ctx);
-      const res = data || {};
-      if (!out) return;
-      if (error || res.error) {
-        out.style.color = 'var(--alert-warn-fg)';
-        out.textContent = `${prefix}, but creating the login failed: ${res.error || error.message}`
-                        + ' — use “Provision accounts” to retry.';
-        return;
-      }
-      const noEmail = res.skipped_no_email || 0;
-      out.style.color = res.count ? 'var(--green)' : 'var(--muted)';
-      out.innerHTML = `${esc(prefix)}${res.count ? ` · ${res.count} login${res.count === 1 ? '' : 's'} created` : ''}`
-        + (noEmail ? `<div style="color:var(--alert-warn-fg);margin-top:6px">${noEmail} cadet(s)
-             have no email address on file and were not given a login. Add the address and use
-             “Provision accounts”.</div>` : '');
-      if (res.errors?.length) console.warn('Provision errors:', res.errors);
-      if (res.count) setTimeout(renderStudents, 1200);
+      await runProvision(prefix);
     }
 
     async function doProvision() {
-      const btn = document.getElementById('prov-btn'), out = document.getElementById('prov-result');
-      btn.disabled = true; btn.innerHTML = '<span class="spinner on-dark"></span> Provisioning…'; out.textContent = '';
-      const { data, error } = await R.provision(ctx);
-      btn.disabled = false; btn.textContent = 'Provision accounts';
-      const res = data || {};
-      if (error || res.error) { out.style.color = 'var(--red)'; out.textContent = '⚠ ' + (res.error || error.message); return; }
-      out.style.color = res.count ? 'var(--green)' : 'var(--muted)';
-      const noEmail = res.skipped_no_email || 0;
-      const otherFailures = (res.errors?.length || 0) - noEmail;
-      out.innerHTML = `✓ ${res.count || 0} account${res.count !== 1 ? 's' : ''} created`
-        // A cadet with no address is the one failure an operator can actually fix, so it gets
-        // a sentence rather than a console entry.
-        + (noEmail ? `<div style="color:var(--alert-warn-fg);margin-top:6px">
-             ${noEmail} skipped — no email address on file. Re-import the registrar's export
-             (with its <code>Email</code> column) and provision again.</div>` : '')
-        + (otherFailures > 0 ? `<div style="color:var(--red);margin-top:4px">${otherFailures} failed — see the browser console.</div>` : '');
-      if (res.errors?.length) console.warn('Provision errors:', res.errors);
-      setTimeout(renderStudents, 2000);
+      await runProvision(null);
+    }
+
+    /* One provisioning run, from either the automatic call or the button. Only one runs at a time: the
+     * button is hidden while `provisioning` is true (see renderProvision), and a call that arrives during
+     * a run does nothing. When the run ends, the roster and the login count are loaded again. */
+    async function runProvision(prefix) {
+      if (provisioning) {
+        // A cadet added during a run: the run in progress may not include them, so say what to do.
+        const busy = document.getElementById('prov-result');
+        // The note is kept and shown again with the run's result, which would otherwise replace it.
+        if (prefix) provPending = `${prefix} · logins were being made already. If this cadet still needs one, use “Provision accounts”.`;
+        if (busy && prefix) {
+          busy.style.color = 'var(--muted)';
+          busy.textContent = provPending;
+        }
+        return;
+      }
+      provisioning = true;
+      renderProvision(provCounts.total, provCounts.unprovisioned);
+      const out = document.getElementById('prov-result');
+      if (out) out.textContent = '';
+      let data = null, error = null;
+      try {
+        ({ data, error } = await R.provision(ctx));
+      } catch (e) {
+        error = e;
+      } finally {
+        provisioning = false;
+      }
+      // The run is over: whatever goes wrong from here, never leave "Creating logins…" on the page.
+      try {
+        showProvisionResult(prefix, data || {}, error);
+      } catch (e) {
+        const box = document.getElementById('prov-result');
+        if (box) { box.style.color = 'var(--red)'; box.textContent = '⚠ The result could not be shown. Load the page again to see who has a login.'; }
+      }
+      const pending = provPending;
+      provPending = '';
+      if (pending) {
+        const box = document.getElementById('prov-result');
+        if (box) box.insertAdjacentHTML('beforeend', `<div class="muted" style="margin-top:6px">${esc(pending)}</div>`);
+      }
+      try {
+        await refreshRoster();
+      } catch (e) {
+        renderProvision(provCounts.total, provCounts.unprovisioned);
+      }
+    }
+
+    /* Each cadet who did not get a login is listed with the cadet ID and the reason, so nobody needs
+     * the browser console. Nothing is written to the console. */
+    function showProvisionResult(prefix, res, error) {
+      const out = document.getElementById('prov-result');
+      if (!out) return;
+      const lead = prefix ? esc(prefix) : '';
+      if (error || res.error) {
+        out.style.color = 'var(--red)';
+        out.innerHTML = (lead ? `${lead}, but creating the logins failed: ` : '⚠ ')
+          + esc(res.error || error?.message || 'unknown error')
+          + ' — use “Provision accounts” to try again.';
+        return;
+      }
+      const made = res.count || 0;
+      const linked = res.linked || 0;
+      const failed = RI.provisionFailures(res);
+      const nameOf = new Map(roster.map(s => [String(s.student_id), s.name]));
+      out.style.color = made || linked ? 'var(--green)' : 'var(--muted)';
+      out.innerHTML = (lead ? `${lead} · ` : '✓ ')
+        + `${made} login${made === 1 ? '' : 's'} created`
+        + (linked ? `, ${linked} cadet${linked === 1 ? '' : 's'} already had a login and ${linked === 1 ? 'was' : 'were'} linked to it` : '')
+        + (failed.length ? `<div style="color:var(--alert-warn-fg);margin-top:6px">${failed.length}
+             cadet${failed.length === 1 ? '' : 's'} did not get a login:</div>
+           <ul style="margin:4px 0 0 18px;color:var(--text)">${failed.map(f => `<li>${
+             f.student_id ? `<strong>${esc(f.student_id)}</strong>${nameOf.get(f.student_id) ? ` (${esc(lastFirst(nameOf.get(f.student_id)))})` : ''}: ` : ''
+           }${esc(f.reason)}</li>`).join('')}</ul>`
+           + (failed.some(f => /no email/i.test(f.reason)) ? `<div class="muted" style="margin-top:4px">A cadet with no email
+             address needs the registrar's export (with its <code>Email</code> column) imported again. Then use
+             “Provision accounts”.</div>` : '') : '');
     }
 
     /* Remove one cadet from the course.

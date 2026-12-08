@@ -6,6 +6,48 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (roster import: Subject written in full; one login run at a time)
+
+- **Why.** Two problems on Course Admin → Students, from the course director's first Spring 2027 import.
+- **Subject.** The Spring 2027 registrar export writes the subject in full (`Physics`); the Fall 2026 one wrote `Phys`.
+  The import compared it with the course code (`phys-356`) exactly, so every row was held back as another course, and
+  the file imported only after its Subject column was deleted. Now a Subject agrees when one value is the start of the
+  other and the shorter has at least three letters (`identitySame()` in `site/js/roster-import.js`). A different
+  subject (`Chemistry`) is still held back, and the Course Number must still match.
+- **Provision button.** After an import the page made the logins by itself, but showed the old "23 need logins" and
+  the button while it worked, so a click started a second run that failed for each login the first had just made, and
+  the page said only "see the browser console". Now (`site/faculty/admin.html`): one run at a time (the button is
+  replaced by *Creating logins…*), the count is loaded again when the run ends, and each cadet without a login is
+  listed with the cadet ID and the reason (`provisionFailures()` in `roster-import.js`). Nothing is written to the
+  console.
+- **Edge function `provision-students` (NOT deployed).** When an address already has a login, it is linked to the
+  cadet if it is not a staff login and not linked to another cadet. Its password is never changed. Each failure
+  comes back as `{ student_id, reason }` with no name, and `linked` counts the links. The login list is read once per
+  run, and only when needed. A link writes no `credential_events` row yet (that needs a new event value, a schema
+  change).
+- **Docs.** `site/help/instructor-accounts.md`, `PROJECT.md`, and `docs/operations/SYSTEM_GUIDE.md`, whose
+  provisioning paragraph still gave the old made-up login address.
+- **Tests.** `test-roster-import.mjs` (Subject, failure list, the page's one-run rule) and the new
+  `test-provision-students.mjs` (static checks on the function: never a staff login, never a login of another cadet,
+  never a password change). No Deno here, so the function is not type-checked. Not checked in a browser: staging has
+  no test logins.
+
+## 2026-12-07 — Matthew Recker via Claude (staging: fewer system administrators; one staff login removed)
+
+- **Staging data only** (project `wkibeptktbnaddfynrwr`), at the course director's request, after migration 091 let
+  any faculty member set up a course. Global admin was kept for four staff members he named and removed from five
+  others; their course roles were not changed (one stays director of the course they direct). One staff login of a
+  person who has left, with no course roles and no log entries, was deleted (its staff row went with it).
+- **Gated.** A snapshot of the staff list (no password fields) was written first and kept outside the repository; the
+  change was one transaction, checked before commit, and read back afterwards (four admins, nine staff). The script is
+  not in the repository.
+- **Not done.** Production was not touched.
+
+## 2026-12-07 — Matthew Recker via Claude (decision: a director may still add a new cadet record)
+
+- The course director decided to keep this as it is. A director may still create a record for a cadet ID that is not
+  in PREP yet; a site administrator can correct one that is wrong. No code changed.
+
 ## 2026-12-07 — Matthew Recker via Claude (database guards on staff rows; logins are recorded)
 
 - **Why.** The rest of the staff gaps from the review of the any-faculty-can-direct change, which need the database.

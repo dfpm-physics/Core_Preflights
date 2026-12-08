@@ -126,7 +126,9 @@ Three things the upload does that are worth knowing:
 
 The export is the result of a registrar query, so it often covers more than the course you are
 importing. Each row's **Subject**, **Course Number** and **Term** are compared with this course's
-own, and a row that disagrees is held back rather than imported quietly.
+own, and a row that disagrees is held back rather than imported quietly. The Subject can be written
+short or in full: for `phys-356`, both `Phys` and `Physics` are this course's subject, so you do not
+need to change or delete that column. A different subject, such as `Chemistry`, is still held back.
 
 **A disagreement is a question, not a verdict.** The preview lists what it found — *Course Number
 "215S" — 57 rows* — with a tick box beside each. Tick the ones that belong here anyway and press
@@ -242,7 +244,13 @@ not exist — so a new course could not be set up at all. Both routes work now.)
 **Logins are created for you.** As of 2026-07-27 the import provisions every new cadet the moment it
 lands, and reports how many logins it made. **Provision accounts** is still on the tab and is still
 worth knowing: a cadet with no email address on file is *skipped*, not given a fabricated one, so
-after adding the missing address you use that button to finish the job.
+after adding the missing address you use that button to finish the job. While logins are being
+made, the button is replaced by *Creating logins…*, so a second run cannot start; it comes back when
+the run ends. Each cadet who did not get a login is listed under the button, with the cadet ID and
+the reason. A cadet whose email address already has a login (for example from an earlier run that
+stopped part way) is linked to that login and counted as *already had a login*; their password is
+not changed. A login that belongs to a staff member or to another cadet is never linked, and the
+list says so.
 
 **Move** and **Remove** on each row handle the rest of add/drop. Moving a cadet between sections
 carries their submissions and grades with them, because those hang off the enrollment rather than
