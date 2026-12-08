@@ -6,6 +6,32 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-09 — Matthew Recker via Claude (staging: migration 094 applied)
+
+- **What.** Migration `app/094_case_study_done_elsewhere.sql` is applied to the staging project
+  (`wkibeptktbnaddfynrwr`) as `prep_app_owner`, and recorded in `app.migration_ledger` as applied. The `case_study`
+  kind now holds `elsewhere` / `imported`, the same as `group_project`.
+- **Why.** The course director said to apply it after the change was merged into `v2`.
+- **Safety.** The seven `assignment_kinds` rows were saved to a git-ignored snapshot first, and the count matched live.
+  A dry run rolled back first. The run stops and rolls back if `case_study` does not then match `group_project`.
+- **Not done.** Production was not touched. No page was checked with a real sign-in. The ledger still lists 089 and 090
+  with no file on `v2`, as before.
+
+## 2026-12-08 — Matthew Recker via Claude (staging: migration 093 applied; three edge functions deployed)
+
+- **What.** Migration `app/093_staff_guards.sql` is applied to the staging project (`wkibeptktbnaddfynrwr`) as
+  `prep_app_owner` through `scripts/staging/step1_apply.py`, followed by `NOTIFY pgrst, 'reload schema'`, and recorded
+  in `app.migration_ledger` as applied. `create-instructor` (version 3), `remove-instructor` (version 2) and
+  `provision-students` (version 2) are deployed to staging from `v2` at `5c8242d` with
+  `scripts/staging/deploy_functions.py --commit --verify`; each returned HTTP 201.
+- **Why.** The course director chose "1 and 2 only": apply 093 and deploy the three changed functions, on staging.
+- **Safety.** A pre-migration content snapshot was taken first and verified
+  (`_snapshots/content/pre-migration-093-20261208T173238Z`, git-ignored); after the apply, `content_snapshot.py --check`
+  matched every count. The migration's own checks read 2 guards, the new event list and the helper; the helper can be
+  run by `authenticated` and not by `anon`; no course is without a director; no `grader` row exists.
+- **Not done.** Production was not touched. No page or function was tried with a real sign-in: staging has no test
+  logins. The ledger still lists 089 and 090 with no file on `v2` (the unmerged feedback-triage branch), as before.
+
 ## 2026-12-07 — Matthew Recker via Claude (a case study gets the group-project cards; migration app/094, not applied)
 
 - **Why.** The course director: a case study showed the wrong choices under **How cadets do this work**. It should
