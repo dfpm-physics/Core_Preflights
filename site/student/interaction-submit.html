@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.9/purify.min.js https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js 'sha256-FPONixC28Iz//imj0JrMJFIoa2reEM7DgRmo7lcAqrM=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-mFhbP0FPF2lzQlfyEE5QgcCND9MowBYeUp45YEJDLes='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.9/purify.min.js https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js 'sha256-6oFNt6UcsIZHqYGxwL7Zwk4bWYK/svZChANVoLhFWNI=' 'sha256-FPONixC28Iz//imj0JrMJFIoa2reEM7DgRmo7lcAqrM=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Submit report · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -314,7 +314,13 @@
       btn.textContent = '✓ Submitted';
       // Effort is reported as an indication only: the grade is written by an instructor or the
       // analysis workflow reading the stored payload, not by this page.
-      const pts = payload.effort !== null
+      // A server-held tutor (095) reports two levels, and the class's rule (which this page cannot read) turns them
+      // into points. So the levels are shown and no points estimate is given; the gradebook has the real number.
+      const twoPart = Number.isInteger(payload.data?.reading_effort) && Number.isInteger(payload.data?.interaction_effort);
+      const pts = twoPart
+        ? ` Your instructor will see a reading rating of ${payload.data.reading_effort}/5 and a conversation rating of `
+          + `${payload.data.interaction_effort}/5. Your grade shows on your assignments page.`
+        : payload.effort !== null
         ? ` Your instructor will see an effort rating of ${payload.effort}/5` +
           (committed && possible != null ? ` (about ${pointsFromEffort(payload.effort, possible)} of ${possible} pts).` : '.')
         : '';

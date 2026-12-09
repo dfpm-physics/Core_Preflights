@@ -6,6 +6,67 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-09 — Matthew Recker via Claude (course AI key and a server-held Gemini tutor, staging only)
+
+- **Why.** A cadet should not need a Google key of their own. A course can now keep one Gemini key, and a tutor page
+  uses it through the server, with the cadet's PREP sign-in. The first use is a "Socratic test" class on staging for
+  outside testers. Runbook: `docs/operations/COURSE-AI-KEY.md`. How it differs from the other tutor builds:
+  `docs/operations/TUTOR-BEHAVIOR-PARITY.md` §9.
+- **Migration `app/095_course_ai_key.sql` (NOT applied anywhere).** Numbered 095 because 094 went to the case-study migration, merged first. `V2-DATA-MODEL.md` has its row. The key goes in Supabase Vault. A table holds each
+  course offering's provider, the last 4 characters and three caps (per person per month, per offering per month, per
+  offering per day; defaults $1, $30, $5, a decision still with the course director). No role may read the key. Only
+  a director of that offering or a global admin may set, replace or remove it. The migration runs as `postgres`: the
+  three functions that touch Vault are owned by `postgres`, find a key by its Vault name, and touch nothing in schema
+  `app`. The owner of a schema may drop and recreate any object in it, so a postgres table in `app` (the first
+  version had one) could have been swapped for one with a trigger that runs as `postgres` and reads all of Vault (a
+  review finding). Deleting a key row, also by a cascade from its offering, deletes its Vault secret. New tables also hold the lesson bundles (service role only), the prompt caches, the server-held
+  conversations and one usage row per call, with tokens and an estimated cost. A global admin counts as staff of
+  every offering. Rollback in `rollback/`; it refuses while usage, event, session or grading-rule rows exist.
+- **Grading: two parts, a class rule (in 095).** The course-key tutor reports a reading level and a conversation level
+  (0-5 each) beside the old `effort`. Four new columns on `course_offering_settings` (reading points and floor,
+  conversation points and floor; all four or none) and `set_tutor_grading`, on the AI key tab. Each part is all or
+  nothing (`tutor_category_points`, one function). `grades_points_from_effort` uses the rule only for a grade whose
+  payload has both levels, in a class that has a rule; every other grade keeps the 019 curve, and no stored grade
+  qualifies, so none moves. A grade under the rule keeps its points when it is only published or finalized, so a later
+  rule change does not move it. Defaults, confirmed by the course director: 1 point with floor 3 for each part. The tab
+  offers them; a class has a rule only once a director saves it (the test class gets it from its seed script). Display copies: `categoryPoints`/`tutorRulePoints` in `schema.js` (`displayPoints` now prefers the
+  stored points of an effort row), the rollup's estimate, and two Python copies, tested by the new
+  `supabase/admin/tutor_rule_test.py`. Help pages `instructor-grading.md` and `director-schema-reference.md` say so.
+- **The server's payload is graded, not the URL's (in 095).** A trigger on `submission_activities` saves the report
+  and payload the proxy parsed (`tutor_sessions`) for any slug in `tutor_bundles`, keeping the `v` marker, so a cadet
+  who edits the hash changes nothing. It runs on every insert and update: a row saved under another activity and then
+  moved to the tutor activity would otherwise have kept the cadet's copy (a review finding). No reported session: the effort fields are removed and nothing is graded. The
+  submit URL and the hash format are unchanged.
+- **Edge function `gemini-course-proxy` (NOT deployed).** Checks the sign-in, finds the offering for the lesson slug,
+  refuses anyone not enrolled in it and not on its staff, checks the caps before each call, keeps the key in a request
+  header only, and logs every call. A usage row that will not write stops the turn; a call that timed out counts as 2
+  cents. Every Google call of one request ends inside 110 seconds. The lesson bundle's rules from the Socratic project
+  are followed (app-note marking, turn notes, one repair call), with one change: wall time counts each gap between
+  turns up to 15 minutes. The 40th tutor reply closes the session; a try that ended with nothing to grade allows a new
+  one, up to 3 per lesson. A new bundle closes an open conversation and offers a new try. From the 30th tutor turn a
+  cap no longer stops the conversation, so the report can still come. A retried timeout is counted too. A payload
+  over 24,000 characters is refused. `scripts/staging/deploy_functions.py` sends it only when `--only` names it.
+- **Pages.** `to_gemini.py --transport course-key` (new helper `scripts/artifacts/course_key_page.py`) makes
+  `site/gemini-course/<course>/<slug>.html`: no key box, graded mode only, the same frozen submit page and `r`/`d`
+  payloads, with `v=gemini-course` as the transport marker. The tutor code is one shared module,
+  `site/js/course-tutor.js`. The first page is `site/gemini-course/socratic-test/socratic-test-coulomb-fb2da648.html`.
+  Course Admin has a new **AI key** tab (`site/js/faculty-ai-key.js`): write-only, shows the last 4 only.
+- **Staging tools (nothing committed to staging yet).** `scripts/staging/upload_tutor_bundle.py` loads a lesson bundle
+  (kept outside the repository; the repository is public). `scripts/staging/seed_socratic_test.py` adds the test
+  class, synthetic tester logins with random passwords (written only to a file outside the repository) and one
+  outsider login, then checks inside the same transaction that a tester can read nothing beyond what any signed-in
+  account reads, except the test class and their own student row. Its dry run passed against staging, and a deliberate
+  leak (a tester put in a real section) was refused. Any signed-in account can read 2 real course rows and 1 real
+  term row; that was already so, and the check now refuses any wider baseline. `upload_tutor_bundle.py` keys the row
+  on the bundle's own `bundle_sha256`, checked against its lesson text.
+- **Tests.** `tests/app-schema/test-gemini-course-proxy.mjs` (fake services; added to the offline CI list; with the
+  bundle file named in `PREP_TUTOR_BUNDLE` it also checks the bundle's own test vectors), a new case in
+  `scripts/staging/test_deploy_functions.py`, `supabase/admin/tutor_rule_test.py` (offline CI list), and new cases in
+  `test-schema.mjs`. None of the SQL in 095 has run: it is checked only by reading.
+- **Not done, on purpose.** No change to the artifact builder kit or to the published artifact sources. No real Gemini
+  call has been made. The faculty tool that lets any instructor set up such a lesson is a later step; what this work
+  gives it is written in the runbook, §6. The frozen data contract still lists two `v` values; the third is recorded
+  in the runbook and the parity file.
 ## 2026-12-07 — Matthew Recker via Claude (a case study gets the group-project cards; migration app/094, not applied)
 
 - **Why.** The course director: a case study showed the wrong choices under **How cadets do this work**. It should

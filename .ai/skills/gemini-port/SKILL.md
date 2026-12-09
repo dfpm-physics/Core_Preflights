@@ -26,6 +26,8 @@ description: >
 
 # gemini-port — one published artifact, one hosted backup build
 
+> **Not this skill: the course-key page.** `to_gemini.py --transport course-key` (added 2026-12-09) makes a different page, under `site/gemini-course/`, that talks to Gemini through the server with a course's own key. It ports no `.jsx` and runs none of the steps below. Its runbook is `docs/operations/COURSE-AI-KEY.md`.
+
 > This skill owns the **transport swap**: taking one already-published lesson artifact and emitting the same lesson as a page on our own site that talks to Google's Generative Language API with the cadet's own free-tier key. It does not own building or republishing the artifact (the course's Claude Project and `_builder/preflight-kit/`), it does not own registering the lesson (a director, via the prefill link), and it does not own anything downstream — the backup submits under the same slug, so `/preflight-analyze` and `/lesson-aggregate` cannot tell the two apart and must not have to.
 
 Where this skill and [`CORE.md`](../../instructions/CORE.md) disagree, `CORE.md` wins.

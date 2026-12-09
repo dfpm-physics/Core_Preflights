@@ -122,6 +122,38 @@ def points_from_effort(effort, points_possible):
     return Decimal("0")
 
 
+def category_points(level, floor, points):
+    """One part of a class's tutor grading rule (migration 095): points when level >= floor, else 0.
+
+    All or nothing. MUST match app.tutor_category_points() and categoryPoints() in site/js/schema.js.
+    """
+    if level is None or floor is None or level < floor:
+        return Decimal("0")
+    return Decimal(str(points or 0))
+
+
+def tutor_rule_points(payload, rule, points_possible):
+    """Points under a class's tutor grading rule, or None when it does not apply (then use points_from_effort).
+
+    Mirrors app.grades_points_from_effort() since 095 and tutorRulePoints() in site/js/schema.js: the payload must carry
+    reading_effort and interaction_effort as integers 0-5, and `rule` is a dict with reading_points, reading_floor,
+    interaction_points, interaction_floor. The reading-reflection cap applies to the reading part.
+    """
+    if not rule or rule.get("reading_points") is None or not isinstance(payload, dict):
+        return None
+    def lvl(v):
+        return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 5 else None
+    re_, ie = lvl(payload.get("reading_effort")), lvl(payload.get("interaction_effort"))
+    if re_ is None or ie is None:
+        return None
+    rr = payload.get("reading_reflection")
+    if isinstance(rr, dict) and rr.get("meaningful") is False:
+        re_ = min(re_, 2)
+    total = (category_points(re_, rule["reading_floor"], rule["reading_points"])
+             + category_points(ie, rule["interaction_floor"], rule["interaction_points"]))
+    return min(Decimal(str(points_possible)), total)
+
+
 def cmd_stats(args, conn):
     cur = conn.cursor()
     cur.execute("""

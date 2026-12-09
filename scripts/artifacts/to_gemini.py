@@ -2070,9 +2070,25 @@ def main():
                          "the two scripted opening turns. `legacy` reproduces what the live "
                          "builds do, so a rebuild carries the transport fixes and NOTHING "
                          "else while this is out for faculty trial. TEMPORARY.")
+    ap.add_argument("--transport", choices=("google-key", "course-key"), default="google-key",
+                    help="google-key (default): port a published artifact; the cadet pastes their "
+                         "own Gemini key. course-key: write site/gemini-course/<course>/<slug>.html, "
+                         "a page with no key box and no prompt that talks to the gemini-course-proxy "
+                         "edge function with the cadet's PREP sign-in (scripts/artifacts/"
+                         "course_key_page.py). Needs --course, --slug and --title.")
+    ap.add_argument("--title", help="course-key only: the lesson title shown on the page")
+    ap.add_argument("--lesson-label", default="", help="course-key only: for example 'Lesson 2'")
     ap.add_argument("--commit", action="store_true", help="write; otherwise dry run")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
+
+    if a.transport == "course-key":
+        if not (a.course and a.slug and a.title):
+            ap.error("--transport course-key needs --course, --slug and --title")
+        from course_key_page import run as course_key_run
+        course_key_run(a.slug, a.course, a.title, COURSE_LABELS.get(a.course, a.course),
+                       a.lesson_label, a.commit)
+        return
 
     courses = sorted(COURSE_LABELS) if a.all_courses else ([a.course] if a.course else [])
     if not courses:

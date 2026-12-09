@@ -222,7 +222,23 @@ def _points_for_effort(e, pp):
     return 0.0
 
 
-def summarize(rows, points_possible):
+def _tutor_rule_points(d, rule, pp):
+    """Mirrors schema.js tutorRulePoints() and app.grades_points_from_effort() since 095 (the class's two-part tutor
+    rule). None when it does not apply. Kept as a copy, like _points_for_effort, so this module stays import-free."""
+    if not rule or rule.get("reading_points") is None or not isinstance(d, dict):
+        return None
+    re_, ie = _int05(d.get("reading_effort")), _int05(d.get("interaction_effort"))
+    if re_ is None or ie is None:
+        return None
+    rr = d.get("reading_reflection")
+    if isinstance(rr, dict) and rr.get("meaningful") is False:
+        re_ = min(re_, 2)
+    part = lambda lv, fl, pts: float(pts or 0) if lv >= fl else 0.0
+    return min(float(pp), part(re_, rule["reading_floor"], rule["reading_points"])
+               + part(ie, rule["interaction_floor"], rule["interaction_points"]))
+
+
+def summarize(rows, points_possible, tutor_rule=None):
     """Numeric-only rollup over one scope's reports — a focused port of summarizeReports().
 
     `rows` are dicts with keys: effort, points_earned, report_data (dict). Returns the aggregates
@@ -311,7 +327,8 @@ def summarize(rows, points_possible):
         else:
             effort_hist[e] += 1
             efforts.append(e)
-        points.append(it["points"] if it["points"] is not None else _points_for_effort(e, pp))
+        rp = _tutor_rule_points(it["d"], tutor_rule, pp) if it["points"] is None else None
+        points.append(it["points"] if it["points"] is not None else (rp if rp is not None else _points_for_effort(e, pp)))
 
     # Reading time (DIAGNOSTIC) — Q1, worth 0 points, anonymous to instructors, and until
     # 2026-07-21 never rolled up at all. /preflight-analyze parses the prose to whole minutes.
