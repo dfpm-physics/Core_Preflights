@@ -272,11 +272,13 @@
         "site/faculty/questions.html",
         "site/js/faculty-questions.js",
         "site/js/problem-file.js",
+        "site/js/question-figure.js",
+        "site/js/math-text.js",
         "site/js/symbolic-answer.js",
         "site/js/faculty-health.js",
         "docs/decisions/V2-STAGE-E-ANSWERS.md"
       ],
-      "note": "Screens, not the model: director-course-structure.md bars UI procedures, so how-to material for the Assignments and Questions pages and the Health line for unreadable expression keys lives here. The reading rules for expressions (1/2 m v^2, x^2^3, e and pi as variables) come from symbolic-answer.js and the Stage E decision record; the student-side wording is in student-getting-started.md and must agree. The section \"Add many questions from a CSV\" documents both CSV tools on the Questions page (Upload a problem file: problem-file.js; Import from CSV: planImport in faculty-questions.js); test-faculty-questions.mjs runs its two example files through those readers and checks that every column is named."
+      "note": "Screens, not the model: director-course-structure.md bars UI procedures, so how-to material for the Assignments and Questions pages and the Health line for unreadable expression keys lives here. The reading rules for expressions (1/2 m v^2, x^2^3, e and pi as variables) come from symbolic-answer.js and the Stage E decision record; the student-side wording is in student-getting-started.md and must agree. The section \"Add many questions from a CSV\" documents both CSV tools on the Questions page (Upload a problem file: problem-file.js; Import from CSV: planImport in faculty-questions.js); test-faculty-questions.mjs runs its two example files through those readers and checks that every column is named. The section \"Add an image or an equation to a question\" comes from question-figure.js (which image addresses are allowed, and how a CSV names a file) and math-text.js (the LaTeX delimiters and the literal dollar sign); test-question-figure.mjs and test-math-text.mjs defend the same rules."
     },
     {
       "doc": "site/help/director-schema-reference.md",

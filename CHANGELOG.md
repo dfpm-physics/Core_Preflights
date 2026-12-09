@@ -6,6 +6,42 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (an image and LaTeX equations on homework and preflight questions)
+
+- **Why.** The course director asked that homework and preflight questions can show an image, stored with the question,
+  and that equations, also from a CSV file, can be written in LaTeX and come out typeset.
+- **Image.** It is kept where the written questions already keep theirs: the file goes in the public Storage bucket
+  `lesson-figures`, and the question holds its address in `questions.figure_url` (an existing column). On the Questions
+  page a question has **Image (optional)**: choose a file (uploaded at once, image only, 5 MB at most) or type an
+  address, with a preview and **Remove the image**. An address must be https on `*.supabase.co` or
+  `dfpm-physics.github.io`, the hosts every page's policy lets an image load from (`site/js/question-figure.js`).
+  The save RPC `save_question` does not write `figure_url`, so the page writes it after the RPC, as a compare-and-set
+  update (it changes nothing when someone else changed the image since the question was opened). If that second write
+  fails, the page says the rest was saved. **No migration.** Folding `figure_url` into `save_question` would make the
+  save one step; that needs a migration and is left for a decision.
+- **CSV.** Both tools read an image column: `image` in a problem file, `figure_url` (also `image`, `figure`,
+  `picture`) in Import from CSV. A cell holds an allowed address or the name of an image file chosen under the new
+  **Image files** box in the same window. The dry run refuses a bad address, a name with no chosen file, two chosen files
+  of one name, a file that is not an image and a file over 5 MB, and shows an **Image** column. Files are uploaded only on
+  Write, once each; if one fails, nothing is written (files already uploaded stay in the bucket, unused). Changing the
+  chosen files voids the dry run. The AI instructions and the example problem file name the column.
+- **LaTeX** (`site/js/math-text.js`). In question and choice text: `\( \)` and `$ $` inline, `\[ \]` and `$$ $$`
+  shown on a line of their own. `\$` is a literal dollar sign; a `$` followed by a space, or money such as `$5 and $10`, stays text;
+  an unclosed or empty delimiter stays as written. Everything else is escaped. Typeset with the vendored KaTeX,
+  loaded only when a page has math, with trust off (no `\href`, `\url`, `\includegraphics`, `\htmlClass`),
+  throwOnError off and limits on macro expansion and size; a formula KaTeX cannot read shows its source. Wired into the
+  student homework page, the written/preflight page (`student/assignments.html`), the staff preview, the AI-answer review,
+  the Assignments preview, grading (`grade.html`, `student.html`) and the report.
+- **Help.** `director-assignment-setup.md`: a new section "Add an image or an equation to a question", the image column
+  in both column lists, and "Images and equations in a file". `math-text.js` and `question-figure.js` are registered as
+  its sources in `docs/DOC-SOURCES.json`.
+- **Proof.** New `test-math-text.mjs` (56 checks, including the real vendored KaTeX refusing `\href` and `\htmlClass`)
+  and `test-question-figure.mjs` (53 checks, including the compare-and-set image write), both added to the offline CI list. `test-problem-file.mjs` and
+  `test-symbolic-view.mjs` were updated for the new column and the new KaTeX user. All 83 offline suites pass (7539
+  checks). Page policy hashes rebuilt (`csp_pages.py`, 35 pages, 0 problems); every changed page script parses.
+- **Not done.** Not seen in a browser: staging has no test logins now, so no page was opened signed in. No database or
+  Storage write, no deploy. The nightly snapshot of question images is not part of this change.
+
 ## 2026-12-07 — Matthew Recker via Claude (roster import: Subject written in full; one login run at a time)
 
 - **Why.** Two problems on Course Admin → Students, from the course director's first Spring 2027 import.

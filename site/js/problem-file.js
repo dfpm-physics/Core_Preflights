@@ -25,6 +25,9 @@
 //                        numbers per student exist, several rows with one question_id and different variant values
 //                        will be the way to say it, and a file written today will still be valid.
 //   written_by           human | ai   who wrote the answers. If the column is missing, the upload form asks.
+//   image                optional. An https address on an allowed host, or the name of an image file chosen in the same
+//                        dialog (uploaded when the questions are saved). Rules: question-figure.js.
+//   LaTeX                question and choices may hold LaTeX between \( \) or $ $, or \[ \] or $$ $$ (math-text.js).
 //
 // THE REJECTION RULE  (the whole file is refused, and every bad row is listed at once)
 //   * Any cell that begins with =, @, or a + or - that is not a plain signed number (spreadsheet formula text), or a
@@ -42,6 +45,7 @@
 
 import { decimalFromLiteral, decimalToPlain, parseAnswer, checkNumeric } from './numeric-answer.js';
 import { variableProblem, signedProblem, previewKey, MAX_SYMBOLIC_CHARS } from './symbolic-answer.js';
+import { readFigureCell } from './question-figure.js';
 
 export const MAX_ROWS = 500;
 export const MAX_CHARS = 400000;
@@ -53,7 +57,7 @@ export const MAX_POINTS = 9999.99;
 export const COLUMNS = [
   'question_id', 'type', 'question', 'points', 'choices', 'correct', 'answer', 'tolerance_percent', 'tolerance_absolute',
   'unit', 'unit_aliases', 'unit_rule', 'sig_figs', 'sig_fig_rule', 'unit_hint', 'variant',
-  'expression', 'variables', 'signed_variables', 'written_by',
+  'expression', 'variables', 'signed_variables', 'written_by', 'image',
 ];
 const REQUIRED = ['type', 'question', 'points'];
 const TYPE_TO_FORMAT = { number: 'numeric', choice: 'multiple_choice', select: 'multiple_select', expression: 'symbolic' };
@@ -220,7 +224,7 @@ const splitNames = (s) => blank(s) ? [] : String(s).split(/[\s,;|]+/).map(x => x
  *   toWrite[i] { line, columns, key }  — only when ok; columns are `questions` columns, key the `question_keys` columns
  */
 export function readProblemFile(text, opts = {}) {
-  const { existingQids = [], askedOrigin = null, startPosition = 0 } = opts;
+  const { existingQids = [], askedOrigin = null, startPosition = 0, figureFiles = [] } = opts;
   const plan = { ok: false, fileErrors: [], rows: [], origin: null, hasOriginColumn: false, toWrite: [], warnings: [] };
   const raw = String(text ?? '');
   if (!raw.trim()) { plan.fileErrors.push('The file is empty.'); return plan; }
@@ -477,9 +481,14 @@ export function readProblemFile(text, opts = {}) {
       }
     }
 
+    // the image: an allowed address, or a chosen file uploaded when the questions are saved
+    const fig = usable('image') ? readFigureCell(get(cells, 'image'), figureFiles) : { url: null, file: null, problem: null };
+    if (fig.problem) bad('image', fig.problem.replace(/\.$/, ''));
+    row.image = fig.url || fig.file || '';
+
     row.summary = shown;
     row.ok = row.problems.length === 0 && !!questionCols;
-    if (row.ok) plan.toWrite.push({ line, columns: questionCols, key: keyCols });
+    if (row.ok) plan.toWrite.push({ line, columns: { ...questionCols, figure_url: fig.url }, key: keyCols, figureFile: fig.file });
   });
 
   plan.ok = plan.rows.length > 0 && plan.rows.every(r => r.ok);
@@ -511,7 +520,7 @@ export function exampleProblemFile(origin = 'human') {
     ['vec', 'choice', 'Which of these is a vector quantity?', '1', 'Speed|Velocity|Distance|Time', 'b', '', '', '', '', '', '', '', '', '', '', o],
     ['forces', 'select', 'Select every force that acts on a book at rest on a table.', '2', 'Weight|Normal force|Friction|Thrust', 'a|b', '', '', '', '', '', '', '', '', '', '', o],
     ['energy', 'expression', 'A cart of mass m moves at speed v. Write its kinetic energy in terms of m and v.', '2', '', '', '', '', '', '', '', '', '', '', '', '', 'm*v^2/2', 'm|v', '', o],
-  ].map(r => r.length === COLUMNS.length ? r : [...r.slice(0, -1), '', '', '', r[r.length - 1]]);
+  ].map(r => r.length === 20 ? r : [...r.slice(0, -1), '', '', '', r[r.length - 1]]).map(r => [...r, '']);   // the image column, empty
   return [csvLine(COLUMNS), ...rows.map(csvLine)].join('\n') + '\n';
 }
 
@@ -546,6 +555,8 @@ export function aiInstructions() {
     '- Leave expression, variables and signed_variables EMPTY on number, choice and select rows.',
     '- variant: leave EMPTY.',
     '- written_by: write ai on every row.',
+    '- image: leave EMPTY. A person adds any image after checking the file.',
+    '- Equations in question and choices may be written in LaTeX between \\( and \\), for example \\(v = \\frac{d}{t}\\). Write \\$ for a dollar sign.',
     '',
     'RULES THAT GET A FILE REFUSED',
     '- A cell may not start with = + - or @ followed by a letter or bracket.',

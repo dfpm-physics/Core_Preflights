@@ -65,6 +65,8 @@ OFFLINE = [
     "test-symbolic-view.mjs",
     "test-key-names-health.mjs",
     "test-problem-file.mjs",
+    "test-math-text.mjs",
+    "test-question-figure.mjs",
     "test-remark-function.mjs",
     "test-homework.mjs",
     "test-student-homework-link.mjs",
