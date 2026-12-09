@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.17/purify.min.js https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-rFgiUaiyfNVcrTKMB+0hisaaiLTh0khs/JT7T6NIN7s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.17/purify.min.js https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-T7c6kYc5Tysdx1gKA6aAjm90lmJqir9nCTUvox1dbg8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Report · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -110,6 +110,8 @@
     import * as G from '../js/faculty-grade.js';
     // P1.5 — which of the two understanding-by-objective renderings this person wants.
     import { getPref } from '../js/prefs.js';
+    import { mathHtml, watchMath } from '../js/math-text.js';
+    watchMath();                                  // LaTeX in question text is typeset wherever this page draws it
 
     // Live bandwidth knobs for the objective-understanding histogram KDE (lrFine5). These are the
     // active defaults; the director-only floating tuner (mountKdeTuner) lets a director nudge them
@@ -976,7 +978,7 @@
         ? `<img class="sr-prompt-fig" src="${esc(q.figure_url)}" alt="Figure accompanying the free-response question" loading="lazy">`
         : '';
       return `<div class="sr-prompt">
-        <div class="sr-prompt-q">${esc(String(q.text).trim())}</div>${fig}
+        <div class="sr-prompt-q">${mathHtml(String(q.text).trim())}</div>${fig}
       </div>`;
     }
 

@@ -204,7 +204,8 @@ section('the files: vendored KaTeX, and where the viewer is used');
   check('no page names KaTeX in a script or link tag (it is loaded on demand)', pages.every(p => !/katex/i.test(readFileSync(p, 'utf8').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, ''))
     || p.pathname.endsWith('/faculty/questions.html')));
   const users = readdirSync(new URL('site/js/', root)).filter(f => f.endsWith('.js') && /symbolic-view/.test(readFileSync(new URL('site/js/' + f, root), 'utf8'))).sort();
-  eq('only the homework page script uses the viewer (and the viewer itself)', users, ['homework.js', 'symbolic-view.js']);
+  // math-text.js borrows only its KaTeX loader, to typeset LaTeX written in question text.
+  eq('only the homework page script uses the viewer (and the viewer itself, and math-text.js for its KaTeX loader)', users, ['homework.js', 'math-text.js', 'symbolic-view.js']);
   const gem = readdirSync(new URL('site/gemini/', root));
   check('the lesson backup pages do not mention the viewer or KaTeX', gem.length > 0 && !existsSync(new URL('site/gemini/katex', root)));
 }

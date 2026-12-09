@@ -214,7 +214,8 @@ section('ids');
 section('who wrote the answers');
 {
   const noCol = (rest) => [HEAD.replace(',written_by', ''), rest].join('\n') + '\n';
-  const body = rowOf(num()).split(',').slice(0, -1).join(',');
+  const wbAt = cols.indexOf('written_by');
+  const body = rowOf(num()).split(',').filter((_, i) => i !== wbAt).join(',');
   const plain = noCol(body);
   const a = read(plain);
   check('no written_by column and no answer from the form: refused, asking', !a.ok && a.fileErrors[0].includes('written_by') && a.hasOriginColumn === false);

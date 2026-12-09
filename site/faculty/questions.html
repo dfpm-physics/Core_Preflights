@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-96QJkdgQNMFK6gzKVnGJPih/eRUziK2KtJuBCakoJ8Q=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-H/j87O8F4k/ryOPzXnNN33i/fee8rqODREp9LnRnqwo=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Questions · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -29,7 +29,18 @@
         <div class="field"><label for="q-points">Points</label><input id="q-points" type="text" inputmode="decimal">
           <div class="field-hint">Two decimals at most.</div></div>
       </div>
-      <div class="field"><label for="q-prompt">Question</label><textarea id="q-prompt" maxlength="5000" style="min-height:90px"></textarea></div>
+      <div class="field"><label for="q-prompt">Question</label><textarea id="q-prompt" maxlength="5000" style="min-height:90px"></textarea>
+        <div class="field-hint">For an equation, write LaTeX between <code>\(</code> and <code>\)</code> or <code>$</code> and <code>$</code> in a line,
+          or between <code>\[</code> and <code>\]</code> or <code>$$</code> and <code>$$</code> on a line of its own. Write <code>\$</code> for a dollar sign.
+          Choices take LaTeX too. <strong>Preview as a student</strong> shows the result.</div></div>
+      <div class="field" id="q-fig-part"><label for="q-fig-url">Image (optional)</label>
+        <div class="row wrap" style="gap:8px;align-items:center">
+          <input type="file" id="q-fig-file" accept="image/*" aria-label="Choose an image file to upload">
+          <button class="btn btn-ghost btn-sm" type="button" id="q-fig-clear">Remove the image</button>
+          <span class="field-hint" id="q-fig-status" role="status" aria-live="polite"></span></div>
+        <input id="q-fig-url" type="text" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="Or paste an https address" style="margin-top:6px">
+        <div class="field-hint">A file is uploaded as soon as you choose it, 5 MB at most. Students see the image under the question.</div>
+        <img id="q-fig-preview" alt="The image of this question" style="display:none;max-width:100%;max-height:220px;margin-top:6px;border-radius:6px"></div>
 
       <div id="q-choice-part" style="display:none">
         <div class="field"><label>Choices</label>
@@ -125,6 +136,11 @@
       <div class="row wrap" style="gap:10px;align-items:center;margin-bottom:8px">
         <input type="file" id="imp-file" accept=".csv,.tsv,.txt,text/csv">
       </div>
+      <div class="row wrap" style="gap:10px;align-items:center;margin-bottom:8px">
+        <label for="imp-figs">Image files</label>
+        <input type="file" id="imp-figs" accept="image/*" multiple>
+        <span class="field-hint">Only if the <code>image</code> column names files. Each file is uploaded when the questions are written.</span>
+      </div>
       <textarea id="imp-text" style="width:100%;min-height:150px;font-family:monospace;font-size:0.85em" spellcheck="false"></textarea>
       <div class="row" style="gap:10px;margin:10px 0">
         <button class="btn btn-primary" type="button" id="imp-check">Check the file (dry run)</button>
@@ -169,6 +185,11 @@
       <div class="row wrap" style="gap:10px;align-items:center;margin-bottom:8px">
         <input type="file" id="pf-file" accept=".csv,.tsv,.txt,text/csv">
       </div>
+      <div class="row wrap" style="gap:10px;align-items:center;margin-bottom:8px">
+        <label for="pf-figs">Image files</label>
+        <input type="file" id="pf-figs" accept="image/*" multiple>
+        <span class="field-hint">Only if the <code>image</code> column names files. Each file is uploaded when the questions are saved.</span>
+      </div>
       <textarea id="pf-text" style="width:100%;min-height:130px;font-family:monospace;font-size:0.85em" spellcheck="false" placeholder="Choose a file, or paste its text here."></textarea>
       <fieldset id="pf-origin-box" style="border:1px solid var(--border,#ccc);border-radius:8px;margin:10px 0;padding:8px 12px">
         <legend>Who wrote the answers in this file?</legend>
@@ -209,6 +230,9 @@
     import { esc, runPage, wireModalDismiss, triggerDownload } from '../js/util.js';
     import * as Q from '../js/faculty-questions.js';
     import * as PF from '../js/problem-file.js';
+    import { uploadFigure } from '../js/faculty-lessons.js';
+    import * as QF from '../js/question-figure.js';
+    import { mathHtml, typesetMath } from '../js/math-text.js';
     import * as SA from '../js/symbolic-answer.js';
     import * as SV from '../js/symbolic-view.js';
 
@@ -220,6 +244,7 @@
     let editing = null;         // the question being edited, or null for a new one
     let plan = null;            // the last dry run
     let planText = null;        // the exact text that dry run read; Write only ever uses a plan for the text now in the box
+    let planFigs = null;        // the image files that dry run read (names, sizes, times)
     let busy = false;
     let pfPlan = null;          // the last problem-file dry run
     let pfKey = null;           // the text and origin choice it read; Save only uses a plan for what the form holds now
@@ -360,6 +385,7 @@
       box.innerHTML = `<h3>How the questions read to a student</h3><div class="field-hint">No answer key is shown or loaded into this view.</div>` +
         (live.length ? live.map((q, i) => Q.previewHtml(q, i + 1)).join('<hr>') : '<p class="muted">No questions yet.</p>');
       box.style.display = 'block';
+      typesetMath(box);
     }
 
     /* ── The question form ──────────────────────────────────────────────── */
@@ -374,19 +400,24 @@
       $('pf-check').addEventListener('click', pfDryRun);
       $('pf-write').addEventListener('click', pfWrite);
       $('pf-file').addEventListener('change', pfReadFile);
+      $('pf-figs').addEventListener('change', pfStale);
       $('pf-text').addEventListener('input', pfStale);
       document.querySelectorAll('input[name="pf-origin"]').forEach(r => r.addEventListener('change', pfStale));
       $('rv-save').addEventListener('click', saveReview);
       $('q-format').addEventListener('change', () => { if (!editing) { const cur = readQuestion(); resetFor($('q-format').value, cur); } });
       $('q-add-choice').addEventListener('click', () => addChoiceRow());
+      $('q-fig-file').addEventListener('change', figureChosen);
+      $('q-fig-url').addEventListener('input', showFigure);
+      $('q-fig-clear').addEventListener('click', () => { $('q-fig-url').value = ''; $('q-fig-status').textContent = ''; showFigure(); });
       $('q-sym-check').addEventListener('click', symbolicTry);
       $('qm-save').addEventListener('click', saveQ);
       $('q-preview-btn').addEventListener('click', () => {
-        const box = $('q-preview-one'); box.innerHTML = Q.previewHtml(readQuestion(), 1); box.style.display = 'block';
+        const box = $('q-preview-one'); box.innerHTML = Q.previewHtml(readQuestion(), 1); box.style.display = 'block'; typesetMath(box);
       });
       $('imp-check').addEventListener('click', dryRun);
       $('imp-write').addEventListener('click', doWrite);
       $('imp-file').addEventListener('change', readFile);
+      $('imp-figs').addEventListener('change', () => { plan = null; planText = null; $('imp-write').disabled = true; if ($('imp-report').innerHTML) $('imp-report').innerHTML = '<div class="alert alert-warn" id="imp-stale">You changed the image files after the file was checked. Check it again before writing.</div>'; });
       // Any edit to the box makes the last dry run stale: it described other text.
       $('imp-text').addEventListener('input', () => { plan = null; planText = null; $('imp-write').disabled = true; if ($('imp-report').innerHTML) $('imp-report').innerHTML = '<div class="alert alert-warn" id="imp-stale">You changed the text after it was checked. Check it again before writing.</div>'; });
       $('imp-example').textContent = Q.EXAMPLE_CSV;
@@ -453,6 +484,7 @@
       $('q-format').value = src.format; $('q-format').disabled = !!q;
       $('q-points').value = src.points;
       $('q-prompt').value = src.prompt;
+      $('q-fig-url').value = src.figureUrl || ''; $('q-fig-file').value = ''; $('q-fig-status').textContent = ''; showFigure();
       fillChoices(src.choices, src.key.correct);
       $('q-value').value = src.key.value; $('q-tolabs').value = src.key.tolAbs; $('q-tolpct').value = src.key.tolPct;
       $('q-sigfigs').value = src.key.sigFigs; $('q-sigmode').value = src.key.sigFigMode;
@@ -470,13 +502,39 @@
     }
     function closeQuestion() { $('q-modal').classList.remove('open'); editing = null; }
 
+    /* The question's image: a file uploaded to the lesson-figures bucket, or an allowed address. Only the address is saved. */
+    let figUploading = false;
+    function showFigure() {
+      const url = $('q-fig-url').value.trim();
+      const problem = QF.figureUrlProblem(url);
+      const img = $('q-fig-preview');
+      if (url && !problem) { img.src = url; img.style.display = 'block'; } else { img.removeAttribute('src'); img.style.display = 'none'; }
+      if (!figUploading) $('q-fig-status').textContent = problem || '';
+    }
+    async function figureChosen() {
+      const f = $('q-fig-file').files[0]; if (!f) return;
+      const p = QF.figureFileProblem(f);
+      if (p) { $('q-fig-status').textContent = p; $('q-fig-file').value = ''; return; }
+      figUploading = true; $('q-fig-status').textContent = 'Uploading…';
+      let said = '';
+      try {
+        const up = await uploadFigure(f);
+        if (up.error || !up.url) { said = 'The image could not be uploaded: ' + (up.error?.message || 'no address came back') + '.'; return; }
+        $('q-fig-url').value = up.url;
+        said = 'Uploaded. Save the question to keep it.';
+      } finally {
+        figUploading = false; $('q-fig-file').value = ''; showFigure();
+        if (said) $('q-fig-status').textContent = said;      // after showFigure, which would otherwise clear it
+      }
+    }
+
     function readQuestion() {
       const format = $('q-format').value;
       const choices = [...$('q-choices').querySelectorAll('[data-choice]')].map(r => ({ id: r.dataset.choice, text: r.querySelector('[data-text]').value }));
       const correct = [...$('q-choices').querySelectorAll('[data-choice]')].filter(r => r.querySelector('[data-correct]').checked).map(r => r.dataset.choice);
       const isChoice = format === 'multiple_choice' || format === 'multiple_select';
       return {
-        qid: $('q-qid').value.trim(), format, prompt: $('q-prompt').value, points: $('q-points').value.trim(),
+        qid: $('q-qid').value.trim(), format, prompt: $('q-prompt').value, points: $('q-points').value.trim(), figureUrl: $('q-fig-url').value.trim(),
         unitHint: format === 'numeric' ? $('q-unithint').value : '',
         variables: format === 'symbolic' ? $('q-variables').value : '',
         choices: isChoice ? choices : [],
@@ -528,6 +586,7 @@
 
     async function saveQ() {
       if (busy) return;
+      if (figUploading) { showQError('Wait until the image has finished uploading.'); return; }
       const q = readQuestion();
       const problems = Q.checkQuestion(q, { grading: item.grading, takenQids: questions.map(x => x.qid), isNew: !editing });
       if (problems.length) { showQError(problems.join(' ')); return; }
@@ -538,7 +597,7 @@
           console.error('question save failed', res.error);
           // An edit is one database call: a coded refusal rolled it back whole. A new question says what was checked.
           showQError(Q.questionError(res.error) + (res.outcome ? ' ' + res.outcome : ''));
-          if (!editing) await refresh();
+          if (!editing || res.partial) await refresh();   // a partial save changed the question: the list must show it
           return;
         }
         closeQuestion();
@@ -579,11 +638,16 @@
       };
       reader.readAsArrayBuffer(f);
     }
-    const pfStamp = () => JSON.stringify([$('pf-text').value, pfOrigin()]);
+    // The image files chosen in a CSV dialog: File objects, which carry the name, size and type the check reads.
+    const chosenFigures = (id) => [...($(id).files || [])];
+    const figNames = (id) => chosenFigures(id).map(f => [f.name, f.size, f.lastModified]);
+    const pfStamp = () => JSON.stringify([$('pf-text').value, pfOrigin(), figNames('pf-figs')]);
+    // The image cell of a dry-run row: a file to upload, or an address.
+    const figCell = (file, url) => file ? `<span title="Uploaded when written">${esc(file)}</span>` : url ? '<span class="muted">address</span>' : '';
     function pfDryRun() {
       pfShowError('');
       const startPosition = questions.reduce((m, q) => Math.max(m, Number(q.position) || 0), 0);
-      pfPlan = PF.readProblemFile($('pf-text').value, { existingQids: questions.map(q => q.qid), askedOrigin: pfOrigin(), startPosition });
+      pfPlan = PF.readProblemFile($('pf-text').value, { existingQids: questions.map(q => q.qid), askedOrigin: pfOrigin(), startPosition, figureFiles: chosenFigures('pf-figs') });
       pfKey = pfStamp();
       const plan = pfPlan;
       const fileErrs = plan.fileErrors.map(e => `<div class="alert alert-error">${esc(e)}</div>`).join('');
@@ -593,6 +657,7 @@
         return `<tr data-line="${r.line}" data-ok="${r.ok ? '1' : '0'}"><td>${r.line}</td><td><code>${esc(r.qid)}</code></td><td>${esc(r.type)}</td>
           <td style="max-width:300px">${esc(r.question)}</td><td>${answer}</td><td>${esc(r.points)}</td>
           <td>${wb ? esc(wb.key.written_by === 'ai' ? 'AI model' : 'a person') : ''}</td>
+          <td>${wb ? figCell(wb.figureFile, wb.columns.figure_url) : ''}</td>
           <td>${r.ok ? '<span class="score-badge full">Ready</span>' : '<span class="score-badge zero">Refused</span>'}
             ${r.problems.map(p => `<div style="color:var(--red);font-size:0.85em">${esc(p)}</div>`).join('')}</td></tr>`;
       }).join('');
@@ -605,7 +670,7 @@
             Look at each question, its answer and the range of answers that will be marked right. Nothing has been saved yet.${aiLine}</div>`
           : `<div class="alert alert-error" id="pf-verdict">${bad} row${bad === 1 ? ' is' : 's are'} refused, so the whole file is refused and nothing will be saved. Every refused row is listed below. Fix the file and check it again.</div>`;
       $('pf-report').innerHTML = fileErrs + verdict + warn + (plan.rows.length
-        ? `<div class="table-wrap" style="max-height:380px;overflow:auto"><table id="pf-table"><thead><tr><th>Row</th><th>Id</th><th>Type</th><th>Question</th><th>Answer and accepted range</th><th>Points</th><th>Written by</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>` : '');
+        ? `<div class="table-wrap" style="max-height:380px;overflow:auto"><table id="pf-table"><thead><tr><th>Row</th><th>Id</th><th>Type</th><th>Question</th><th>Answer and accepted range</th><th>Points</th><th>Written by</th><th>Image</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>` : '');
       $('pf-write').disabled = !plan.ok;
     }
     async function pfWrite() {
@@ -613,6 +678,8 @@
       if (pfKey !== pfStamp()) { pfStale(); pfShowError('The file or your choice changed after it was checked. Check it again before saving.'); return; }
       busy = true; $('pf-write').disabled = true;
       try {
+        const up = await QF.uploadPlanFigures(pfPlan, chosenFigures('pf-figs'), uploadFigure);
+        if (up.error) { pfShowError(up.error.message); pfPlan = null; pfKey = null; return; }
         const res = await Q.writeImport(db, item.activityId, pfPlan);
         if (res.error) {
           console.error('problem file write failed', res.error);
@@ -639,17 +706,18 @@
         key = `<div>Expected expression: <code>${esc(String(k.expression || ''))}</code></div><div>Variables: ${esc((k.variables || []).join(', '))}</div>${(k.signed_variables || []).length ? `<div>Also tested at negative values: ${esc(k.signed_variables.join(', '))}</div>` : ''}`;
       } else {
         const right = new Set(k.correct_choice_ids || []);
-        key = `<div>Choices (the right ones are marked):</div><ul style="margin:4px 0 0 18px">${q.choices.map(c => `<li>${right.has(c.id) ? '<strong>✓</strong> ' : ''}${esc(c.id)}. ${esc(c.text)}</li>`).join('')}</ul>`;
+        key = `<div>Choices (the right ones are marked):</div><ul style="margin:4px 0 0 18px">${q.choices.map(c => `<li>${right.has(c.id) ? '<strong>✓</strong> ' : ''}${esc(c.id)}. ${mathHtml(c.text)}</li>`).join('')}</ul>`;
       }
       return `<div class="card" style="padding:10px 12px;margin-bottom:10px" data-rv-key="${esc(k.id)}">
         <label class="check-inline"><input type="checkbox" data-rv-tick> <span>I worked this out and the answer is right</span></label>
         <div style="margin-top:6px"><code>${esc(q.qid)}</code> · ${esc(q.points)} point${q.points === '1' ? '' : 's'}</div>
-        <div style="margin:6px 0;white-space:pre-wrap">${esc(q.prompt)}</div>${key}</div>`;
+        <div style="margin:6px 0;white-space:pre-wrap">${mathHtml(q.prompt)}</div>${key}</div>`;
     }
     function openReview() {
       $('rv-error').style.display = 'none';
       const list = Q.uncheckedAiQuestions(questions);
       $('rv-list').innerHTML = list.length ? list.map(reviewRow).join('') : '<div class="alert alert-info">Every answer an AI model wrote has been checked.</div>';
+      typesetMath($('rv-list'));
       $('rv-save').disabled = !list.length;
       $('rv-modal').classList.add('open');
     }
@@ -696,11 +764,13 @@
     }
     function dryRun() {
       planText = $('imp-text').value;
-      plan = Q.planImport(planText, { grading: item.grading, existing: questions });
+      planFigs = JSON.stringify(figNames('imp-figs'));
+      plan = Q.planImport(planText, { grading: item.grading, existing: questions, figureFiles: chosenFigures('imp-figs') });
       $('imp-error').style.display = 'none';
       const rows = plan.rows.map(r => `<tr data-line="${r.line}" data-ok="${r.ok ? '1' : '0'}"><td>${r.line}</td>
         <td><code>${esc(r.question?.qid || '')}</code></td><td>${esc(Q.FORMAT_LABEL[r.question?.format] || r.question?.format || '')}</td>
         <td>${esc((r.question?.prompt || '').slice(0, 70))}</td><td>${esc(r.question?.points || '')}</td>
+        <td>${figCell(r.question?.figureFile, r.question?.figureUrl)}</td>
         <td>${r.ok ? '<span class="score-badge full">Will be added</span>' : '<span class="score-badge zero">Refused</span>'}
           ${r.problems.map(p => `<div style="color:var(--red);font-size:0.85em">${esc(p)}</div>`).join('')}</td></tr>`).join('');
       const fileErrs = plan.fileErrors.map(e => `<div class="alert alert-error">${esc(e)}</div>`).join('');
@@ -709,18 +779,20 @@
         : plan.ok ? `<div class="alert alert-info" id="imp-verdict">Every row is good. ${plan.rows.length} question${plan.rows.length === 1 ? '' : 's'} will be added. Nothing has been written yet.</div>`
         : `<div class="alert alert-error" id="imp-verdict">${bad} row${bad === 1 ? ' is' : 's are'} refused, so the whole file is refused and nothing will be written. Fix the file and check it again.</div>`;
       $('imp-report').innerHTML = fileErrs + verdict + (plan.rows.length
-        ? `<div class="table-wrap" style="max-height:340px;overflow:auto"><table id="imp-table"><thead><tr><th>Row</th><th>Id</th><th>Format</th><th>Question</th><th>Points</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>` : '');
+        ? `<div class="table-wrap" style="max-height:340px;overflow:auto"><table id="imp-table"><thead><tr><th>Row</th><th>Id</th><th>Format</th><th>Question</th><th>Points</th><th>Image</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>` : '');
       $('imp-write').disabled = !plan.ok;
     }
     async function doWrite() {
       if (busy || !plan || !plan.ok) return;
-      if (planText !== $('imp-text').value) {   // belt and braces: the input handler already clears the plan
+      if (planText !== $('imp-text').value || planFigs !== JSON.stringify(figNames('imp-figs'))) {   // belt and braces: the input handlers already clear the plan
         plan = null; planText = null; $('imp-write').disabled = true;
         $('imp-error').textContent = 'The text changed after it was checked. Check it again before writing.'; $('imp-error').style.display = 'block';
         return;
       }
       busy = true; $('imp-write').disabled = true;
       try {
+        const up = await QF.uploadPlanFigures(plan, chosenFigures('imp-figs'), uploadFigure);
+        if (up.error) { $('imp-error').textContent = up.error.message; $('imp-error').style.display = 'block'; plan = null; planText = null; return; }
         const res = await Q.writeImport(db, item.activityId, plan);
         if (res.error) {
           console.error('import failed', res.error);

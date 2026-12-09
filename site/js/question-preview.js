@@ -5,6 +5,7 @@
 // with every control disabled, and states nothing about grading.
 
 import { esc } from './util.js';
+import { mathHtml } from './math-text.js';
 
 /** The preview markup for one assignment's questions. An empty list says there is nothing to preview. */
 export function previewHtml(title, questions) {
@@ -18,7 +19,7 @@ export function previewHtml(title, questions) {
     const fig = q.figure_url ? `<img src="${esc(q.figure_url)}" alt="figure for question ${i + 1}" style="max-width:100%;border-radius:8px;margin:8px 0;display:block">` : '';
     let input;
     if (q.type === 'multiple_choice') {
-      input = (q.options || []).map((o) => `<label class="check-inline" style="display:block;margin:2px 0"><input type="radio" name="prev-${i}" disabled> ${esc(o)}</label>`).join('');
+      input = (q.options || []).map((o) => `<label class="check-inline" style="display:block;margin:2px 0"><input type="radio" name="prev-${i}" disabled> ${mathHtml(o)}</label>`).join('');
     } else if (q.type === 'numerical') {
       input = `<input type="number" disabled placeholder="Your answer" style="max-width:220px">`;
     } else {
@@ -26,7 +27,7 @@ export function previewHtml(title, questions) {
     }
     return `<div class="card" style="margin-bottom:12px">
           <div style="font-weight:600">Q${i + 1}.${pts}</div>
-          <div style="margin:6px 0;white-space:pre-wrap">${esc(q.text || '')}</div>
+          <div style="margin:6px 0;white-space:pre-wrap">${mathHtml(q.text || '')}</div>
           ${note}${fig}
           <div class="field" style="margin-bottom:0">${input}</div>
         </div>`;

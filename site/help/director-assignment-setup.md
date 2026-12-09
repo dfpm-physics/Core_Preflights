@@ -88,6 +88,31 @@ A Greek letter and its Latin spelling, such as theta, count as one name. Listing
 
 Use **Upload a problem file**, with `type` set to `expression`. Fill `expression`, `variables` (separated by `|`) and, if needed, `signed_variables`. The dry run shows how each expression is read. See **Add many questions from a CSV** below for every column.
 
+## Add an image or an equation to a question
+
+This is for a question answered on the site, such as one on a homework or a preflight.
+
+### An image
+
+1. On the Questions page, open the question.
+2. Under **Image (optional)**, select a file. It must be an image of 5 MB or less. The page uploads it at once and shows it.
+3. Select **Save question**.
+
+You can also type an address in place of a file. It must start with `https://` and be on a Supabase address (`….supabase.co`) or on this site (`dfpm-physics.github.io`). Another address would show a broken image, so it is refused. Select **Remove the image** to take it off.
+
+The file goes in the site's public image store. Anyone with its address can see it, so do not put a cadet's name or work in an image.
+
+### An equation
+
+Write an equation in the question or in a choice with LaTeX. LaTeX is a short way to type mathematics, such as `\frac{1}{2}mv^2` for one half m v squared. The cadet sees the typeset equation.
+
+- In the line of text: put it between `\(` and `\)`, or between two `$` signs. For example `\(v = \frac{d}{t}\)` or `$F = ma$`.
+- To show it on a line of its own, put it between `\[` and `\]`, or between `$$` and `$$`.
+- A dollar sign: write `\$`. For example `It costs \$5.`. A `$` followed by a space, or money such as `$5 and $10`, also stays as written.
+- If an equation cannot be read, the cadet sees what you typed, in red. Nothing else changes.
+
+Links and images written in LaTeX are not shown. Check the question with **Preview as a student** before you publish.
+
 ## Add many questions from a CSV
 
 A CSV file is a spreadsheet saved as plain text, with a comma between the columns. Use one to add many questions to an assignment at once. This works on an assignment whose questions are answered on the site, such as one set up as **Auto-graded questions**.
@@ -134,6 +159,7 @@ The first row names the columns. You need only the columns you use. `type`, `que
 - `expression`, `variables`, `signed_variables` (expression): see **Write an expression question** above.
 - `variant`: leave it empty. It is kept for a later version that gives each cadet different numbers.
 - `written_by`: `human` or `ai`, who wrote the answers. If the file has no such column, the page asks.
+- `image`: an image for the question. Write an allowed address (see **An image** above), or the name of an image file, such as `ramp.png`. Then select that file under **Image files** in the same window. Each file is uploaded only when the questions are saved. Leave the cell empty for no image.
 
 An example. Each row is one question:
 
@@ -159,6 +185,7 @@ energy,expression,A cart of mass m moves at speed v. Write its kinetic energy.,2
 - `value`, `tol_abs`, `tol_pct`, `sig_figs`, `sig_fig_mode`, `unit`, `unit_aliases`, `unit_mode`, `unit_hint`: the same as the number columns of a problem file.
 - `expression`, `variables`, `signed_variables`: the same as in a problem file.
 - `reference`: for a prose question only. Text that tells the person who marks it what a good answer says.
+- `figure_url`: an image for the question, the same as `image` in a problem file. The names `image`, `figure` and `picture` are also read.
 
 A prose question is refused on an auto-checked assignment, because a machine never marks prose. An example:
 
@@ -168,6 +195,12 @@ vec,multiple_choice,Which quantity is a vector?,1,Speed|Velocity|Distance|Time,V
 accel,numeric,"A 2.0 kg block is pushed by a net force of 6.0 N. What is its acceleration in m/s^2?",2,,,3.0,2,m/s^2,
 why,prose,Explain in one sentence why the block speeds up.,2,,,,,,"A net force acts on it, so it accelerates."
 ```
+
+### Images and equations in a file
+
+The question and choice cells may hold LaTeX, the same as on the Questions page. A cell that holds a comma needs quotes around it.
+
+The dry run checks every image. It refuses an address that is not allowed, a file name you did not select, a file that is not an image, and a file larger than 5 MB. The dry run shows each image's file name in its **Image** column. If a file cannot be uploaded, nothing is saved.
 
 ### Why a file is refused
 

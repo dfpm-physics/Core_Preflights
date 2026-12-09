@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-vTikV882idtGkOHjeBT6cg1HrzpdfnE0+2BATafxLrU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-oEBh5Tjn3Vx9tBssbUfPtiCNrYk647yQPkecjnZtOiQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Grade · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -114,6 +114,8 @@
       applyPoints, pointsControl, pointsControlNode, pointsLabel, pointsStatus,
     } from '../js/grade-controls.js';
     import * as G from '../js/faculty-grade.js';
+    import { mathHtml, watchMath } from '../js/math-text.js';
+    watchMath();                                  // LaTeX in question text is typeset wherever this page draws it
 
     const ctx = await bootstrap({ require: 'faculty' });
     runPage(ctx, init);
@@ -464,7 +466,7 @@
           //     `original`.
           return `<div class="grade-q" data-status="${gd.status}" data-filter="${gd.original}" id="row-${sid}-${esc(q.id)}">
             <div class="gq-head"><span class="gq-label">Q${idx + 1} · ${q.points} pts</span>${control}</div>
-            <div class="gq-text">${esc(q.text)}</div>${fig}
+            <div class="gq-text">${mathHtml(q.text)}</div>${fig}
             <div class="grade-answer ${hasAns ? '' : 'empty'}">${hasAns ? esc(String(ans)) : 'No answer submitted.'}</div>
             ${feedback}${hint}
           </div>`;

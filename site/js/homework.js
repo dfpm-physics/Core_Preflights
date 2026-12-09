@@ -25,6 +25,7 @@
 import { esc, fmtDateTime } from './util.js';
 import { parseSymbolic, foldName } from './symbolic-answer.js';
 import { buttonsFor, insertSnippet, loadKatex, katexNow, showMath, PLAIN_NOTE } from './symbolic-view.js';
+import { mathHtml, typesetMath } from './math-text.js';
 
 export const ANSWER_FUNCTION = 'check-answer';
 /** The relation the grade row is read from: the student's view of their own grades (see the header). */
@@ -188,11 +189,11 @@ function questionHTML(q, readOnly) {
       <div class="mc-options">${q.choices.map(c => `
         <label class="mc-option" data-choice-row="${esc(q.id)}">
           <input type="${type}" name="c-${esc(q.id)}" value="${esc(c.id)}" data-entry="${esc(q.id)}" ${readOnly ? 'disabled' : ''}>
-          ${esc(c.text)}</label>`).join('')}</div>`;
+          ${mathHtml(c.text)}</label>`).join('')}</div>`;
   }
   return `<div class="question-block" id="qb-${esc(q.id)}">
     <div class="question-number">Question ${q.number}</div>
-    <div class="question-text" style="white-space:pre-wrap">${esc(q.prompt)}</div>${fig}
+    <div class="question-text" style="white-space:pre-wrap">${mathHtml(q.prompt)}</div>${fig}
     <div class="question-pts">${pts(q.points)}</div>
     ${input}
     <div class="row wrap" style="margin-top:12px">
@@ -253,6 +254,7 @@ export async function mountHomework(root, deps) {
 
   const view = buildView({ item, doc, grade });
   root.innerHTML = renderHomework(view);
+  typesetMath(root);                                   // LaTeX in question and choice text; the source shows until it is typeset
   const byId = Object.fromEntries(view.questions.map(q => [q.id, q]));
   const $ = (sel) => root.querySelector(sel);
   const busy = new Set();

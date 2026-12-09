@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-MTNnZJZDSsP7vMsQUQDKQ0JgrFascZyU1YSbECS85Q8=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-z411a9202m639iErqcIGbM5Ikv2JeKhUMV5Xs3vncyM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Written assignment · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -53,6 +53,8 @@
     } from '../js/student-data.js';
     import { questionsOf, readingLinkOf, displayPoints, isGradedPath } from '../js/schema.js';
     import { esc, fmtDateTime, runPage, guarded } from '../js/util.js';
+    import { mathHtml, watchMath } from '../js/math-text.js';
+    watchMath();                                  // LaTeX in question text is typeset wherever this page draws it
 
     const ctx = await bootstrap({ require: 'student' });
     runPage(ctx, init);
@@ -211,7 +213,7 @@
           input = `<div class="mc-options">${(q.options||[]).map((opt)=>`
             <label class="mc-option ${val===opt?'selected':''}" data-mc="${esc(q.id)}">
               <input type="radio" name="mc-${esc(q.id)}" value="${esc(opt)}" ${val===opt?'checked':''} ${readOnly?'disabled':''}
-                data-qid="${esc(q.id)}"> ${esc(opt)}</label>`).join('')}</div>`;
+                data-qid="${esc(q.id)}"> ${mathHtml(opt)}</label>`).join('')}</div>`;
         } else if (q.type === 'numerical') {
           input = `<input type="number" step="any" value="${esc(String(val))}" placeholder="Enter a number"
             ${readOnly?'readonly':''} data-qid="${esc(q.id)}" style="max-width:220px">
@@ -224,7 +226,7 @@
         const answered = val && String(val).trim() ? ' answered' : '';
         return `<div class="question-block${answered}" id="qb-${esc(q.id)}">
           <div class="question-number">Question ${idx+1}</div>
-          <div class="question-text">${esc(q.text)}</div>${fig}
+          <div class="question-text">${mathHtml(q.text)}</div>${fig}
           <div class="question-pts">${pts}</div>${input}</div>`;
       }).join('');
     }
@@ -339,7 +341,7 @@
           style="max-width:100%;max-height:320px;border-radius:6px;border:1px solid var(--border)"></div>` : '';
         return `<div class="question-block">
           <div class="question-number">Question ${idx+1}</div>
-          <div class="question-text">${esc(q.text)}</div>${fig}
+          <div class="question-text">${mathHtml(q.text)}</div>${fig}
           <div class="question-pts">${pts}</div>
           <div class="row" style="margin-bottom:10px">
             <span class="review-score-badge ${status}">${labels[status]||labels.full}</span>

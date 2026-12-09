@@ -28,6 +28,8 @@
 
 import { NEW_PAGE_COLUMN } from './new-page-guard.js';
 import { esc } from './util.js';
+import { mathHtml } from './math-text.js';
+import { figureUrlProblem, readFigureCell } from './question-figure.js';
 import { variableProblem, signedProblem, previewKey, MAX_SYMBOLIC_CHARS, MAX_VARIABLES } from './symbolic-answer.js';
 
 export const FORMATS = ['multiple_choice', 'multiple_select', 'numeric', 'symbolic', 'prose'];
@@ -131,7 +133,7 @@ const splitAliases = (s) => blank(s) ? [] : String(s).split(/[|,]/).map(x => x.t
 
 /** An empty question for the entry form. */
 export const emptyQuestion = (format = 'multiple_choice') => ({
-  qid: '', format, prompt: '', points: '1', unitHint: '', variables: '',      // variables: the names an answer may use (not secret; a student sees them)
+  qid: '', format, prompt: '', points: '1', unitHint: '', variables: '', figureUrl: '',   // figureUrl: the image's public address, or ''      // variables: the names an answer may use (not secret; a student sees them)
   choices: format === 'multiple_choice' || format === 'multiple_select'
     ? [{ id: 'a', text: '' }, { id: 'b', text: '' }] : [],
   key: { correct: [], value: '', tolAbs: '', tolPct: '', sigFigs: '', sigFigMode: 'ignore',
@@ -158,6 +160,9 @@ export function checkQuestion(q, { grading = 'auto_checked', takenQids = [], isN
   if (blank(q.qid)) out.push('Each question needs an id.');
   else if (!QID_RE.test(String(q.qid))) out.push(`${label}: the id may use letters, numbers, dot, dash and underscore only (up to 64).`);
   else if (isNew && takenQids.includes(q.qid)) out.push(`${label}: that id is already used in this assignment. An id is never reused, even after the question is retired.`);
+
+  const fp = figureUrlProblem(q.figureUrl);
+  if (fp) out.push(`${label}: ${fp}`);
 
   if (blank(q.prompt)) out.push(`${label}: write the question.`);
   else if (String(q.prompt).length > MAX_PROMPT) out.push(`${label}: the question text is longer than ${MAX_PROMPT} characters.`);
@@ -280,6 +285,7 @@ export function questionColumns(q, position) {
     choices: choiceFormat ? q.choices.map(c => ({ id: c.id, text: String(c.text).trim() })) : null,
     points: num(q.points),
     unit_hint: q.format === 'numeric' && !blank(q.unitHint) ? String(q.unitHint).trim() : null,
+    figure_url: blank(q.figureUrl) ? null : String(q.figureUrl).trim(),
   };
 }
 
@@ -334,6 +340,7 @@ export function questionFromRows(row, key) {
   return {
     id: row.id, qid: row.qid, format: row.format, prompt: row.prompt_md || '', points: str(row.points),
     unitHint: str(row.unit_hint), variables: (k.variables || []).join(', '), position: row.position, isRetired: row.is_retired === true,
+    figureUrl: str(row.figure_url),
     updatedAt: row.updated_at || null,         // sent back to save_question, unchanged, as the optimistic check
     choices: (row.choices || []).map(c => ({ id: c.id, text: c.text })),
     keyVersion: key ? key.version : null, keyId: key ? key.id : null,
@@ -352,14 +359,14 @@ export function questionFromRows(row, key) {
 
 /** Escaped HTML for one question as a student would see it. Takes the entry-form shape; reads no key field. */
 export function previewHtml(q, number = 1) {
-  const text = esc(q.prompt || '').replace(/\n/g, '<br>');
+  const text = mathHtml(q.prompt || '', { breaks: true });
   const pts = parseNumber(q.points);
   const ptsText = pts !== null && !Number.isNaN(pts) ? ` <span class="muted">(${esc(String(pts))} ${pts === 1 ? 'point' : 'points'})</span>` : '';
   let answer = '';
   if (q.format === 'multiple_choice' || q.format === 'multiple_select') {
     const type = q.format === 'multiple_choice' ? 'radio' : 'checkbox';
     answer = (q.choices || []).map(c =>
-      `<label style="display:block;margin:4px 0"><input type="${type}" name="pv-${esc(q.qid || 'q')}" disabled> ${esc(c.text)}</label>`).join('');
+      `<label style="display:block;margin:4px 0"><input type="${type}" name="pv-${esc(q.qid || 'q')}" disabled> ${mathHtml(c.text)}</label>`).join('');
     if (q.format === 'multiple_select') answer = `<div class="muted" style="font-size:0.84em">Select all that apply.</div>` + answer;
   } else if (q.format === 'numeric') {
     answer = `<input type="text" disabled placeholder="Your answer"> ${q.unitHint ? `<span class="muted">${esc(q.unitHint)}</span>` : ''}`;
@@ -369,7 +376,9 @@ export function previewHtml(q, number = 1) {
   } else {
     answer = `<textarea disabled placeholder="Your answer" style="width:100%;min-height:70px"></textarea>`;
   }
-  return `<div class="q-preview"><div style="font-weight:600">${number}. ${text}${ptsText}</div><div style="margin-top:8px">${answer}</div></div>`;
+  const fig = !blank(q.figureUrl) && !figureUrlProblem(q.figureUrl)
+    ? `<div style="margin:8px 0"><img src="${esc(String(q.figureUrl).trim())}" alt="Figure for question ${esc(String(number))}" style="max-width:100%;max-height:320px;border-radius:6px"></div>` : '';
+  return `<div class="q-preview"><div style="font-weight:600">${number}. ${text}${ptsText}</div>${fig}<div style="margin-top:8px">${answer}</div></div>`;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -450,6 +459,7 @@ export const CSV_COLUMNS = {
   expression: ['expression', 'expected expression'],
   variables: ['variables'],
   signed_variables: ['signed_variables', 'signed variables'],
+  figure_url: ['image', 'figure', 'figure_url', 'image url', 'picture'],
 };
 const REQUIRED_COLUMNS = ['format', 'prompt', 'points'];
 const FORMAT_WORDS = {
@@ -471,7 +481,7 @@ const canonHeader = (h) => String(h).trim().toLowerCase().replace(/\s+/g, ' ');
  *
  * Returns { ok, fileErrors[], rows: [{ line, ok, problems[], question, columns, key }], toWrite }.
  */
-export function planImport(text, { grading = 'auto_checked', existing = [] } = {}) {
+export function planImport(text, { grading = 'auto_checked', existing = [], figureFiles = [] } = {}) {
   const plan = { ok: false, fileErrors: [], rows: [], toWrite: [] };
   const raw = String(text ?? '');
   if (!raw.trim()) { plan.fileErrors.push('The file is empty.'); return plan; }
@@ -534,6 +544,11 @@ export function planImport(text, { grading = 'auto_checked', existing = [] } = {
         signed: splitVariables(get(cells, 'signed_variables').replace(/\|/g, ' ')).join(' '),
       },
     };
+    // The image: an allowed address, or the name of an image file chosen in the same dialog (uploaded on Write).
+    const fig = readFigureCell(get(cells, 'figure_url'), figureFiles);
+    if (fig.problem) row.problems.push(`Row ${line}: the image: ${fig.problem.replace(/\.$/, '')}.`);
+    q.figureUrl = fig.url || '';
+    q.figureFile = fig.file;
     // The correct cell names choices by letter (a, b ...) or by exact text, separated by | .
     for (const c of splitList(get(cells, 'correct'))) {
       const byId = q.choices.find(ch => ch.id === c.toLowerCase());
@@ -559,7 +574,7 @@ export function planImport(text, { grading = 'auto_checked', existing = [] } = {
 
   plan.ok = plan.rows.every(r => r.ok);
   if (plan.ok) {
-    plan.toWrite = pending.map(q => ({ question: q, columns: questionColumns(q, ++position), key: keyColumns(q) }));
+    plan.toWrite = pending.map(q => ({ question: q, columns: questionColumns(q, ++position), key: keyColumns(q), figureFile: q.figureFile || null }));
   }
   return plan;
 }
@@ -647,7 +662,7 @@ export async function loadItem(db, offeringId) {
   };
 }
 
-const QUESTION_COLUMNS = 'id,activity_id,qid,position,prompt_md,format,choices,points,unit_hint,is_retired,updated_at';
+const QUESTION_COLUMNS = 'id,activity_id,qid,position,prompt_md,figure_url,format,choices,points,unit_hint,is_retired,updated_at';
 const KEY_COLUMNS = 'id,question_id,version,correct_choice_ids,select_rule,value,tol_abs,tol_pct,sig_figs,sig_fig_mode,unit,unit_aliases,unit_mode,reference_text,expression,variables,signed_variables,written_by,checked_by,checked_at,created_at,superseded_at';
 
 /**
@@ -769,6 +784,7 @@ export async function addQuestion(db, activityId, q, existing = []) {
 export async function saveQuestion(db, q, previous) {
   const cols = questionColumns(q, previous.position);
   delete cols.qid; delete cols.format; delete cols.position;
+  const figure = cols.figure_url; delete cols.figure_url;   // save_question does not write it; see saveFigure below
   const current = previous.keyRow || null;
   const key = keyColumns(q);
   let writeKey = false, keyCols = null;
@@ -785,7 +801,29 @@ export async function saveQuestion(db, q, previous) {
   });
   if (r.error) return { error: r.error };
   const row = Array.isArray(r.data) ? r.data[0] : r.data;
-  return { keyVersion: row ? row.key_version : null, newVersion: !!(row && row.new_version) };
+  const out = { keyVersion: row ? row.key_version : null, newVersion: !!(row && row.new_version) };
+  const before = blank(previous.figureUrl) ? null : String(previous.figureUrl).trim();
+  if (figure !== before) {
+    // The compare uses the value exactly as it was read, so a stored '' or an address with spaces still matches.
+    const f = await saveFigure(db, previous.id, previous.figureUrl == null ? '' : String(previous.figureUrl), figure);
+    if (f.error) return { ...out, partial: true, error: f.error, outcome: 'Everything else in the question was saved. Close this window, reload, and set the image again.' };
+  }
+  return out;
+}
+
+/**
+ * Change only the image of a saved question, and only if it still holds `before`, so another person's newer image is
+ * never overwritten. The save_question database call does not take an image, so this is a second, separate write
+ * (allowed to a director by the questions policy). Returns {} or { error }.
+ */
+export async function saveFigure(db, questionId, before, after) {
+  // `before` is the image as it was read ('' for none). The update changes the row only if it still holds that value.
+  let q = db.from('questions').update({ figure_url: after }).eq('id', questionId);
+  q = (before ?? '') === '' ? q.or('figure_url.is.null,figure_url.eq.') : q.eq('figure_url', before);
+  const r = await q.select('id');
+  if (r.error) return { error: r.error };
+  if (!(r.data || []).length) return { error: { message: 'Your image was not saved. Someone else may have changed the image of this question after you opened it, or the question may no longer be one you can change.' } };
+  return {};
 }
 
 /** Swap a question with its neighbour. `list` is the full ordered list; positions are renumbered 1..n. */
