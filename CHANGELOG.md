@@ -6,6 +6,30 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-07 — Matthew Recker via Claude (a case study gets the group-project cards; migration app/094, not applied)
+
+- **Why.** The course director: a case study showed the wrong choices under **How cadets do this work**. It should
+  show the same as a group project.
+- **Cause.** The Assignments page picks the cards from the kind's own `default_delivery` (`chooserFor` in
+  `site/js/faculty-items.js`). Migration `026` seeded `case_study` as `typed_response` / `human_graded`, so it got the
+  preflight cards.
+- **What.** `supabase/migrations/app/094_case_study_done_elsewhere.sql` changes that one lookup row to `elsewhere` /
+  `imported`, the values `group_project` has. Then a case study offers In class, Auto-graded questions (grayed) and
+  Done elsewhere, and a new one starts on Done elsewhere. It changes the row only while it holds the `026` values, and
+  names any other value in a NOTICE. Rollback in `rollback/`, guarded the same way. No page code changes; two code
+  comments are updated. No assignment changes: a saved case study keeps its own setting.
+- **Checked.** On a throwaway database (created and dropped on the staging server; the real staging tables were not
+  touched): apply, re-run (no-op), rollback, an edited row left alone both ways, a missing row: 7 of 7. Read-only on
+  staging: the `case_study` row still holds the `026` values, and no case-study assignment exists there. Offline:
+  `test-items-setup.mjs` now expects the group-project cards for a case study.
+- **Help and docs.** `director-assignment-setup.md`: the four-card heading is now "Preflights", and case studies are
+  named under "Every other kind of assignment". `V2-DATA-MODEL.md` has the 094 row.
+- **Not done.** 094 is **not applied** to staging or production; until it is, the page shows the old cards. The walk
+  test `tests/walk/groups/k.mjs` and the browser harnesses `v2-items-entry.mjs` (the case-study spec) and
+  `v2-questions-entry.mjs` (its typed item is now a preflight) expect the new behaviour, so the first two fail on
+  staging until 094 is applied there. Not
+  checked in a browser. Production case-study assignments, if any, were not counted (no production access here).
+
 ## 2026-12-07 — Matthew Recker via Claude (staging: Spring 2027 M-days and T-days loaded into the term)
 
 - **What.** On staging only, `app.terms.teaching_days` for `spring-2027` was NULL, because that term was made before

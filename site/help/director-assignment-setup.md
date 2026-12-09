@@ -2,7 +2,7 @@
 
 On **Assignments** in the top navigation, select **+ New assignment** or open one that is already saved. Under the title, kind and points the form shows **How cadets do this work**. The choices depend on the kind of assignment. The ⓘ beside the heading explains each one.
 
-### Preflights and case studies
+### Preflights
 
 Pick one of four cards:
 
@@ -13,7 +13,7 @@ Pick one of four cards:
 
 ### Every other kind of assignment
 
-Pick one of three cards:
+This includes case studies and group projects. Pick one of three cards:
 
 - **In class.** Done in person. Staff type in the scores.
 - **Auto-graded questions.** Cadets answer on the site and it is marked for them. Only homework offers this. On any other kind the card is grayed out, and hovering over it says why. When you save a new assignment set up this way, the Questions page opens straight away so you can add the questions. To come back later, edit the assignment and select the large **Open the questions page** button under the cards.
