@@ -216,7 +216,7 @@ let err = await makeItem(d, { kind: 'homework', title: `${TAG} auto`, allDate: '
 check('the auto-checked item saved', err === '', err);
 err = await makeItem(d, { kind: 'lab', title: `${TAG} human`, points: '4', delivery: 'online_questions', grading: 'human_graded' });
 check('the human-graded online item saved', err === '', err);
-err = await makeItem(d, { kind: 'case_study', title: `${TAG} typed`, points: '5' });
+err = await makeItem(d, { kind: 'preflight', title: `${TAG} typed`, points: '5' });   // a preflight starts as a typed response (a case study no longer does, since 094)
 check('a typed-response item saved', err === '', err);
 
 await openReady(d, '/site/faculty/items.html');

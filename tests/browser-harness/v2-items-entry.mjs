@@ -148,8 +148,9 @@ const SPECS = [
     want: { delivery: 'online_questions', grading: 'auto_checked', modality: 'questions', points: '0.00', late: false, bonus: false, prog: false,
             due: null, byDay: {}, rows: { 'ENT-A': END['2026-12-11'], 'ENT-B': END['2026-12-14'] },
             dl: { 'ENT-A': [END['2026-12-11'], 'section'], 'ENT-B': [END['2026-12-14'], 'section'] } } },
+  // Since migration 094 a case study starts as Done elsewhere, like a group project.
   { key: 'case_study', kind: 'case_study', title: `${TAG} case study`, points: '8',
-    want: { delivery: 'typed_response', grading: 'human_graded', modality: 'written', points: '8.00', late: true, bonus: false, prog: false,
+    want: { delivery: 'elsewhere', grading: 'imported', modality: 'external', points: '8.00', late: true, bonus: false, prog: false,
             due: null, byDay: {}, rows: {}, dl: { 'ENT-A': [null, 'none'], 'ENT-B': [null, 'none'] } } },
   { key: 'group_project', kind: 'group_project', title: `${TAG} group project`, points: '20', allDate: '2026-12-10', sections: { 'ENT-A': '2026-12-15' },
     want: { delivery: 'elsewhere', grading: 'imported', modality: 'external', points: '20.00', late: true, bonus: false, prog: false,

@@ -30,11 +30,11 @@ const css = readFileSync(resolve(REPO, 'site/css/styles.css'), 'utf8');
 const lessons = readFileSync(resolve(REPO, 'site/student/lessons.html'), 'utf8');
 const src = readFileSync(resolve(REPO, 'site/js/faculty-items.js'), 'utf8');
 
-// The kinds as migration 026 seeds them: the data the chooser reads.
+// The kinds as migrations 026 and 094 leave them: the data the chooser reads. 094 moved case_study to elsewhere / imported.
 const K = (id, default_delivery, default_grading) => ({ id, label: id, default_delivery, default_grading });
 const kinds = {
   preflight: K('preflight', 'typed_response', 'human_graded'),
-  case_study: K('case_study', 'typed_response', 'human_graded'),
+  case_study: K('case_study', 'elsewhere', 'imported'),
   homework: K('homework', 'online_questions', 'auto_checked'),
   group_project: K('group_project', 'elsewhere', 'imported'),
   quiz: K('quiz', 'elsewhere', 'imported'),
@@ -46,9 +46,8 @@ const ids = (kind) => I.cardsFor(kind).map(c => c.id);
 section('the set a kind gets comes from its default delivery, never from its name');
 {
   eq('preflight gets the typed-work cards', ids(kinds.preflight), ['ai', 'human', 'tutor', 'both']);
-  eq('case study gets them too, because its default delivery is a typed response', ids(kinds.case_study), ['ai', 'human', 'tutor', 'both']);
   eq('a kind whose default is the tutor gets them', ids(K('x', 'interactive_tutor', 'effort')), ['ai', 'human', 'tutor', 'both']);
-  for (const k of ['homework', 'group_project', 'quiz', 'exam', 'lab']) eq(`${k} gets the other cards`, ids(kinds[k]), ['class', 'auto', 'elsewhere']);
+  for (const k of ['homework', 'case_study', 'group_project', 'quiz', 'exam', 'lab']) eq(`${k} gets the other cards`, ids(kinds[k]), ['class', 'auto', 'elsewhere']);
   eq('a kind with no defaults gets the other cards', ids(K('new', null, null)), ['class', 'auto', 'elsewhere']);
   eq('a kind renamed to preflight with another delivery follows its delivery, not its name', ids(K('preflight', 'in_person', 'hand_entered')), ['class', 'auto', 'elsewhere']);
   check('the helpers name no kind', !/preflight|homework|case_study|group_project|'quiz'|'exam'|'lab'/.test(
@@ -77,7 +76,9 @@ section('each card is one exact setting, and the plan a save writes follows it')
 section('the card a new assignment starts on, and the card a setting is');
 {
   eq('a preflight starts on Instructor-graded questions', I.defaultCardFor(kinds.preflight).id, 'human');
-  eq('a case study starts on Instructor-graded questions', I.defaultCardFor(kinds.case_study).id, 'human');
+  eq('a case study starts on Done elsewhere, like a group project', I.defaultCardFor(kinds.case_study).id, 'elsewhere');
+  eq('a case study and a group project get the same cards and start on the same one',
+    [ids(kinds.case_study), I.defaultCardFor(kinds.case_study).id], [ids(kinds.group_project), I.defaultCardFor(kinds.group_project).id]);
   eq('homework starts on Auto-graded questions', I.defaultCardFor(kinds.homework).id, 'auto');
   eq('a quiz starts on Done elsewhere', I.defaultCardFor(kinds.quiz).id, 'elsewhere');
   eq('an exam starts on In class', I.defaultCardFor(kinds.exam).id, 'class');
@@ -93,7 +94,7 @@ section('the grayed card: Auto-graded questions only where the kind is answered 
   const find = (state, id) => state.cards.find(c => c.id === id);
   const fresh = (kind) => I.chooserState(kind, I.applyCard(I.defaultCardFor(kind)), false);
   eq('homework: Auto-graded questions is usable and selected', [find(fresh(kinds.homework), 'auto').usable, find(fresh(kinds.homework), 'auto').selected], [true, true]);
-  for (const k of ['quiz', 'exam', 'lab', 'group_project']) {
+  for (const k of ['quiz', 'exam', 'lab', 'group_project', 'case_study']) {
     const st = fresh(kinds[k]);
     eq(`${k}: Auto-graded questions is grayed`, [find(st, 'auto').usable, find(st, 'auto').selected], [false, false]);
     eq(`${k}: In class and Done elsewhere stay usable`, [find(st, 'class').usable, find(st, 'elsewhere').usable], [true, true]);

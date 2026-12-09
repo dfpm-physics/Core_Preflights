@@ -192,7 +192,8 @@ export const wantsTwoPaths = (form) => isTypedResponse(form.delivery) && !!form.
  *
  * WHICH SET OF CARDS A KIND GETS comes from the kind's own `default_delivery`, a column of the kinds table, and never from the
  * kind's id: a kind whose default is a typed response or the tutor gets the typed-work cards, every other kind gets the others.
- * (Today that is the preflight and the case study for the first set. The database says so; nothing here names either.)
+ * (Today that is the preflight alone for the first set; migration 094 moved the case study to the second, like a group project.
+ * The database says so; nothing here names either.)
  *
  * A card is OFF (grayed, with a reason) when it needs something the kind does not have: Auto-graded questions needs a kind
  * whose default delivery is questions answered on the site. A card is never off while it is the setting an assignment
@@ -215,8 +216,8 @@ export const CARD_SETS = {
     { id: 'auto', delivery: 'online_questions', grading: 'auto_checked', withTutor: false, icon: '&#9998;',
       onlyForDelivery: 'online_questions', offReason: 'Only homework is answered on the site.',
       title: 'Auto-graded questions', meta: 'Answered on the site', body: 'Cadets answer on the site and it is marked for them.' },
-    // A decided option (director's call, 2026-11-09): quizzes, labs and group projects default to work done in another system, and the
-    // score-import tools need that setting. It is one object, so it is also one edit to remove.
+    // A decided option (director's call, 2026-11-09): quizzes, labs and group projects default to work done in another system (case
+    // studies too since 2026-12-07, migration 094), and the score-import tools need that setting. It is one object, so it is also one edit to remove.
     { id: 'elsewhere', delivery: 'elsewhere', grading: 'imported', withTutor: false, icon: '&#8599;',
       title: 'Done elsewhere', meta: 'Scores imported', body: 'Done in another system, such as WebAssign or Gradescope. You import the scores.' },
   ],

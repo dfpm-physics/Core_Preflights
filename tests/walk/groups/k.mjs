@@ -44,7 +44,7 @@ export async function runK(W) {
     await s.select('#i-kind', 'homework');
     L.eq(await cardIds(), ['class', 'auto', 'elsewhere'], 'homework cards'); L.eq(await selected(), 'auto', 'homework starts on');
     L.eq((await cardInfo('auto')).off, false, 'Auto-graded questions is grayed on homework');
-    for (const [kind, start] of [['quiz', 'elsewhere'], ['exam', 'class'], ['lab', 'elsewhere'], ['group_project', 'elsewhere']]) {
+    for (const [kind, start] of [['quiz', 'elsewhere'], ['exam', 'class'], ['lab', 'elsewhere'], ['group_project', 'elsewhere'], ['case_study', 'elsewhere']]) {
       await s.select('#i-kind', kind);
       L.eq(await cardIds(), ['class', 'auto', 'elsewhere'], `${kind} cards`); L.eq(await selected(), start, `${kind} starts on`);
       const a = await cardInfo('auto');
@@ -54,8 +54,6 @@ export async function runK(W) {
       L.eq(await selected(), start, `${kind}: a click on the grayed card changed the setting`);
       L.eq(await s.page.$eval('#i-delivery', e => e.value), start === 'class' ? 'in_person' : 'elsewhere', `${kind}: the delivery moved`);
     }
-    await s.select('#i-kind', 'case_study');
-    L.eq(await cardIds(), ['ai', 'human', 'tutor', 'both'], 'case study cards (its default delivery is a typed response)');
     await s.select('#i-kind', 'preflight');
     L.eq(await selected(), 'human', 'back on a preflight');
   });
