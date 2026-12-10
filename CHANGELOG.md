@@ -6,6 +6,38 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-10 — Matthew Recker via Claude (course-key tutor: the report is written from the payload, with no AI)
+
+- **What.** The course-key tutor (`gemini-course-proxy`) now writes the report itself when the tutor sends the report
+  marker line and the payload with no report text between them. `summaryReport` in `tutor.js` builds it from the payload,
+  with no AI call, and the server stores it as `report_markdown`, so every page and export that shows a report shows it.
+  The tutor page shows the words before the marker and then this report, live and when the finished try is shown again
+  (`shownReport`). A payload that cannot be read (after the one repair, or with no time left for it) gets a one-line report, and
+  the cadet may start a new try if tries are left. Odd values (an unknown readiness flag, an object where text belongs)
+  are left out rather than printed.
+- **Why.** The course director asked to drop the written report to cut cost: it was about 900 output tokens per cadet,
+  and output tokens are the most expensive part of a turn. He gave two options: write the report once when it is
+  saved, or make the field optional and build it wherever it is shown. This takes the first. One function, one stored
+  copy: no page that reads `report_markdown` and no export needed a change, and old reports keep their text.
+- **What it shows:** the summary, the readiness flag with its specifics, effort with reading and conversation effort,
+  the objectives (with an Evidence column), the misconceptions, the open questions for the instructor, the
+  strengths, what to review, and the reflection and integrity answer word for word. `readiness`, `open_questions`
+  and `objectives[].evidence` are additive payload fields, like the integrity answer.
+- **The integrity answer** comes from a new additive payload field, `integrity_answer.text`, quoted word for word. The
+  report leaves out `honor.status`, `honor.note` and `flags`: the cadet reads this report, and the lesson report shows
+  those to the instructor.
+- **Compatible.** A bundle that still writes report text keeps its own text. Nothing changes for the Claude and cadet-key
+  Gemini tutors. The submit page still requires a non-empty report, and this keeps it non-empty.
+- **Verified:** `tests/app-schema/test-gemini-course-proxy.mjs` (new section: a marker-only report, a thin payload, an
+  unreadable payload, and a report with its own text kept), all offline suites, and the tutor page drawing a sample
+  report with a fake server (headings, the objectives table, the quotes). **Not verified:** a paid run with a bundle
+  that sends no report text, and the redeploy of `gemini-course-proxy` to staging (not done; it needs the operator's
+  OK). The live bundle on staging still writes its own report text, so nothing changes there until both happen.
+- **Reviewed** by two independent reviews. Both found that a `|` in an objective name was not escaped in the table;
+  fixed and tested, with a lone carriage return in a quoted answer.
+- **Deliberately not done:** no change to the frozen data contract (`docs/contracts/INTERACTION-DATA-CONTRACT.md`), no
+  database change, no deploy, no bundle upload.
+
 ## 2026-12-10 — Matthew Recker via Claude (course AI key on staging: 096, first paid runs, tutor look and launch fixes)
 
 - **Why.** The course-key tutor from 2026-12-09 was applied and tried on staging. The tries found a key save that

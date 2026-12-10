@@ -1324,6 +1324,12 @@ marker. With no reported session for that cadet, the effort fields are removed a
 the hash format and the receiver page did not change: this is a server rule under them, and it applies only to slugs
 that have a row in `app.tutor_bundles`.
 
+**The report text may be the server's.** A course-key bundle may send the marker line and the payload with no
+report text. The proxy then writes the report from the payload with no AI call (`summaryReport` in `tutor.js`) and
+stores it as `r` would be stored, so every reader of a report is unchanged. The integrity answer rides in the additive
+`integrity_answer.text` field. The google-key builds and the Claude artifacts still write their own report; this
+saving is course-key only (`COURSE-AI-KEY.md` §3c).
+
 **Two effort levels, graded by a class rule.** The course-key bundle's payload adds `reading_effort` and
 `interaction_effort` (0-5 each, with a short rationale for each) beside `effort`, which stays for every older reader.
 The schema stays 1: the fields are additive (contract §8). A class may set four values (reading points and floor,

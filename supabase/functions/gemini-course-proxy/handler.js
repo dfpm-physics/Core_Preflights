@@ -28,7 +28,7 @@
 
 import {
   activeMin, markAppNotes, turnNote, renderContents, replyText, isReport, lastPayloadBlock, withoutPayload,
-  reportMarkdown, parsePayload, payloadProblem, usageOf, turnCost, cacheCost,
+  reportMarkdown, reportHasBody, summaryReport, noDataReport, shownReport, parsePayload, payloadProblem, usageOf, turnCost, cacheCost,
 } from './tutor.js';
 
 export const CORS = {
@@ -99,10 +99,12 @@ export function lastName(full) {
   return w[w.length - 1];
 }
 
-/** Visible transcript for the page: student and tutor turns only, payload blocks removed. */
-function visible(turns, bundle) {
+/** Visible transcript for the page: student and tutor turns only, payload blocks removed. The report reply shows the
+ *  stored report when the tutor wrote none of its own (shownReport). */
+function visible(turns, bundle, report) {
   return turns.filter((t) => t.role === 'student' || t.role === 'tutor')
-    .map((t) => ({ role: t.role, text: t.role === 'tutor' ? withoutPayload(t.text, bundle) : t.text }));
+    .map((t) => ({ role: t.role, text: t.role !== 'tutor' ? t.text
+      : report && isReport(t.text, bundle) ? shownReport(t.text, report, bundle) : withoutPayload(t.text, bundle) }));
 }
 
 function capProblem(g) {
@@ -193,7 +195,7 @@ async function start(user, g, b, slug, body, open, deps, budget) {
     const used = await deps.countSessions(user.id, g.course_offering_id, slug);
     const mayRetry = staff || (open.payload == null && used < LIMITS.maxSessions);
     if (!(body.new === true && mayRetry)) {
-      return json({ ok: true, session_id: open.id, resumed: true, closed: true, messages: visible(open.turns, bundle),
+      return json({ ok: true, session_id: open.id, resumed: true, closed: true, messages: visible(open.turns, bundle, open.report_markdown),
         report_markdown: open.report_markdown, payload: open.payload, model: open.model, can_retry: mayRetry });
     }
     open = null;
@@ -344,7 +346,7 @@ async function turn(user, body, deps, budget) {
   }
 
   // ── the report ──
-  const markdown = reportMarkdown(r.text, bundle);
+  let markdown = reportMarkdown(r.text, bundle);
   let payload = parsePayload(lastPayloadBlock(r.text, bundle));
   if (payloadProblem(payload) && budget.until - deps.now().getTime() >= LIMITS.repairNeedsMs) {
     // One repair call, never more. The repair turn and its reply are stored.
@@ -370,11 +372,14 @@ async function turn(user, body, deps, budget) {
       message_count: patch.turns.filter((t) => t.role === 'student').length,
       model: r.modelVersion || s.model };
   }
+  // A bundle may send the marker and the payload with no text between them, to save output tokens. The report is then
+  // written here from the payload, with no AI call, and stored like any other report.
+  if (!reportHasBody(markdown, bundle)) markdown = problem ? noDataReport(bundle) : summaryReport(payload, bundle);
   await deps.save(s.id, { ...patch, flags, tutor_turns: tutorTurns, status: 'reported',
     report_markdown: markdown, payload: problem ? null : payload, reported_at: deps.now().toISOString() });
   const canRetry = problem ? (g.role === 'staff'
     || (await deps.countSessions(user.id, s.course_offering_id, s.activity_slug)) < LIMITS.maxSessions) : false;
-  return json({ ok: true, reply: withoutPayload(r.text, bundle), closed: true, report_markdown: markdown,
+  return json({ ok: true, reply: shownReport(r.text, markdown, bundle), closed: true, report_markdown: markdown,
     payload: problem ? null : payload, payload_problem: problem, can_retry: canRetry });
 }
 

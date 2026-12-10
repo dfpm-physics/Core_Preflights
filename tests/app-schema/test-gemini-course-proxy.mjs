@@ -275,6 +275,93 @@ section('the report');
     fresh.text);
 }
 
+section('a report with no text: PREP writes it from the payload, with no AI call');
+{
+  const FULL = { schema: 1, effort: 4, effort_rationale: 'Answered every question.', overall_understanding: 3,
+    self_rated_understanding: 4,
+    objectives: [{ key: 'a', label: 'Charge | quantization', understanding: 4, confidence: 3 },
+                 { key: 'b', label: 'Induction', understanding: null, confidence: null }],
+    misconceptions: [{ id: 'm1', label: 'Forces cancel', severity: 'major', description: 'Thinks they cancel.',
+                       evidence: 'they even out' }],
+    reading_reflection: { text: 'Line one.\nLine two.', meaningful: true },
+    integrity_answer: { text: 'No outside help.' },
+    honor: { status: 'concern', note: 'HONOR-NOTE-TEXT' }, flags: { needs_follow_up: true, note: 'FLAG-NOTE-TEXT' },
+    ai_summary: 'Worked hard.', key_strengths: 'Good intuition.', recommended_review: 'Vector sums.' };
+  const w = world();
+  const s = (await call(w, 'start', { slug: SLUG })).j;
+  w.replies.push(`Got it, thanks.\n\n# JiTT Conversation Report\n\n\`\`\`jitt-data\n${JSON.stringify(FULL)}\n\`\`\``);
+  const before = w.calls.length;
+  const r = await call(w, 'turn', { session_id: s.session_id, text: 'No outside help.', active_sec: 600 });
+  const md = r.j.report_markdown || '';
+  check('closed and graded', r.j.closed === true && r.j.payload && r.j.payload.effort === 4, r.text);
+  eq('one Google call for the turn, none to write the report', w.calls.length - before, 1);
+  check('the report starts at the marker and is written by PREP', md.startsWith('# JiTT Conversation Report\n')
+    && md.includes('PREP put this report together') && md.includes('## Summary') && md.includes('Worked hard.'));
+  check('scores and objectives', md.includes('**Effort:** 4 of 5') && md.includes('| Charge \\| quantization | 4 of 5 | 3 of 5 |')
+    && md.includes('| Induction | not reached | not rated |'));
+  check('misconception with its evidence', md.includes('- **Forces cancel** (major): Thinks they cancel.') && md.includes('  > they even out'));
+  check('reflection and integrity answer are quoted word for word', md.includes('> Line one.\n> Line two.')
+    && md.includes('## Academic integrity self-report (your words)\n\n> No outside help.'));
+  check('no triage text and no payload block', !md.includes('HONOR-NOTE-TEXT') && !md.includes('FLAG-NOTE-TEXT')
+    && !md.includes('concern') && !md.includes('jitt-data'));
+  eq('the stored report is the written one', w.sessions[0].report_markdown, md);
+  eq('the cadet sees the words before the marker, then the report', r.j.reply, `Got it, thanks.\n\n${md}`);
+  const again = await call(w, 'start', { slug: SLUG });
+  eq('shown again later: the last tutor bubble is the written report', again.j.messages.at(-1).text, `Got it, thanks.\n\n${md}`);
+}
+{
+  const w = world();
+  const s = (await call(w, 'start', { slug: SLUG })).j;
+  w.replies.push('# JiTT Conversation Report\n\n```jitt-data\n{"schema": 1, "effort": "lots"}\n```');
+  w.replies.push('still nothing');
+  const r = await call(w, 'turn', { session_id: s.session_id, text: 'done', active_sec: 60 });
+  check('no readable payload: a short no-report text, nothing to grade',
+    r.j.payload === null && r.j.report_markdown.includes('could not be read') && r.j.can_retry === true);
+}
+{
+  const w = world();
+  const s = (await call(w, 'start', { slug: SLUG })).j;
+  w.replies.push(REPORT);
+  const r = await call(w, 'turn', { session_id: s.session_id, text: 'done', active_sec: 60 });
+  check('a report with its own text is kept as the tutor wrote it', r.j.report_markdown.includes('| Name | Tester |')
+    && !r.j.report_markdown.includes('PREP put this report together') && r.j.reply.startsWith('Thanks.'));
+}
+{
+  const md = T.summaryReport({ schema: 1, effort: 9 }, BUNDLE);
+  check('a thin payload still gives a report', md.includes('**Effort:** not rated') && md.includes('None found.')
+    && md.includes('No reflection was recorded.') && md.includes('No answer was recorded.'));
+  const lone = T.summaryReport({ schema: 1, effort: 3, integrity_answer: { text: 'No.\r## Not a heading' } }, BUNDLE);
+  check('a lone carriage return stays inside the quote', lone.includes('> No.\n> ## Not a heading'));
+  const v4 = T.summaryReport({ schema: 1, effort: 5, reading_effort: 3, reading_effort_rationale: 'Short reflection.',
+    interaction_effort: 5, readiness: { flag: 'YELLOW', specifics: 'Unsure on induction.' },
+    open_questions: ['Why is charge quantized?', '  '],
+    objectives: [{ key: 'a', label: 'A', understanding: 4, confidence: 4, evidence: 'said q = ne' },
+                 { key: 'b', label: 'B', understanding: 2, confidence: 3 }] }, BUNDLE);
+  check('readiness flag and its specifics', v4.includes('## Readiness' + '\n\n' + '**Yellow** — Unsure on induction.'));
+  check('reading and conversation effort beside effort', v4.includes('**Reading effort:** 3 of 5 — Short reflection.')
+    && v4.includes('**Conversation effort:** 5 of 5'));
+  check('evidence column when any objective has evidence', v4.includes('| Objective | Understanding | Confidence | Evidence |')
+    && v4.includes('| A | 4 of 5 | 4 of 5 | said q = ne |') && v4.includes('| B | 2 of 5 | 3 of 5 | — |'));
+  check('open questions listed, blank ones dropped', v4.includes('- Why is charge quantized?') && !v4.includes('-   '));
+  const none = T.summaryReport({ schema: 1, effort: 3, open_questions: [], readiness: { flag: 'purple' },
+    objectives: [{ key: 'a', label: 'A', understanding: 1 }] }, BUNDLE);
+  check('an empty open-questions list says None', none.includes('## Open questions for the instructor' + '\n\n' + 'None.'));
+  check('an unknown readiness flag is left out, no evidence column without evidence',
+    !none.includes('## Readiness') && none.includes('| Objective | Understanding | Confidence |' + '\n' + '|---|---|---|' + '\n'));
+  check('no open-questions section when the field is absent', !T.summaryReport({ schema: 1, effort: 3 }, BUNDLE).includes('Open questions'));
+  const odd = T.summaryReport({ schema: 1, effort: 3, readiness: { flag: 'constructor', specifics: 'x' },
+    ai_summary: { a: 1 }, open_questions: ['ok', { q: 1 }, 7],
+    misconceptions: [{ severity: 'major' }, { label: 'Real one' }],
+    objectives: [{ key: 'a', label: 'A', understanding: 3, evidence: 'ends \\| here' }] }, BUNDLE);
+  check('an inherited name is not a readiness flag', !odd.includes('## Readiness') && !odd.includes('native code'));
+  check('no [object Object] anywhere', !odd.includes('[object Object]'));
+  check('a misconception with no label or id is dropped', !odd.includes('- ****') && odd.includes('- **Real one**'));
+  check('open questions keep text and numbers only', odd.includes('- ok') && odd.includes('- 7'));
+  check('a backslash before a bar cannot split the evidence cell', odd.includes('| ends \\\\\\| here |'));
+  eq('reportHasBody: marker only', T.reportHasBody('# JiTT Conversation Report\n\n', BUNDLE), false);
+  eq('reportHasBody: marker and text', T.reportHasBody('# JiTT Conversation Report\nx', BUNDLE), true);
+}
+
 section('a cadet may not restart a graded try, and tries are limited');
 {
   const w = world();

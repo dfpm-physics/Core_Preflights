@@ -125,6 +125,94 @@ export function reportMarkdown(text, bundle) {
   return withoutPayload(at < 0 ? text : lines.slice(at).join('\n'), bundle);
 }
 
+/** Does the report have any text of its own, after the marker line? A bundle may send the marker and the payload
+ *  only, and the server then writes the report from the payload (summaryReport). */
+export function reportHasBody(markdown, bundle) {
+  return String(markdown || '').split('\n')
+    .some((l) => l.trim() && l.replace(/\r$/, '') !== bundle.report_marker);
+}
+
+const text = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+const oneLine = (v) => text(v).replace(/\s+/g, ' ').trim();
+const cell = (v) => oneLine(v).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+const quoted = (v) => text(v).trim().split(/\r\n|\r|\n/).map((l) => `> ${l}`.trimEnd()).join('\n');
+const READINESS = { green: 'Green', yellow: 'Yellow', red: 'Red' };
+const level = (v) => (Number.isInteger(v) && v >= 0 && v <= 5 ? `${v} of 5` : 'not rated');
+
+/**
+ * The report, written from the payload with no AI call. Used when the tutor sends the marker line and the payload
+ * only. It is stored as report_markdown, so every page and export that shows a report shows this one, and an older
+ * report keeps the text it was saved with. It shows what the tutor judged, never the triage fields (honor status,
+ * flags): those reach the instructor through the lesson report, and the cadet reads this page too.
+ * Strings are put in as text: a verbatim answer goes in a quote block, a table cell has its bars escaped, and the
+ * page that shows it sanitizes the HTML (DOMPurify), as for any report.
+ */
+export function summaryReport(payload, bundle) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const out = [bundle.report_marker, '', '_PREP put this report together from the tutor\'s assessment data._'];
+  const add = (heading, body) => { if (body) out.push('', `## ${heading}`, '', body); };
+
+  add('Summary', oneLine(p.ai_summary));
+  const rd = p.readiness && typeof p.readiness === 'object' ? p.readiness : null;
+  const key = rd ? text(rd.flag).toLowerCase() : '';
+  const flag = Object.hasOwn(READINESS, key) ? READINESS[key] : null;
+  if (flag) add('Readiness', `**${flag}**${rd.specifics ? ` — ${oneLine(rd.specifics)}` : ''}`);
+  const scored = (name, v, why) => `**${name}:** ${level(v)}${why ? ` — ${oneLine(why)}` : ''}`;
+  const lines = [scored('Effort', p.effort, p.effort_rationale)];
+  if (p.reading_effort != null) lines.push(scored('Reading effort', p.reading_effort, p.reading_effort_rationale));
+  if (p.interaction_effort != null) lines.push(scored('Conversation effort', p.interaction_effort, p.interaction_effort_rationale));
+  lines.push(`**Overall understanding:** ${level(p.overall_understanding)}`);
+  if (p.self_rated_understanding != null) lines.push(`**Your own rating:** ${level(p.self_rated_understanding)}`);
+  add('Scores', lines.join('  \n'));
+
+  const objs = Array.isArray(p.objectives) ? p.objectives.filter((o) => o && typeof o === 'object') : [];
+  if (objs.length) {
+    const ev = objs.some((o) => oneLine(o.evidence));
+    add('Objectives', [`| Objective | Understanding | Confidence |${ev ? ' Evidence |' : ''}`, `|---|---|---|${ev ? '---|' : ''}`,
+      ...objs.map((o) => `| ${cell(o.label || o.key)} | ${o.understanding == null ? 'not reached' : level(o.understanding)} | ${level(o.confidence)} |`
+        + (ev ? ` ${cell(o.evidence) || '—'} |` : ''))]
+      .join('\n'));
+  }
+
+  const mis = Array.isArray(p.misconceptions) ? p.misconceptions.filter((m) => m && typeof m === 'object' && oneLine(m.label || m.id)) : [];
+  add('Misconceptions', mis.length
+    ? mis.map((m) => {
+        const head = `- **${oneLine(m.label || m.id)}**${m.severity ? ` (${oneLine(m.severity)})` : ''}${m.description ? `: ${oneLine(m.description)}` : ''}`;
+        return m.evidence ? `${head}\n  > ${oneLine(m.evidence)}` : head;
+      }).join('\n')
+    : 'None found.');
+
+  const qs = Array.isArray(p.open_questions) ? p.open_questions.map(oneLine).filter(Boolean) : null;
+  if (qs) add('Open questions for the instructor', qs.length ? qs.map((q) => `- ${q}`).join('\n') : 'None.');
+
+  add('Strengths', oneLine(p.key_strengths));
+  add('To review', oneLine(p.recommended_review));
+
+  const refl = p.reading_reflection && typeof p.reading_reflection === 'object' ? p.reading_reflection.text : null;
+  add('Reading reflection (your words)', text(refl).trim() ? quoted(refl) : 'No reflection was recorded.');
+
+  const ia = p.integrity_answer && typeof p.integrity_answer === 'object' ? p.integrity_answer.text : null;
+  add('Academic integrity self-report (your words)', text(ia).trim() ? quoted(ia) : 'No answer was recorded.');
+
+  return out.join('\n');
+}
+
+/** What the cadet sees for the report reply: the reply as written, or, when it has no report text of its own, the
+ *  words before the marker followed by the report the server wrote. */
+export function shownReport(text, markdown, bundle) {
+  const reply = withoutPayload(text, bundle);
+  if (!markdown || reportHasBody(reportMarkdown(text, bundle), bundle)) return reply;
+  const lines = String(text).split('\n');
+  const at = lines.findIndex((l) => l.replace(/\r$/, '') === bundle.report_marker);
+  const before = at < 0 ? '' : withoutPayload(lines.slice(0, at).join('\n'), bundle);
+  return before ? `${before}\n\n${markdown}` : markdown;
+}
+
+/** The report text when the tutor's data could not be read: there is nothing to write a report from. */
+export function noDataReport(bundle) {
+  return `${bundle.report_marker}\n\nThe tutor's assessment could not be read, so PREP has no report for this try.`;
+}
+
 /** Parse JSON, then try the two local repairs the interface allows: a trailing comma, unbalanced braces. */
 export function parsePayload(raw) {
   if (raw == null) return null;
