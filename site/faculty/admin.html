@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-S4VyFnAGA6WEBWxv1Wd9fhswZ88iRusJEGRPvLIJReg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-yV83x1ces4YoqJbsRGxuanj19vX4bWzr7658G41FINk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Course administration · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -1823,13 +1823,20 @@
              <div class="field"><label for="ax-email">Email</label>
                <input id="ax-email" type="email" placeholder="jane.doe@afacademy.af.edu">
                <div class="field-hint">Becomes their sign-in address.</div></div>
+             <div class="field"><label class="check-inline" style="font-weight:normal">
+               <input type="checkbox" id="ax-login-only">
+               <strong>Only make the login</strong> — do not add them to this offering.</label>
+               <div class="field-hint">For somebody whose course is not decided yet. They can sign in and
+                 set up a course of their own, and any director can add them later from the list above.
+                 A director is always a director of a course, so pick Instructor for this.</div></div>
              <div class="alert alert-info" style="margin-bottom:0">They are put on the default
                password and <strong>must change it</strong> before they can do anything in PREP.
                Tell them in person — PREP has no mail server.</div>
            </details>` : `<div class="field-hint" style="margin-top:10px">Somebody who has never used PREP
              needs a login first. Only a site administrator can make one.</div>`}
            <div class="alert alert-info">Either way this writes one <code>staff_assignments</code>
-             row for <strong>this offering</strong>. It grants nothing in any other term.</div>`,
+             row for <strong>this offering</strong>, unless you tick <em>Only make the login</em>.
+             It grants nothing in any other term.</div>`,
           'Add to offering',
           async () => {
             const role = document.getElementById('ax-role').value;
@@ -1837,6 +1844,10 @@
             // the more deliberate signal, and creating an account they did not ask for is the
             // outcome with a consequence.
             if (staffPicked.length) {
+              if (document.getElementById('ax-login-only')?.checked) {
+                return 'You ticked people in the list and “Only make the login”. Untick one: the list adds '
+                     + 'people who already have a login to this offering; the box makes a new login with no course.';
+              }
               if (role === 'system_admin') {
                 return 'Granting system admin to an existing account is a System page action — '
                      + 'pick Instructor or Director here.';
@@ -1861,10 +1872,16 @@
                 : (isAdmin() ? 'Enter a name and email under “create a new account”.'
                              : 'Everybody with a login already staffs this offering. A site administrator makes new logins.');
             }
-            const { data, error } = await A.addStaff(ctx, { name, email, role });
-            const msg = data?.error || error?.message;
+            const loginOnly = !!document.getElementById('ax-login-only')?.checked;
+            let res;
+            try { res = await A.addStaff(ctx, { name, email, role, loginOnly }); }
+            catch (e) { return e.message; }
+            const msg = res.data?.error || res.error?.message;
             if (msg) return msg;
-            status(`✓ ${name} added — their password is ${A.defaultStaffPassword(name)}`, 'var(--green)');
+            status(loginOnly
+              ? `✓ ${name}'s login is made — their password is ${A.defaultStaffPassword(name)}. `
+                + 'They are not in any course yet; a director adds them from the list in Add staff.'
+              : `✓ ${name} added — their password is ${A.defaultStaffPassword(name)}`, 'var(--green)');
             await renderStaff();
             return null;
           });

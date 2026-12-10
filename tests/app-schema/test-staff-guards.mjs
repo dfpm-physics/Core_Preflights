@@ -44,4 +44,20 @@ check('adding a person to a section writes instructor for the retired grader rol
   /role: \(!role \|\| role === 'grader'\) \? 'instructor' : role,/.test(fa));
 check('setStaffSections stops when its delete fails', /if \(del\.error\) return del;/.test(fa));
 
+section('Add staff - "Only make the login" adds the person to no course');
+const body = fa.slice(fa.indexOf('export function staffCreateBody'), fa.indexOf('export function staffCreateBody') + 900);
+check('a normal create still sends the current offering',
+  /if \(!loginOnly\) return \{ name, email, role, course_offering_id: ctx\.currentOffering \};/.test(body));
+check('a login-only create sends no course_offering_id',
+  /\n  return \{ name, email, role: role === 'system_admin' \? 'system_admin' : 'instructor' \};\n\}/.test(body.replace(/\r\n/g, '\n')));
+check('a login-only director is refused in the page, not silently changed', /if \(role === 'director'\) \{\s*throw new Error/.test(body));
+check('a login-only create sends instructor unless system admin was picked',
+  body.includes("role: role === 'system_admin' ? 'system_admin' : 'instructor'"));
+check('addStaff builds its body with staffCreateBody', /invoke\('create-instructor', \{ body: staffCreateBody\(ctx, \{ name, email, role, loginOnly \}\) \}\)/.test(fa));
+check('the dialog offers the box only inside the admin-only new-account section',
+  admin.indexOf('id="ax-login-only"') > admin.indexOf('id="ax-new"') && admin.indexOf('id="ax-login-only"') < admin.indexOf('Only a site administrator can make one.'));
+check('the dialog passes the box to addStaff', /A\.addStaff\(ctx, \{ name, email, role, loginOnly \}\)/.test(admin));
+check('create-instructor still needs an offering only for a director',
+  ci.includes('if (role === "director" && !courseOfferingId)') && ci.includes('if (role !== "system_admin" && courseOfferingId) {'));
+
 process.exit(summary() ? 0 : 1);

@@ -149,10 +149,24 @@ export async function loadStaff(ctx) {
  * the dropdown value straight through with no check, so any course director could mint a system
  * admin. See create-instructor/index.ts.
  */
-export function addStaff(ctx, { name, email, role }) {
-  return db.functions.invoke('create-instructor', {
-    body: { name, email, role, course_offering_id: ctx.currentOffering },
-  });
+export function addStaff(ctx, { name, email, role, loginOnly = false }) {
+  return db.functions.invoke('create-instructor', { body: staffCreateBody(ctx, { name, email, role, loginOnly }) });
+}
+
+/**
+ * The request body for `create-instructor`. `loginOnly` (2026-12-10) makes the login and adds the
+ * person to NO offering: the function has allowed that for a non-director since 2026-12-04, and
+ * this is the page's way to ask for it. A director is always a director OF an offering, so a
+ * login-only request is refused here for that role rather than silently turned into something else.
+ * Exported for the offline test.
+ */
+export function staffCreateBody(ctx, { name, email, role, loginOnly = false }) {
+  if (!loginOnly) return { name, email, role, course_offering_id: ctx.currentOffering };
+  if (role === 'director') {
+    throw new Error('A director is always a director of a course. Pick Instructor to make the login only, '
+      + 'or untick “Only make the login”.');
+  }
+  return { name, email, role: role === 'system_admin' ? 'system_admin' : 'instructor' };
 }
 
 /**
