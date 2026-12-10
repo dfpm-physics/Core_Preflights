@@ -7,8 +7,8 @@
 // Help lives in the user dropdown rather than the main nav: it is a reference surface, not a
 // place work happens, and the nav bar is reserved for the latter. `help.html` is a bare filename
 // for the same reason the role links are — both student/ and faculty/ have one, and each shows
-// the topics that role may see (js/help.js). System joined it there on 2026-07-30, and the test
-// views on 2026-08-01 — the dropdown's contents are USER_MENU_LINKS, which says why for each.
+// the topics that role may see (js/help.js). System joined it there on 2026-07-30 — the dropdown's
+// contents are USER_MENU_LINKS, which says why for each.
 
 import { iconHTML, initials, esc } from './util.js';
 import { updateToggleButtons } from './theme.js';
@@ -125,10 +125,9 @@ export const FACULTY_LINKS = [
  */
 export const USER_MENU_LINKS = [
   { key: 'account', label: 'Account', href: 'account.html', icon: 'user', emoji: '👤' },
+  // Help also holds every tutorial: its Tutorials section is first on the page. A separate "Tutorials" entry pointed at
+  // that same section (help.html#tutorials) and was removed on 2026-12-10 as a duplicate of this one.
   { key: 'help',    label: 'Help',    href: 'help.html',    icon: 'info', emoji: '❔' },
-  // Every guide, by hand. The automatic ones start themselves; this is where a person finds the rest, and where the
-  // walk-throughs for real jobs live. The anchor is the Tutorials section at the top of the Help page.
-  { key: 'tutorials', label: 'Tutorials', href: 'help.html#tutorials', icon: 'info', emoji: '🎓' },
   /* Artifacts — the library of built interactive lessons and what went into each.
    *
    * IN THE MENU, NOT ON THE BAR, and that is this file's own argument rather than a new one: the
@@ -180,22 +179,9 @@ export const USER_MENU_LINKS = [
    * a smaller number. Instructors would need every claim scoped to their sections first. */
   { key: 'health',  label: 'System health',  href: 'health.html',  icon: 'analytics', emoji: '📈',
     directorOnly: true, facultyOnly: true },
-  /* Test & mockup views — `tests/index.html`, the landing page for everything under `tests/`.
-   *
-   * IT IS NOT PART OF THE APP, which is the whole reason it is here rather than on the bar and why
-   * it opens in a NEW TAB. The bar states where the work of running a course happens; these are
-   * design sandboxes and mockups that touch no live data, and following one should not cost an
-   * admin the page they were on.
-   *
-   * The href is the only one in either list that is not a bare filename. Every other destination
-   * is a sibling under student/ or faculty/; this one climbs to the repo root, which resolves the
-   * same locally (`python -m http.server` from the root) and on Pages, where the site is served
-   * from `/Core_Preflights/site/` and so the tests tree is `/Core_Preflights/tests/`.
-   *
-   * Gated on the GLOBAL flag, like System — the sandboxes carry their own director gate
-   * (tests/browser/guard.js), so this is discoverability, not the boundary. */
-  { key: 'tests',   label: 'Test views', href: '../../tests/index.html', icon: 'atom', emoji: '🧪',
-    adminOnly: true, facultyOnly: true, external: true },
+  /* "Test views" (`tests/index.html`, the design sandboxes and mockups) was here from 2026-08-01 and was removed on
+   * 2026-12-10: it is not part of the app, and a menu entry for it was clutter for the people who use the app. The
+   * page itself is unchanged; open it by its address, `tests/index.html` beside `site/`. */
 ];
 
 /** What this caller may see in the dropdown. Same gate vocabulary as FACULTY_LINKS. */

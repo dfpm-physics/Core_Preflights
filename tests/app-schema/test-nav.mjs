@@ -84,11 +84,9 @@ eq('link keys are unique', keys.length, new Set(keys).size);
  * move is exactly the moment a gate gets dropped on the floor — the entry keeps rendering, for
  * everyone, and nothing else in the app notices.
  *
- * "Test views" joined it on 2026-08-01 under the same gate, and is the one entry in EITHER list
- * whose href leaves the app. That makes it the one entry the "points at a page that exists" check
- * cannot resolve against site/faculty/ — so it is resolved against the repo instead, below,
- * rather than being waved through. A dropdown entry pointing at a path that is not there is
- * exactly the failure this section exists to catch. */
+ * "Test views" joined it on 2026-08-01 under the same gate and was removed on 2026-12-10. It was the
+ * one entry whose href left the app; the external-href checks below stay, so a future entry of that
+ * kind is still resolved against the repo rather than waved through. */
 
 section('user dropdown — who sees what in it');
 
@@ -98,20 +96,21 @@ const ADMIN   = { role: 'faculty', instructorRow: { name: 'A', is_global_admin: 
                  isDirectorForCurrent: () => true };
 const STUDENT = { role: 'student', studentRow: { name: 'S' } };
 
-eq('the dropdown holds Account, Help, Tutorials, Artifacts, Tutor errors, Courses and terms, System, System health and Test views',
+// Tutorials (a duplicate of Help: it pointed at Help's first section) and Test views (not part of the app) were
+// removed on 2026-12-10.
+eq('the dropdown holds Account, Help, Artifacts, Tutor errors, Courses and terms, System and System health',
    USER_MENU_LINKS.map(l => l.key),
-   ['account', 'help', 'tutorials', 'artifacts', 'tutor-errors', 'terms', 'system', 'health', 'tests']);
+   ['account', 'help', 'artifacts', 'tutor-errors', 'terms', 'system', 'health']);
 check('System carries the global-admin gate', USER_MENU_LINKS.find(l => l.key === 'system').adminOnly === true);
-check('so does Test views', USER_MENU_LINKS.find(l => l.key === 'tests').adminOnly === true);
-eq('a global admin sees System, System health and Test views', menuKeys(ADMIN),
-   ['account', 'help', 'tutorials', 'artifacts', 'tutor-errors', 'terms', 'system', 'health', 'tests']);
-const STAFF_ONLY = ['account', 'help', 'tutorials', 'artifacts', 'tutor-errors', 'terms'];  // facultyOnly entries; Courses and terms since 091
-eq('a plain instructor does NOT see System or Test views', menuKeys(FACULTY), STAFF_ONLY);
+eq('a global admin sees System and System health', menuKeys(ADMIN),
+   ['account', 'help', 'artifacts', 'tutor-errors', 'terms', 'system', 'health']);
+const STAFF_ONLY = ['account', 'help', 'artifacts', 'tutor-errors', 'terms'];  // facultyOnly entries; Courses and terms since 091
+eq('a plain instructor does NOT see System', menuKeys(FACULTY), STAFF_ONLY);
 // A director is the case the split exists for: full authority over one course, none over the
 // system tier. Switching course must never be a way to acquire it.
 eq('nor does a DIRECTOR of the current course',
    menuKeys({ ...FACULTY, isDirectorForCurrent: () => true }), [...STAFF_ONLY, 'health']);
-eq('a student sees nothing faculty-only', menuKeys(STUDENT), ['account', 'help', 'tutorials']);
+eq('a student sees nothing faculty-only', menuKeys(STUDENT), ['account', 'help']);
 
 // Same href check as the bar's, split by where the target lives. Both halves matter: a bare
 // filename must exist beside the pages that render the nav, and the one relative path must

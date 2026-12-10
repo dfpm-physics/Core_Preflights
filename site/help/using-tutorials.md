@@ -7,7 +7,7 @@ A tutorial is a short guide drawn over the page you are on. It highlights the co
 
 ## How to start one
 
-Open **Help** and look at **Tutorials** at the top, or choose **Tutorials** from the menu under your name. Press **Start** on the one you want. If it needs a different page, you are taken there and the guide carries on. You can start any tutorial at any time.
+Choose **Help** from the menu under your name and look at **Tutorials** at the top. Press **Start** on the one you want. If it needs a different page, you are taken there and the guide carries on. You can start any tutorial at any time.
 
 ## How to leave one
 
