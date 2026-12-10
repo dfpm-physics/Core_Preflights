@@ -103,12 +103,39 @@ higher level. That is the same trust as the one effort level of every other tuto
 - **The hard stop:** the 40th tutor reply, or the reply after 60 minutes of working time, is shown, and the
   conversation closes without a report. Working time counts each gap between turns up to 15 minutes, so a cadet who
   comes back the next day is not stopped on their first turn.
+- **A lesson may stop earlier.** A bundle may set `hard_cap_tutor_turns` and `hard_cap_wall_min` in its `close_rule`.
+  The server uses the lower of each and 40 or 60, never a higher one. The report-now note also goes out at the lower
+  minute limit. The upload script refuses any of the five `close_rule` numbers that is present but not a positive whole
+  number, and a hard stop at or before the wrap-up or report-now point (the cadet would be cut off before being asked
+  for the report).
 - **A new try** is offered only when a try ended with nothing to grade (the hard stop, or a report with no valid data
   after one repair). A cadet gets 3 tries per lesson. A try that produced a gradable report is shown again, never
   replaced. Staff may always start over; starting over closes their open conversation (not when a cap would then
   refuse the new one).
 - **The lesson changed:** if a new bundle is uploaded while a conversation is open, that conversation closes on its
   next turn or start, and the cadet is offered a new try. That closed try does not count as one of the 3.
+
+## 3c. The report the cadet and instructor read
+
+A bundle may end the conversation with the report marker line and the payload only, with no report text between them.
+This saves the tutor's output tokens, which cost the most. The server then writes the report from the payload, with no
+AI call (`summaryReport` in `tutor.js`), and stores it as the report like any other. So the report viewer, Export for
+analysis, the student page and the tutor page show it unchanged, and an older report keeps the text it was saved with.
+A bundle that still writes report text keeps its own text.
+
+The written report shows the summary; the readiness flag (Green, Yellow or Red) with its specifics; the scores (effort,
+and reading and conversation effort when the payload has them, each with its reason); each objective, with an
+Evidence column when any objective has evidence; the misconceptions with their evidence; the open questions for the
+instructor ("None." when the list is empty); the strengths; what to review; and two answers quoted word for word: the
+reading reflection and the integrity answer. The fields `integrity_answer.text`, `open_questions`, `readiness` and
+`objectives[].evidence` are additive (schema stays 1); the bundle lists them in `payload_added_fields`. The readiness
+flag is shown to the cadet, as the tutor-written report always did. The report leaves out the
+triage fields (`honor.status`, `honor.note`, `flags`): the cadet reads this report too, and the lesson report already
+shows those to the instructor. If the payload is still unreadable (after the one repair, or when no time was left for
+it), the report says so in one line, and the cadet may start a new try if tries are left (§3b). A line with no value
+falls back to "No reflection was recorded." or "No answer was recorded.", and "Your own rating" shows only when the
+payload has one. This report is shorter than the tutor-written report the frozen data contract describes (§4), and
+`integrity_answer` is not in its §5 tables: both are additive, course-key only.
 
 ## 4. Running it on staging, in order
 
@@ -190,8 +217,12 @@ the class for an hour). The prompt cache did its job: over 90% of the prompt tok
 **Still not verified:**
 
 - The cache-error retry is proved only against fakes (`tests/app-schema/test-gemini-course-proxy.mjs`).
-- Google's bill against our estimate. On 2026-12-10 the billing page had risen by $0.08 about 10 minutes after the
-  second run and was still rising. If it settles well under `course_ai_usage`, the price table in `tutor.js` is high.
+- Google's bill against our estimate. On 2026-12-10 the billing page rose by $0.47 over the afternoon. Our two rows
+  for that day came to $0.11. The rest matches, by time and size, the bundle author's own live tests on the same
+  account (an estimated $0.50, run outside PREP, so not in `course_ai_usage`). This is not proved: the two keys were
+  not shown to bill to the same Google project, and the bill was still settling.
+- The report written from the payload (§3c) is proved against fakes only. No paid run has used a bundle that sends no
+  report text yet.
 - The grading rule is checked offline only (`tests/app-schema/test-schema.mjs`, `supabase/admin/tutor_rule_test.py`),
   against the copies, not against the trigger.
 - Two copies of the rule are not fed it yet: no caller passes the rule to `summarizeReports` (`faculty-rollup.js`) or

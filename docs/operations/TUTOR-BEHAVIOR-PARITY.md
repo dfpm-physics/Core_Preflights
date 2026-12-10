@@ -1324,6 +1324,12 @@ marker. With no reported session for that cadet, the effort fields are removed a
 the hash format and the receiver page did not change: this is a server rule under them, and it applies only to slugs
 that have a row in `app.tutor_bundles`.
 
+**The report text may be the server's.** A course-key bundle may send the marker line and the payload with no
+report text. The proxy then writes the report from the payload with no AI call (`summaryReport` in `tutor.js`) and
+stores it as `r` would be stored, so every reader of a report is unchanged. The integrity answer rides in the additive
+`integrity_answer.text` field. The google-key builds and the Claude artifacts still write their own report; this
+saving is course-key only (`COURSE-AI-KEY.md` §3c).
+
 **Two effort levels, graded by a class rule.** The course-key bundle's payload adds `reading_effort` and
 `interaction_effort` (0-5 each, with a short rationale for each) beside `effort`, which stays for every older reader.
 The schema stays 1: the fields are additive (contract §8). A class may set four values (reading points and floor,
@@ -1333,9 +1339,10 @@ artifacts send neither field, so they are graded exactly as before, whatever the
 
 **How a course-key conversation ends, and where it differs from the bundle's own rule.** The bundle sets the wrap-up
 and report notes by tutor turns and by wall minutes since the session start, and a hard stop at 40 tutor turns or 60
-wall minutes, the 40th reply shown. The server keeps all of that with one change: wall time counts each gap between
-turns up to 15 minutes, so a session left open overnight does not hit the wrap-up and the hard stop on the cadet's
-first turn back. At the hard stop the session closes without a report, which the bundle's rule logs and leaves there;
+wall minutes, the 40th reply shown. The server keeps all of that, with two changes. It reads the bundle's
+`hard_cap_tutor_turns` and `hard_cap_wall_min` and stops at the lower of each and 40 or 60, so a bundle may stop earlier
+but never later. And wall time counts each gap between turns up to 15 minutes, so a session left open overnight does
+not hit the wrap-up and the hard stop on the cadet's first turn back. At the hard stop the session closes without a report, which the bundle's rule logs and leaves there;
 the server also offers the cadet a new try, up to 3 per lesson, and only when no try produced a gradable report. A
 report whose payload is still invalid after the one repair call is kept, with no payload, and also allows a new try.
 Two more server rules the bundle does not state: a conversation opened under an older bundle closes and offers a new

@@ -6,6 +6,59 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-10 — Matthew Recker via Claude (course-key tutor: the bundle's hard stop)
+
+- **What.** `gemini-course-proxy` now reads `hard_cap_tutor_turns` and `hard_cap_wall_min` from the bundle's
+  `close_rule` (`hardCaps` in `handler.js`) and stops at the lower of each and its fixed limit (40 tutor turns, 60 wall
+  minutes). A higher or malformed value is ignored. The report-now note also goes out at the lower minute limit.
+  `scripts/staging/upload_tutor_bundle.py` now refuses a bundle with any of the five `close_rule` numbers present but
+  not a positive whole number (a true/false, a string or a fraction is refused), or
+  whose hard stop is at or before its wrap-up or report-now point, which would end a try before the report is asked
+  for. Found by review.
+- **Why.** The bundle author's lesson v4 scales its close to three objectives (wrap-up at turn 26, report-now at 29,
+  hard stop at 31). The server read the wrap-up and report-now turns from the bundle already, but always stopped at 40
+  and 60, so a bundle could not end a short lesson earlier.
+- **Verified:** `tests/app-schema/test-gemini-course-proxy.mjs` (a new section: lower, higher, bad and missing values,
+  the 31st reply ending a session with a cap of 31, a session at the cap refused before any call), all offline suites,
+  and the upload check run against the current lesson bundle plus five bad values. **Not verified:** a paid run; the
+  change is not deployed (it needs the course director's approval and a redeploy).
+- **Deliberately not done:** no deploy, no bundle upload, no change to the fixed limits.
+
+## 2026-12-10 — Matthew Recker via Claude (course-key tutor: the report is written from the payload, with no AI)
+
+- **What.** The course-key tutor (`gemini-course-proxy`) now writes the report itself when the tutor sends the report
+  marker line and the payload with no report text between them. `summaryReport` in `tutor.js` builds it from the payload,
+  with no AI call, and the server stores it as `report_markdown`, so every page and export that shows a report shows it.
+  The tutor page shows the words before the marker and then this report, live and when the finished try is shown again
+  (`shownReport`). A payload that cannot be read (after the one repair, or with no time left for it) gets a one-line report, and
+  the cadet may start a new try if tries are left. Odd values (an unknown readiness flag, an object where text belongs)
+  are left out rather than printed.
+- **Why.** The course director asked to drop the written report to cut cost: it was about 900 output tokens per cadet,
+  and output tokens are the most expensive part of a turn. He gave two options: write the report once when it is
+  saved, or make the field optional and build it wherever it is shown. This takes the first. One function, one stored
+  copy: no page that reads `report_markdown` and no export needed a change, and old reports keep their text.
+- **What it shows:** the summary, the readiness flag with its specifics, effort with reading and conversation effort,
+  the objectives (with an Evidence column), the misconceptions, the open questions for the instructor, the
+  strengths, what to review, and the reflection and integrity answer word for word. `readiness`, `open_questions`
+  and `objectives[].evidence` are additive payload fields, like the integrity answer.
+- **The integrity answer** comes from a new additive payload field, `integrity_answer.text`, quoted word for word. The
+  report leaves out `honor.status`, `honor.note` and `flags`: the cadet reads this report, and the lesson report shows
+  those to the instructor.
+- **Compatible.** A bundle that still writes report text keeps its own text. Nothing changes for the Claude and cadet-key
+  Gemini tutors. The submit page still requires a non-empty report, and this keeps it non-empty.
+- **Verified:** `tests/app-schema/test-gemini-course-proxy.mjs` (new section: a marker-only report, a thin payload, an
+  unreadable payload, and a report with its own text kept), all offline suites, and the tutor page drawing a sample
+  report with a fake server (headings, the objectives table, the quotes). **Not verified:** a paid run with a bundle
+  that sends no report text.
+- **Deployed to staging** after the course director's approval: `gemini-course-proxy` version 2 on the staging
+  project, from the committed code, with `scripts/staging/deploy_functions.py --only gemini-course-proxy`. No Gemini
+  call. The bundle on staging still writes its own report text, so its reports keep that text until a bundle that
+  sends none is uploaded. Not deployed anywhere else.
+- **Reviewed** by two independent reviews. Both found that a `|` in an objective name was not escaped in the table;
+  fixed and tested, with a lone carriage return in a quoted answer.
+- **Deliberately not done:** no change to the frozen data contract (`docs/contracts/INTERACTION-DATA-CONTRACT.md`), no
+  database change, no deploy, no bundle upload.
+
 ## 2026-12-10 — Matthew Recker via Claude (user menu: remove Tutorials and Test views)
 
 - **Why.** The course director asked for the menu under the user's name to lose what is superfluous or less needed.
