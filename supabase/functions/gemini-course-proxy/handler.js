@@ -38,6 +38,14 @@ export const CORS = {
 };
 
 export const GOOGLE = 'https://generativelanguage.googleapis.com/v1beta';
+/** The hard stop for one lesson: the bundle's close_rule may set it lower than LIMITS, never higher. A value that is not
+ *  a positive whole number is ignored (the upload script refuses one, but an older row is not re-checked). */
+export function hardCaps(bundle) {
+  const rule = (bundle && bundle.close_rule) || {};
+  const pick = (v, max) => (Number.isInteger(v) && v > 0 ? Math.min(v, max) : max);
+  return { turns: pick(rule.hard_cap_tutor_turns, LIMITS.hardTutorTurns), wallMin: pick(rule.hard_cap_wall_min, LIMITS.hardWallMin) };
+}
+
 export const LIMITS = {
   maxBodyChars: 12000,
   maxTextChars: 4000,
@@ -296,7 +304,8 @@ async function turn(user, body, deps, budget) {
   const bundle = b.bundle;
 
   const now = deps.now();
-  if (s.tutor_turns >= LIMITS.hardTutorTurns) return refuse('session_limit');   // a session that should be closed
+  const caps = hardCaps(bundle);
+  if (s.tutor_turns >= caps.turns) return refuse('session_limit');   // a session that should be closed
   const flags = { ...(s.flags || {}) };
   flags.wall_sec = Math.round(wallSecAfter(s, now));
   const wallMin = flags.wall_sec / 60;
@@ -319,7 +328,7 @@ async function turn(user, body, deps, budget) {
     flags.wrap_up_sent = true;
   }
   if (!flags.report_now_sent && (s.tutor_turns >= (rule.report_now_after_tutor_turns ?? Infinity)
-      || wallMin >= LIMITS.hardWallMin)) {
+      || wallMin >= caps.wallMin)) {
     turns.push({ role: 'app', text: bundle.report_now_text, kind: 'report_now' });
     flags.report_now_sent = true;
   }
@@ -331,9 +340,10 @@ async function turn(user, body, deps, budget) {
   const patch = { turns, flags, active_sec: activeSec, last_turn_at: deps.now().toISOString() };
 
   if (!isReport(r.text, bundle)) {
-    // The hard stop: the 40th reply (or the reply after 60 wall minutes) is shown, and the session closes with no
-    // report. The cadet may then start a new try (start(), LIMITS.maxSessions).
-    if (tutorTurns >= LIMITS.hardTutorTurns || wallMin >= LIMITS.hardWallMin) {
+    // The hard stop: the last allowed reply (40 tutor turns, or the reply after 60 wall minutes, or the bundle's lower
+    // hard_cap_* values: hardCaps) is shown, and the session closes with no report. The cadet may then start a new try
+    // (start(), LIMITS.maxSessions).
+    if (tutorTurns >= caps.turns || wallMin >= caps.wallMin) {
       flags.hard_stop = true;
       await deps.save(s.id, { ...patch, tutor_turns: tutorTurns, status: 'closed' });
       deps.log({ fn: 'gemini-course-proxy', event: 'hard_stop_no_report', session: s.id, tutor_turns: tutorTurns });

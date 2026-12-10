@@ -103,6 +103,11 @@ higher level. That is the same trust as the one effort level of every other tuto
 - **The hard stop:** the 40th tutor reply, or the reply after 60 minutes of working time, is shown, and the
   conversation closes without a report. Working time counts each gap between turns up to 15 minutes, so a cadet who
   comes back the next day is not stopped on their first turn.
+- **A lesson may stop earlier.** A bundle may set `hard_cap_tutor_turns` and `hard_cap_wall_min` in its `close_rule`.
+  The server uses the lower of each and 40 or 60, never a higher one. The report-now note also goes out at the lower
+  minute limit. The upload script refuses any of the five `close_rule` numbers that is present but not a positive whole
+  number, and a hard stop at or before the wrap-up or report-now point (the cadet would be cut off before being asked
+  for the report).
 - **A new try** is offered only when a try ended with nothing to grade (the hard stop, or a report with no valid data
   after one repair). A cadet gets 3 tries per lesson. A try that produced a gradable report is shown again, never
   replaced. Staff may always start over; starting over closes their open conversation (not when a cap would then

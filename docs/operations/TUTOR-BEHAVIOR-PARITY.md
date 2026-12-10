@@ -1339,9 +1339,10 @@ artifacts send neither field, so they are graded exactly as before, whatever the
 
 **How a course-key conversation ends, and where it differs from the bundle's own rule.** The bundle sets the wrap-up
 and report notes by tutor turns and by wall minutes since the session start, and a hard stop at 40 tutor turns or 60
-wall minutes, the 40th reply shown. The server keeps all of that with one change: wall time counts each gap between
-turns up to 15 minutes, so a session left open overnight does not hit the wrap-up and the hard stop on the cadet's
-first turn back. At the hard stop the session closes without a report, which the bundle's rule logs and leaves there;
+wall minutes, the 40th reply shown. The server keeps all of that, with two changes. It reads the bundle's
+`hard_cap_tutor_turns` and `hard_cap_wall_min` and stops at the lower of each and 40 or 60, so a bundle may stop earlier
+but never later. And wall time counts each gap between turns up to 15 minutes, so a session left open overnight does
+not hit the wrap-up and the hard stop on the cadet's first turn back. At the hard stop the session closes without a report, which the bundle's rule logs and leaves there;
 the server also offers the cadet a new try, up to 3 per lesson, and only when no try produced a gradable report. A
 report whose payload is still invalid after the one repair call is kept, with no payload, and also allows a new try.
 Two more server rules the bundle does not state: a conversation opened under an older bundle closes and offers a new

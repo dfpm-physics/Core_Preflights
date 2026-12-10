@@ -6,6 +6,24 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-10 — Matthew Recker via Claude (course-key tutor: the bundle's hard stop)
+
+- **What.** `gemini-course-proxy` now reads `hard_cap_tutor_turns` and `hard_cap_wall_min` from the bundle's
+  `close_rule` (`hardCaps` in `handler.js`) and stops at the lower of each and its fixed limit (40 tutor turns, 60 wall
+  minutes). A higher or malformed value is ignored. The report-now note also goes out at the lower minute limit.
+  `scripts/staging/upload_tutor_bundle.py` now refuses a bundle with any of the five `close_rule` numbers present but
+  not a positive whole number (a true/false, a string or a fraction is refused), or
+  whose hard stop is at or before its wrap-up or report-now point, which would end a try before the report is asked
+  for. Found by review.
+- **Why.** The bundle author's lesson v4 scales its close to three objectives (wrap-up at turn 26, report-now at 29,
+  hard stop at 31). The server read the wrap-up and report-now turns from the bundle already, but always stopped at 40
+  and 60, so a bundle could not end a short lesson earlier.
+- **Verified:** `tests/app-schema/test-gemini-course-proxy.mjs` (a new section: lower, higher, bad and missing values,
+  the 31st reply ending a session with a cap of 31, a session at the cap refused before any call), all offline suites,
+  and the upload check run against the current lesson bundle plus five bad values. **Not verified:** a paid run; the
+  change is not deployed (it needs the course director's approval and a redeploy).
+- **Deliberately not done:** no deploy, no bundle upload, no change to the fixed limits.
+
 ## 2026-12-10 — Matthew Recker via Claude (course-key tutor: the report is written from the payload, with no AI)
 
 - **What.** The course-key tutor (`gemini-course-proxy`) now writes the report itself when the tutor sends the report
@@ -31,8 +49,11 @@ Newest entries first. Dates are `YYYY-MM-DD`.
 - **Verified:** `tests/app-schema/test-gemini-course-proxy.mjs` (new section: a marker-only report, a thin payload, an
   unreadable payload, and a report with its own text kept), all offline suites, and the tutor page drawing a sample
   report with a fake server (headings, the objectives table, the quotes). **Not verified:** a paid run with a bundle
-  that sends no report text, and the redeploy of `gemini-course-proxy` to staging (not done; it needs the operator's
-  OK). The live bundle on staging still writes its own report text, so nothing changes there until both happen.
+  that sends no report text.
+- **Deployed to staging** after the course director's approval: `gemini-course-proxy` version 2 on the staging
+  project, from the committed code, with `scripts/staging/deploy_functions.py --only gemini-course-proxy`. No Gemini
+  call. The bundle on staging still writes its own report text, so its reports keep that text until a bundle that
+  sends none is uploaded. Not deployed anywhere else.
 - **Reviewed** by two independent reviews. Both found that a `|` in an objective name was not escaped in the table;
   fixed and tested, with a lone carriage return in a quoted answer.
 - **Deliberately not done:** no change to the frozen data contract (`docs/contracts/INTERACTION-DATA-CONTRACT.md`), no

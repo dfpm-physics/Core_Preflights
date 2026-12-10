@@ -18,7 +18,7 @@
 //   Deno, the JWT check on staging, the SQL in migration 095 (course_ai_gate, the Vault functions), or Google.
 
 import { readFileSync, existsSync } from 'node:fs';
-import { handle } from '../../supabase/functions/gemini-course-proxy/handler.js';
+import { handle, hardCaps } from '../../supabase/functions/gemini-course-proxy/handler.js';
 import * as T from '../../supabase/functions/gemini-course-proxy/tutor.js';
 import { check, eq, section, summary, skip } from './mini-assert.mjs';
 
@@ -406,6 +406,33 @@ section('the hard stop');
   check('the cadet may start a new try', r.j.can_retry === true);
   const next = await call(w, 'start', { slug: SLUG });
   check('start makes a new session', next.j.ok === true && w.sessions.length === 2, next.text);
+}
+
+section('the bundle may set a lower hard stop, never a higher one');
+{
+  eq('no hard_cap fields: 40 turns and 60 minutes', hardCaps({ close_rule: {} }), { turns: 40, wallMin: 60 });
+  eq('lower values are used', hardCaps({ close_rule: { hard_cap_tutor_turns: 31, hard_cap_wall_min: 45 } }), { turns: 31, wallMin: 45 });
+  eq('higher values are capped', hardCaps({ close_rule: { hard_cap_tutor_turns: 99, hard_cap_wall_min: 600 } }), { turns: 40, wallMin: 60 });
+  eq('bad values are ignored', hardCaps({ close_rule: { hard_cap_tutor_turns: '20', hard_cap_wall_min: 0 } }), { turns: 40, wallMin: 60 });
+  eq('no close_rule at all', hardCaps({}), { turns: 40, wallMin: 60 });
+  const keep = BUNDLE.close_rule.hard_cap_tutor_turns;
+  BUNDLE.close_rule.hard_cap_tutor_turns = 31;
+  try {
+    const w = world();
+    const s = (await call(w, 'start', { slug: SLUG })).j;
+    w.sessions[0].tutor_turns = 30;
+    const r = await call(w, 'turn', { session_id: s.session_id, text: 'x', active_sec: 10 });
+    check('with a cap of 31, the 31st reply ends the session', r.j.ok === true && r.j.ended === true, r.text);
+    eq('the session is closed', w.sessions[0].status, 'closed');
+    const w2 = world();
+    const s2 = (await call(w2, 'start', { slug: SLUG })).j;
+    w2.sessions[0].tutor_turns = 31;
+    eq('a session already at the cap is refused before any call', (await call(w2, 'turn', { session_id: s2.session_id, text: 'x' })).j.code,
+      'session_limit');
+  } finally {
+    if (keep === undefined) delete BUNDLE.close_rule.hard_cap_tutor_turns;
+    else BUNDLE.close_rule.hard_cap_tutor_turns = keep;
+  }
 }
 
 section('a day away does not count as working time');

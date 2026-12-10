@@ -60,6 +60,20 @@ def load_bundle(path):
         raise ValueError("cache_text is missing or too short to be a lesson")
     if not isinstance(data["close_rule"], dict):
         raise ValueError("close_rule is not an object")
+    for k in ("wrap_up_after_tutor_turns", "wrap_up_after_wall_min", "report_now_after_tutor_turns",
+              "hard_cap_tutor_turns", "hard_cap_wall_min"):
+        v = data["close_rule"].get(k)
+        # bool is an int in Python; a true/false here is a mistake, not a 1/0.
+        if v is not None and (isinstance(v, bool) or not isinstance(v, int) or v <= 0):
+            raise ValueError(f"close_rule.{k} must be a positive whole number")
+    # A hard stop at or before the wrap-up or report-now note would cut the cadet off before the tutor is ever told to
+    # write the report: the try would end with nothing to grade.
+    cr = data["close_rule"]
+    for cap, notes in (("hard_cap_tutor_turns", ("wrap_up_after_tutor_turns", "report_now_after_tutor_turns")),
+                       ("hard_cap_wall_min", ("wrap_up_after_wall_min",))):
+        for note in notes:
+            if cr.get(cap) is not None and cr.get(note) is not None and cr[cap] <= cr[note]:
+                raise ValueError(f"close_rule.{cap} ({cr[cap]}) must be more than {note} ({cr[note]})")
     if not isinstance(data["objective_keys"], list) or not data["objective_keys"]:
         raise ValueError("objective_keys is not a non-empty list")
     sha = data["bundle_sha256"]
