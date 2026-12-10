@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-yV83x1ces4YoqJbsRGxuanj19vX4bWzr7658G41FINk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-X12PcynVG/QNYJ5/1mNJvxzWHnVVzbR8xc4534yUeHY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Course administration · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -1438,7 +1438,7 @@
                 offering. Roles do not carry into another term. <strong>Teaches</strong> is the
                 sections they personally grade — assign them on the coverage grid below.</div>
             </div>
-            <button class="btn btn-primary btn-sm" id="add-btn">+ Add staff</button>
+            <a class="btn btn-primary btn-sm" id="add-btn" href="add-staff.html?offering=${encodeURIComponent(ctx.currentOffering || '')}">+ Add staff</a>
           </div>
           <div class="table-wrap" style="margin-top:16px"><table class="staff-tbl">
             <thead><tr><th>Name</th><th>Role</th><th>Teaches</th><th></th></tr></thead>
@@ -1770,202 +1770,9 @@
        * people actually arrive with. A.setStaffSections() is kept for a caller that needs to
        * replace somebody's whole set at once. */
 
-      /* ── Add staff: existing people, or a new account ────────────────────────
-       * The modal only ever created accounts, and that was the beta's complaint: the ordinary case
-       * at the start of a term is a colleague who ALREADY has a PREP login from the other course,
-       * and creating a second one for them is not a cosmetic duplicate. Grades, extensions and
-       * unlocks are attributed to `instructors.id`, so a second identity splits their history with
-       * no way to rejoin it.
-       *
-       * Existing people come first in the form for that reason — it is both the common case and
-       * the one with a consequence for getting it wrong.
-       *
-       * SEVERAL AT ONCE since 2026-07-30 (director's request). Staffing an offering is a batch job
-       * done once a term, and one-at-a-time meant re-choosing the role on every pass — which is
-       * how one of five colleagues quietly becomes a director. The list is shown OPEN rather than
-       * hidden behind a search, because a couple of dozen instructors is a list you read, not a
-       * name you recall; typing filters it. See A.addExistingStaffMany for why it is one write. */
-      document.getElementById('add-btn').addEventListener('click', () => {
-        // Everybody with a PREP login who is not already staffing THIS offering. `instructors` is
-        // readable to any authenticated user (instructors_read), so this needs no extra query.
-        const held = new Set(cache.staff.map(s => s.instructorId));
-        const free = (cache.instructors || []).filter(i => !held.has(i.id))
-          .sort((a, b) => lastFirst(a.name).localeCompare(lastFirst(b.name)));
-
-        // The Grader option is gone from here (2026-07-27) — it granted exactly what Instructor
-        // grants. See A.ROLE_LABEL.
-        const roleField = `
-          <div class="field"><label for="ax-role">Role in this offering</label>
-             <select id="ax-role">
-               <option value="instructor">Instructor — grades their sections</option>
-               <option value="director">Director — full administration</option>
-               ${isAdmin() ? '<option value="system_admin">System admin — every course, every term</option>' : ''}
-             </select>
-             ${isAdmin() ? '' : '<div class="field-hint">Only a system admin can grant the system-admin role.</div>'}</div>`;
-
-        openModal('Add staff',
-          `<div class="field"><label for="ax-search">People who already have a PREP login</label>
-             <input id="ax-search" type="search" autocomplete="off"
-                    placeholder="${free.length ? 'Filter by name…' : 'Everybody with a login already staffs this offering'}"
-                    ${free.length ? '' : 'disabled'}>
-             <div class="field-hint">Tick as many as you like. This adds them to this offering and
-               never creates a second account — their grades and history stay on the identity they
-               already have.</div>
-             <div id="ax-results" class="pick-list pick-multi"></div></div>
-           <div id="ax-picked" class="alert alert-info" style="display:none"></div>
-           ${roleField}
-           ${isAdmin() ? `<details style="margin-top:14px" id="ax-new">
-             <summary style="cursor:pointer;font-size:0.9em"><strong>Or create a new account</strong>
-               <span class="muted">— for somebody who has never used PREP</span></summary>
-             <div class="field" style="margin-top:10px"><label for="ax-name">Full name</label>
-               <input id="ax-name" placeholder="Jane Doe">
-               <div class="field-hint">Their first password is derived from it — last name + <code>1234</code>.</div></div>
-             <div class="field"><label for="ax-email">Email</label>
-               <input id="ax-email" type="email" placeholder="jane.doe@afacademy.af.edu">
-               <div class="field-hint">Becomes their sign-in address.</div></div>
-             <div class="field"><label class="check-inline" style="font-weight:normal">
-               <input type="checkbox" id="ax-login-only">
-               <strong>Only make the login</strong> — do not add them to this offering.</label>
-               <div class="field-hint">For somebody whose course is not decided yet. They can sign in and
-                 set up a course of their own, and any director can add them later from the list above.
-                 A director is always a director of a course, so pick Instructor for this.</div></div>
-             <div class="alert alert-info" style="margin-bottom:0">They are put on the default
-               password and <strong>must change it</strong> before they can do anything in PREP.
-               Tell them in person — PREP has no mail server.</div>
-           </details>` : `<div class="field-hint" style="margin-top:10px">Somebody who has never used PREP
-             needs a login first. Only a site administrator can make one.</div>`}
-           <div class="alert alert-info">Either way this writes one <code>staff_assignments</code>
-             row for <strong>this offering</strong>, unless you tick <em>Only make the login</em>.
-             It grants nothing in any other term.</div>`,
-          'Add to offering',
-          async () => {
-            const role = document.getElementById('ax-role').value;
-            // The picked people win: if somebody filled in both halves, the ones they ticked are
-            // the more deliberate signal, and creating an account they did not ask for is the
-            // outcome with a consequence.
-            if (staffPicked.length) {
-              if (document.getElementById('ax-login-only')?.checked) {
-                return 'You ticked people in the list and “Only make the login”. Untick one: the list adds '
-                     + 'people who already have a login to this offering; the box makes a new login with no course.';
-              }
-              if (role === 'system_admin') {
-                return 'Granting system admin to an existing account is a System page action — '
-                     + 'pick Instructor or Director here.';
-              }
-              const { error } = await A.addExistingStaffMany(ctx, staffPicked.map(p => p.id), role);
-              if (error) return error.message;
-              // Name them. "3 added" leaves the operator to go and check WHICH three, and the
-              // whole point of a batch control is that they stop having to.
-              const names = staffPicked.map(p => lastFirst(p.name)).sort();
-              status(names.length === 1
-                ? `✓ ${staffPicked[0].name} added to this offering`
-                : `✓ ${names.length} added to this offering — ${names.join(', ')}`, 'var(--green)');
-              await renderStaff();
-              return null;
-            }
-            const name = (document.getElementById('ax-name')?.value || '').trim();
-            const email = (document.getElementById('ax-email')?.value || '').trim();
-            if (!name || !email) {
-              return free.length
-                ? (isAdmin() ? 'Tick somebody in the list above, or open “create a new account” and fill in a name and email.'
-                             : 'Tick somebody in the list above.')
-                : (isAdmin() ? 'Enter a name and email under “create a new account”.'
-                             : 'Everybody with a login already staffs this offering. A site administrator makes new logins.');
-            }
-            const loginOnly = !!document.getElementById('ax-login-only')?.checked;
-            let res;
-            try { res = await A.addStaff(ctx, { name, email, role, loginOnly }); }
-            catch (e) { return e.message; }
-            const msg = res.data?.error || res.error?.message;
-            if (msg) return msg;
-            status(loginOnly
-              ? `✓ ${name}'s login is made — their password is ${A.defaultStaffPassword(name)}. `
-                + 'They are not in any course yet; a director adds them from the list in Add staff.'
-              : `✓ ${name} added — their password is ${A.defaultStaffPassword(name)}`, 'var(--green)');
-            await renderStaff();
-            return null;
-          });
-
-        wireStaffPicker(free);
-      });
-    }
-
-    /* ── The existing-person picker inside the Add staff modal ────────────────
-     * Filtered in the browser, unlike the student one, because the two lists are different orders
-     * of magnitude: every instructor in PREP is a couple of dozen people and is already loaded by
-     * loadStaff(), where the cadet search is a few hundred rows behind RLS and has to be a query.
-     * Same markup, different source — which is the honest reason they are not shared.
-     *
-     * MULTI-SELECT since 2026-07-30, and that is what makes the two controls genuinely different
-     * rather than merely unshared. Two changes came with it:
-     *
-     *   The list is OPEN, not hidden until you type. The cadet picker must stay a search — a few
-     *   hundred names is not a list anybody reads — but two dozen colleagues is, and a director
-     *   staffing a new offering is choosing FROM a roster rather than recalling a name. Typing
-     *   still filters.
-     *
-     *   Picking no longer clears the box. Selecting one person used to close the results and empty
-     *   the query, which is right when the answer is one and actively hostile when it is five.
-     *   Ticked rows stay ticked through every filter change, because selection lives in
-     *   `staffPicked` and the DOM is redrawn from it.
-     */
-    let staffPicked = [];
-    function wireStaffPicker(pool) {
-      staffPicked = [];
-      const input = document.getElementById('ax-search');
-      const box = document.getElementById('ax-results');
-      if (!input) return;
-
-      const isPicked = id => staffPicked.some(p => p.id === id);
-
-      const paintChips = () => {
-        const note = document.getElementById('ax-picked');
-        if (!staffPicked.length) { note.style.display = 'none'; note.innerHTML = ''; return; }
-        note.style.display = '';
-        const n = staffPicked.length;
-        note.innerHTML = `<div style="margin-bottom:6px">Adding <strong>${n}</strong>
-            ${n === 1 ? 'person who already has a' : 'people who already have'} PREP login${n === 1 ? '' : 's'},
-            all as the role chosen below.</div>
-          <div class="row wrap" style="gap:6px">${staffPicked.map(p => `
-            <button type="button" class="chip-x" data-unpick="${esc(p.id)}"
-                    title="Remove ${esc(p.name)}">${esc(lastFirst(p.name))} <span aria-hidden="true">×</span></button>`).join('')}
-          </div>`;
-        note.querySelectorAll('[data-unpick]').forEach(b => b.addEventListener('click', () => {
-          staffPicked = staffPicked.filter(p => p.id !== b.dataset.unpick);
-          paintChips(); paint(input.value);
-        }));
-        // The "create a new account" half is unreachable for this save while anybody is ticked —
-        // close it rather than leave two live paths and a rule the operator has to know about.
-        const axNew = document.getElementById('ax-new');   // absent for a non-admin (091)
-        if (axNew) axNew.open = false;
-      };
-
-      const paint = (q) => {
-        const t = String(q || '').trim().toLowerCase();
-        const hits = (t ? pool.filter(p => p.name.toLowerCase().includes(t)) : pool).slice(0, 50);
-        box.innerHTML = hits.length
-          ? hits.map(p => `<button type="button" class="pick-item${isPicked(p.id) ? ' picked' : ''}"
-               role="checkbox" aria-checked="${isPicked(p.id)}"
-               data-pick="${esc(p.id)}" data-name="${esc(p.name)}"
-               ><span class="pick-tick" aria-hidden="true">${isPicked(p.id) ? '✓' : ''}</span>${esc(lastFirst(p.name))}</button>`).join('')
-          : t
-            ? `<div class="pick-empty">Nobody with a login matches “${esc(q)}”. If they have never
-                 used PREP, create the account below.</div>`
-            : `<div class="pick-empty">Everybody with a PREP login already staffs this offering.</div>`;
-        box.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
-          const id = b.dataset.pick;
-          staffPicked = isPicked(id)
-            ? staffPicked.filter(p => p.id !== id)
-            : [...staffPicked, { id, name: b.dataset.name }];
-          paintChips();
-          // Repaint in place rather than re-running the filter from the input: the query has not
-          // changed, and re-reading it would be the same work with one more way to disagree.
-          paint(q);
-        }));
-      };
-
-      input.addEventListener('input', (e) => paint(e.target.value));
-      paint('');       // open, showing everyone available
+      /* ── Add staff ── is a link since 2026-12-10, to site/faculty/add-staff.html with this course chosen.
+       * The dialog that lived here mixed a course action (adding colleagues) with a site action (making a login);
+       * the page does both, and is also in the user menu. See site/js/add-staff.js. */
     }
 
     /* ═══════════════════════════ Extensions ═══════════════════════════

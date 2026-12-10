@@ -135,7 +135,8 @@ export async function loadStaff(ctx) {
 }
 
 /**
- * Create a NEW account and add it to this offering.
+ * Create a NEW staff login, in one course or in none. Called from the Add staff page
+ * (site/faculty/add-staff.html, 2026-12-10), with the body built by staffCreateBody below.
  *
  * No `password` is sent — and there is no parameter for one as of 2026-07-27. The edge function
  * derives `defaultStaffPassword(name)` itself and flags the account for forced rotation, which is
@@ -149,24 +150,24 @@ export async function loadStaff(ctx) {
  * the dropdown value straight through with no check, so any course director could mint a system
  * admin. See create-instructor/index.ts.
  */
-export function addStaff(ctx, { name, email, role, loginOnly = false }) {
-  return db.functions.invoke('create-instructor', { body: staffCreateBody(ctx, { name, email, role, loginOnly }) });
+export function createStaffLogin(body) {
+  return db.functions.invoke('create-instructor', { body });
 }
 
 /**
- * The request body for `create-instructor`. `loginOnly` (2026-12-10) makes the login and adds the
- * person to NO offering: the function has allowed that for a non-director since 2026-12-04, and
- * this is the page's way to ask for it. A director is always a director OF an offering, so a
- * login-only request is refused here for that role rather than silently turned into something else.
- * Exported for the offline test.
+ * The request body for `create-instructor`. The role is required and explicit. `offeringId` empty or null means NO
+ * course: the function makes the login and writes no staff_assignments row (allowed for a non-director since
+ * 2026-12-04). A system admin is never sent a course. A director always directs a course, so a director with no course
+ * is refused here, in words, rather than turned into something else. Pure, for the offline test.
  */
-export function staffCreateBody(ctx, { name, email, role, loginOnly = false }) {
-  if (!loginOnly) return { name, email, role, course_offering_id: ctx.currentOffering };
-  if (role === 'director') {
-    throw new Error('A director is always a director of a course. Pick Instructor to make the login only, '
-      + 'or untick “Only make the login”.');
+export function staffCreateBody({ name, email, role, offeringId = null }) {
+  if (!['instructor', 'director', 'system_admin'].includes(role)) throw new Error('Choose a role.');
+  if (role === 'system_admin') return { name, email, role };
+  if (!offeringId) {
+    if (role === 'director') throw new Error('A director always runs a course. Choose the course, or choose Instructor.');
+    return { name, email, role };
   }
-  return { name, email, role: role === 'system_admin' ? 'system_admin' : 'instructor' };
+  return { name, email, role, course_offering_id: offeringId };
 }
 
 /**

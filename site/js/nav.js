@@ -161,10 +161,16 @@ export const USER_MENU_LINKS = [
    * (make a term), and the database holds the line. */
   { key: 'terms', label: 'Courses and terms', href: 'terms.html', icon: 'settings', emoji: '🗓️',
     facultyOnly: true },
-  // Separated by a rule above it: it is a different tier from "your own account", and running the
-  // two together is how somebody lands on the raw table browser looking for their password.
+  /* Add staff (2026-12-10, the course director): put colleagues into a course, and (site administrators) make a new
+   * login, with or without a course. It opens the administration group, separated by a rule above it: that group is a
+   * different tier from "your own account", and running the two together is how somebody lands on the raw table
+   * browser looking for their password. `staffAdder`: a site administrator, or the director of any offering (not only
+   * the current one); the gates are the staff_write policy and the create-instructor function. The course's own Staff
+   * tab has a "+ Add staff" button that opens the same page with that course chosen. */
+  { key: 'add-staff', label: 'Add staff', href: 'add-staff.html', icon: 'roster', emoji: '➕',
+    facultyOnly: true, staffAdder: true, group: 'admin' },
   { key: 'system',  label: 'System',  href: 'system.html',  icon: 'settings', emoji: '🛠️',
-    adminOnly: true, facultyOnly: true, groupBefore: true },
+    adminOnly: true, facultyOnly: true, group: 'admin' },
   /* System health -- completion and what is currently broken, across every active course.
    *
    * `directorOnly`, not `adminOnly`: directors were added on the course director's call
@@ -178,7 +184,7 @@ export const USER_MENU_LINKS = [
    * for a director they do not, and the page says so in a banner rather than quietly showing
    * a smaller number. Instructors would need every claim scoped to their sections first. */
   { key: 'health',  label: 'System health',  href: 'health.html',  icon: 'analytics', emoji: '📈',
-    directorOnly: true, facultyOnly: true },
+    directorOnly: true, facultyOnly: true, group: 'admin' },
   /* "Test views" (`tests/index.html`, the design sandboxes and mockups) was here from 2026-08-01 and was removed on
    * 2026-12-10: it is not part of the app, and a menu entry for it was clutter for the people who use the app. The
    * page itself is unchanged; open it by its address, `tests/index.html` beside `site/`. */
@@ -189,7 +195,9 @@ export function userMenuLinks(ctx) {
   return USER_MENU_LINKS
     .filter(l => !l.facultyOnly || ctx?.role === 'faculty')
     .filter(l => !l.adminOnly || ctx?.instructorRow?.is_global_admin)
-    .filter(l => !l.directorOnly || ctx?.isDirectorForCurrent?.());
+    .filter(l => !l.directorOnly || ctx?.isDirectorForCurrent?.())
+    .filter(l => !l.staffAdder || ctx?.instructorRow?.is_global_admin
+      || (ctx?.courses || []).some(c => c.role === 'director'));
 }
 
 /* ── Course-view picker ────────────────────────────────────────────────────────
@@ -346,7 +354,7 @@ export function renderNav(ctx, opts = {}) {
                   spansTerms && ctx.currentTermLabel ? ' · ' + esc(ctx.currentTermLabel) : ''}</div></div>
             </div>
             <div class="menu-sep"></div>
-            ${userMenuLinks(ctx).map(l => `${l.groupBefore ? '<div class="menu-sep"></div>' : ''}
+            ${userMenuLinks(ctx).map((l, i, all) => `${l.group && l.group !== all[i - 1]?.group ? '<div class="menu-sep"></div>' : ''}
             <a class="menu-item" href="${esc(l.href)}"${l.external ? ' target="_blank" rel="noopener"' : ''}>
               ${iconHTML(l.icon, l.emoji, 'ic')}<span>${esc(l.label)}${l.external ? ' ↗' : ''}</span>
             </a>`).join('')}
