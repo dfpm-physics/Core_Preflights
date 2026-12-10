@@ -80,6 +80,12 @@ makes one** (since 4 December 2026). An administrator sees *Or create a new acco
 form; it creates the login on the derived default password above. A director does not see that
 choice: ask a site administrator, then add the person from the list.
 
+An administrator can also **make the login without adding the person to any course**: tick *Only
+make the login* in that same section. Use it when you know who will teach but not yet where. The
+person can sign in, change their password and set up a course of their own; any director can then
+add them to a course from the list above. A director is always a director of a course, so this
+choice makes an instructor login (or a system admin, if you picked that role).
+
 Everyone added in one pass gets the **same role**. If one of them should be a director, add the
 group as instructors and change that one person's role in the Staff table afterwards — a role
 dropdown per row in a batch control is how somebody quietly becomes a director.

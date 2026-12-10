@@ -91,7 +91,7 @@
       "doc": "site/help/instructor-grading.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -318,7 +318,7 @@
       "doc": "site/help/instructor-accounts.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "sources": [
         ".ai/instructions/PROJECT.md",
         "site/js/roster-import.js",

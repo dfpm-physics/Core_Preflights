@@ -6,6 +6,24 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-10 — Matthew Recker via Claude (Add staff: make a login without adding the person to a course)
+
+- **Why.** A site administrator could only make a staff login while adding that person to the course open on the
+  page. Somebody whose course was not decided yet had to be put in a course first and taken out again.
+  `create-instructor` has accepted a request with no course for a non-director since 2026-12-04; the page never
+  sent one.
+- **What.** Admin → Staff → + Add staff → *Or create a new account* has a new box, **Only make the login**. Ticked,
+  the request carries no `course_offering_id`, so the function makes the login and no `staff_assignments` row. Any
+  director can add the person later from the list of existing logins. The role sent is Instructor, or System admin if
+  that was picked; Director is refused in the page with a message, because a director always directs a course.
+  The body is built by one function, `staffCreateBody` in `site/js/faculty-admin.js`. The help page
+  `instructor-accounts.md` says how to use it.
+- **Checks.** `test-staff-guards.mjs` has 8 new checks. All 88 offline suites pass. The page's CSP hash was
+  regenerated (`csp_pages.py --write`). `staffCreateBody` was run in a real browser against the served module: a
+  normal create sends the offering, a login-only create does not, and a login-only director is refused.
+- **Not done.** No login was created on staging, and the dialog was not opened signed in; both need an
+  administrator's sign-in. No edge function changed, and nothing was deployed.
+
 ## 2026-12-10 — Matthew Recker via Claude (course AI key on staging: 096, first paid runs, tutor look and launch fixes)
 
 - **Why.** The course-key tutor from 2026-12-09 was applied and tried on staging. The tries found a key save that
