@@ -6,6 +6,26 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-10 — Matthew Recker via Claude (Add staff is its own page)
+
+- **What.** Adding staff moved out of the dialog on Admin → Staff into its own page, `site/faculty/add-staff.html`
+  (`site/js/add-staff.js`). It is in the menu under your name, as **Add staff**, for a site administrator or the
+  director of any course. The course Staff tab keeps **+ Add staff**, now a link that opens the page with that course
+  chosen. The page has two parts: add people who already have a PREP login to a course you direct (several at once,
+  one role, one write, as before), and, for a site administrator only, make a new login. A new login has no default
+  role, and its course may be *No course yet* (not for a director; never for a system admin).
+- **Why.** The course director found the dialog confusing. Admin on the bar is for the course that is selected, and
+  making a login is not a course action, so a "make the login but add them to no course" box inside one course's page
+  read as a contradiction.
+- **Also.** `addStaff(ctx, …)` became `createStaffLogin(body)`, with `staffCreateBody({ name, email, role,
+  offeringId })` building the body; the old dialog and its picker were removed from `admin.html`. The user menu now
+  draws one rule above its administration group (Add staff, System, System health), whichever of them a person sees.
+  The *Add a staff member* walk-through is version 2 and follows the new page. Help: `instructor-accounts.md`.
+- **Checked.** Offline suites, with the body builder run for real in `test-staff-guards.mjs` and the menu gates in
+  `test-nav.mjs`. In a browser on the local staging copy, the page loads and its script runs. **Not checked in a
+  browser while signed in:** the staging test logins in `seed_staging.py` were refused, so the signed-in page was not
+  seen. No edge function, policy or table changed.
+
 ## 2026-12-10 — Matthew Recker via Claude (course-key tutor: the bundle's hard stop)
 
 - **What.** `gemini-course-proxy` now reads `hard_cap_tutor_turns` and `hard_cap_wall_min` from the bundle's

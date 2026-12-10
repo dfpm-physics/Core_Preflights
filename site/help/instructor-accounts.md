@@ -68,23 +68,24 @@ cadet ID; staff now have one from their name, which is what made a delegated res
 
 ## Adding colleagues to a course
 
-**Admin → Staff → + Add staff**, a course-director action. The list of everybody who already has a
-PREP login opens with it; **tick as many as you need** and they are all added in one go, in the
-role you choose below the list. Typing filters the list.
+Use the **Add staff** page. Open it from the menu under your name (**Add staff**), or from
+**Admin → Staff → + Add staff**, which opens it with that course already chosen. Directors and site
+administrators see it. Choose the course at the top; a director sees only the courses they direct.
+The list of everybody who already has a PREP login is open below it; **tick as many as you need**
+and they are all added in one go, in the role you choose under the list. Typing filters the list.
 
-**Prefer this to creating an account** whenever the person already has one — usually because they
+**Prefer this to making a new login** whenever the person already has one — usually because they
 teach your other course. Grades, extensions and unlocks are attributed to the person, so a second
 login for the same colleague splits their history across two identities with no way to rejoin it.
 Somebody who has genuinely never used PREP needs a login first, and **only a site administrator
-makes one** (since 4 December 2026). An administrator sees *Or create a new account* in the same
-form; it creates the login on the derived default password above. A director does not see that
-choice: ask a site administrator, then add the person from the list.
+makes one** (since 4 December 2026). An administrator sees *Make a new PREP login* lower on the same
+page; it makes the login on the derived default password above. There is no default role: pick
+one. A director does not see that part: ask a site administrator, then add the person from the list.
 
-An administrator can also **make the login without adding the person to any course**: tick *Only
-make the login* in that same section. Use it when you know who will teach but not yet where. The
-person can sign in, change their password and set up a course of their own; any director can then
-add them to a course from the list above. A director is always a director of a course, so this
-choice makes an instructor login (or a system admin, if you picked that role).
+The course for a new login may be **No course yet**. Use it when you know who will teach but not
+yet where. The person can sign in, change their password and set up a course of their own; any
+director can then add them to a course from the list. A director always runs a course, so that
+role needs one; a system admin needs none.
 
 Everyone added in one pass gets the **same role**. If one of them should be a director, add the
 group as instructors and change that one person's role in the Staff table afterwards — a role

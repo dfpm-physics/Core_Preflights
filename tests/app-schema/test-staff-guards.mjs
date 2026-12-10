@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { check, section, summary, REPO } from './harness.mjs';
+import { check, eq, section, summary, installBrowser, REPO } from './harness.mjs';
 
 const read = (rel) => readFileSync(resolve(REPO, rel), 'utf8').replace(/\r\n/g, '\n');
 
@@ -44,19 +44,39 @@ check('adding a person to a section writes instructor for the retired grader rol
   /role: \(!role \|\| role === 'grader'\) \? 'instructor' : role,/.test(fa));
 check('setStaffSections stops when its delete fails', /if \(del\.error\) return del;/.test(fa));
 
-section('Add staff - "Only make the login" adds the person to no course');
-const body = fa.slice(fa.indexOf('export function staffCreateBody'), fa.indexOf('export function staffCreateBody') + 900);
-check('a normal create still sends the current offering',
-  /if \(!loginOnly\) return \{ name, email, role, course_offering_id: ctx\.currentOffering \};/.test(body));
-check('a login-only create sends no course_offering_id',
-  /\n  return \{ name, email, role: role === 'system_admin' \? 'system_admin' : 'instructor' \};\n\}/.test(body.replace(/\r\n/g, '\n')));
-check('a login-only director is refused in the page, not silently changed', /if \(role === 'director'\) \{\s*throw new Error/.test(body));
-check('a login-only create sends instructor unless system admin was picked',
-  body.includes("role: role === 'system_admin' ? 'system_admin' : 'instructor'"));
-check('addStaff builds its body with staffCreateBody', /invoke\('create-instructor', \{ body: staffCreateBody\(ctx, \{ name, email, role, loginOnly \}\) \}\)/.test(fa));
-check('the dialog offers the box only inside the admin-only new-account section',
-  admin.indexOf('id="ax-login-only"') > admin.indexOf('id="ax-new"') && admin.indexOf('id="ax-login-only"') < admin.indexOf('Only a site administrator can make one.'));
-check('the dialog passes the box to addStaff', /A\.addStaff\(ctx, \{ name, email, role, loginOnly \}\)/.test(admin));
+section('Add staff page - one page, reached from the user menu and from the course Staff tab');
+// Run the real body builder. faculty-admin.js reads window.db only when a request is sent, so a bare stub is enough.
+installBrowser({ pathname: '/site/faculty/add-staff.html' });
+globalThis.window.db = {};
+const A = await import('../../site/js/faculty-admin.js');
+const throws = (f) => { try { f(); return false; } catch { return true; } };
+const base = { name: 'Jane Doe', email: 'jane.doe@example.test' };
+eq('an instructor for a course sends that course',
+  A.staffCreateBody({ ...base, role: 'instructor', offeringId: 'off-1' }),
+  { ...base, role: 'instructor', course_offering_id: 'off-1' });
+eq('an instructor with no course sends no course_offering_id',
+  A.staffCreateBody({ ...base, role: 'instructor', offeringId: '' }), { ...base, role: 'instructor' });
+eq('a director for a course sends that course',
+  A.staffCreateBody({ ...base, role: 'director', offeringId: 'off-1' }),
+  { ...base, role: 'director', course_offering_id: 'off-1' });
+check('a director with no course is refused in words, not changed', throws(() => A.staffCreateBody({ ...base, role: 'director' })));
+eq('a system admin never sends a course, even if one was chosen',
+  A.staffCreateBody({ ...base, role: 'system_admin', offeringId: 'off-1' }), { ...base, role: 'system_admin' });
+check('no role is refused (the page has no default role)', throws(() => A.staffCreateBody({ ...base, role: '' })));
+check('the retired grader role is refused', throws(() => A.staffCreateBody({ ...base, role: 'grader', offeringId: 'off-1' })));
+
+const page = read('site/js/add-staff.js');
+check('the page sends a new login through staffCreateBody and createStaffLogin',
+  /A\.staffCreateBody\(\{ name, email, role, offeringId \}\)/.test(page) && /A\.createStaffLogin\(body\)/.test(page));
+check('the page adds existing people with one write for the chosen course',
+  /A\.addExistingStaffMany\(\{ currentOffering: state\.offering \}/.test(page));
+check('the new-login part is drawn only for a site administrator', /\$\{isAdmin\(\) \? newLoginHTML\(\)/.test(page));
+check('the course list holds only courses this person directs (every course for an admin)',
+  /c => isAdmin\(\) \|\| c\.role === 'director'/.test(page));
+check('the course Staff tab button opens the page with its course chosen',
+  admin.includes('id="add-btn" href="add-staff.html?offering=${encodeURIComponent(ctx.currentOffering'));
+check('the old Add staff dialog is gone from the Staff tab',
+  !/id="ax-search"|id="ax-new"|id="ax-login-only"|A\.addStaff\(/.test(admin));
 check('create-instructor still needs an offering only for a director',
   ci.includes('if (role === "director" && !courseOfferingId)') && ci.includes('if (role !== "system_admin" && courseOfferingId) {'));
 
