@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-Nf9EkR/7Ki4AwA32pTVW1pnqQhEr7cHojMvspNONnG0=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-S4VyFnAGA6WEBWxv1Wd9fhswZ88iRusJEGRPvLIJReg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Course administration · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -138,6 +138,7 @@
     import * as CD from '../js/course-days.js';
     import { db } from '../js/supabase.js';
     import * as BB from '../js/blackboard-fill.js';
+    import { renderAiKeyPanel } from '../js/faculty-ai-key.js';
 
     /* ── One page, four tabs: Students · Staff · Extensions · Export ─────────────
      * The Students tab was two separate pages for a few hours on 2026-07-23 (`roster.html` and
@@ -161,7 +162,8 @@
      * widened; exposing it means giving instructors a read-only view of this tab, which is a
      * deliberate decision and not one to make in passing.
      */
-    const TABS = ['students', 'staff', 'extensions', 'export'];
+    // 'aikey' (2026-12-09): the course AI key for the course-key tutor pages, migration 095. faculty-ai-key.js.
+    const TABS = ['students', 'staff', 'extensions', 'export', 'aikey'];
     const wantedTab = new URLSearchParams(location.search).get('tab');
     let tab = TABS.includes(wantedTab) ? wantedTab : 'students';
     let cache = null;                       // last loadStaff() result, for the modals
@@ -245,6 +247,7 @@
           <button class="subtab ${tab === 'staff' ? 'active' : ''}" data-tab="staff">Staff</button>
           <button class="subtab ${tab === 'extensions' ? 'active' : ''}" data-tab="extensions">Extensions</button>
           <button class="subtab ${tab === 'export' ? 'active' : ''}" data-tab="export">Export</button>
+          <button class="subtab ${tab === 'aikey' ? 'active' : ''}" data-tab="aikey">AI key</button>
           <a class="subtab" id="scale-link" href="scale.html" title="The course's letter scale, on its own page">Letter scale</a>
         </div>
         <div id="panel"><div class="center-load"><span class="spinner"></span><span>Loading…</span></div></div>`;
@@ -263,6 +266,7 @@
       if (tab === 'students') await renderStudents();
       else if (tab === 'staff') await renderStaff();
       else if (tab === 'extensions') await renderExtensions();
+      else if (tab === 'aikey') await renderAiKeyPanel(document.getElementById('panel'), { db, offeringId: ctx.currentOffering, esc });
       else await renderExport();
     }
 

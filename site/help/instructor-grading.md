@@ -228,6 +228,12 @@ assignment; partial credit is the same single point on a 2-point preflight and o
 reading reflection that is not meaningful caps effort at 2 — so at that one point — regardless of
 engagement elsewhere.
 
+**One exception: a server-held tutor lesson in a class with a tutor grading rule.** Those lessons use
+the course's own AI key (**Course admin → AI key**), and their report carries two levels instead of
+one: the reading and the conversation, each 0–5. Each part earns its points when its level reaches
+the floor the course director set, and nothing below it. The reflection cap applies to the reading
+part. A class with no rule keeps the effort rule above.
+
 **That grade is automatic.** It is written the moment the student commits, from the report, and the
 student sees it immediately — no review step, nothing for you to publish. The effort rule is
 arithmetic rather than judgement, so holding it back would delay a grade nobody was going to change.

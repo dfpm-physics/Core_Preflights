@@ -32,6 +32,9 @@ applied because it exists somewhere.
 is absent from every artifact built from tomorrow on, and no amount of patching **B** or **C** puts
 it back. `patch_artifacts.py` is a retrofit, not a source of truth.
 
+**C has a second transport since 2026-12-09**, the course-key page: the course's own key on the server, not
+the cadet's. It is staging only so far; see §9.
+
 **A fourth surface is the sandbox**, `tests/browser/test-gemini-new-ladder.html` — a **C** build
 emitted under a different policy flag. It is not a separate program and must never become one;
 see §4.
@@ -1270,3 +1273,72 @@ CHANGELOG entry:
 
 Both are "the model did not follow the format exactly" bugs, both affect **A**, **B** and **C**,
 and neither is fixed.
+
+---
+
+## 9. The course-key transport — a second kind of C (2026-12-09, staging only)
+
+*Added 2026-12-09. Built and tested on staging only. Nothing here has reached production.*
+
+**C now has two transports.** Both are pages under our own site, made by `scripts/artifacts/to_gemini.py`, and both
+submit to the same frozen `site/student/interaction-submit.html` with the same `#t=interaction&i=&r=&d=` hash.
+
+| | **google-key** (the 44 builds above) | **course-key** (new) |
+|---|---|---|
+| Made by | `to_gemini.py` (default `--transport google-key`) | `to_gemini.py --transport course-key`, which calls `scripts/artifacts/course_key_page.py` |
+| Lives at | `site/gemini/<course>/<slug>.html` | `site/gemini-course/<course>/<slug>.html` |
+| Whose key | the cadet's own Google AI Studio key, typed into the page | the **course's** key, kept in Supabase Vault; the page never sees it (migration `app/095`) |
+| Who calls Google | the cadet's browser | the edge function `gemini-course-proxy`, on the server |
+| Tutor prompt and lesson text | inside the page | **not** in the page. A server-only table, `app.tutor_bundles`, holds them, uploaded by `scripts/staging/upload_tutor_bundle.py` |
+| The conversation | held in the browser | held on the server (`app.tutor_sessions`), so a reload resumes it |
+| Sign-in | none needed to talk | a PREP session is required. Only an enrolled cadet or a staff member of an offering that delivers the slug may talk |
+| Modes | graded and Study Mode | **graded only**. Study Mode is not offered |
+| Model | the ladder in §4 | one model, set by the bundle (today `gemini-3.8-flash`, thinking low), with an explicit prompt cache per lesson |
+| Spend control | none (the cadet's own free quota) | caps per person per month, per offering per month and per offering per day, checked before every call; every call writes a row to `app.course_ai_usage` |
+| Page code | the whole tutor, generated per lesson | one shared module, `site/js/course-tutor.js`; the page holds only a data block and pinned libraries |
+| Look | the artifact's theme, inside the page | the same theme: PART 1 of `site/css/course-tutor.css` is THEME_REFERENCE.md §2, unchanged (a test compares them). PART 2 adds only what a signed-in page needs, plus **Yes / No** buttons under the opening question |
+| Lesson button | Gemini first, Claude beside it | one **PREP tutor** button, decided by `site/js/tutor-launch.js` |
+
+**What the course-key page does NOT carry from §2.** Almost nothing in §2.1–§2.14 applies, because those sets are
+about a browser talking to Google with a free key: the model ladder, the 429 and per-minute pause handling, the
+key-shape check, the "come back tomorrow" wording and the browser-side error log. The server does its own retries
+(three tries on 429 and 5xx), and a failed turn can be sent again without loss. Treat every §2 row as **n/a** for
+course-key unless a later section says otherwise.
+
+**The two open defects in §8 are handled differently here.** The server finds the report by the marker as a whole
+line, not as a substring, so a tutor that only mentions the heading does not end the session. It finds the payload by
+the ` ```jitt-data ` fence name, the last one in the reply, not by pairing fences left to right, so a report wrapped in
+another fence keeps its text. Neither is proved by a real model turn yet.
+
+**What is the same, and must stay the same:** the slug (the page refuses a slug that is not `<stem>-<8 hex>`), the
+submit URL, the `r` and `d` payloads and the `schema: 1` shape. The hash adds `v=gemini-course`, a third value
+of the optional transport key (contract §3, additive). The receiver already stores any short `v` as
+`content.transport`, so nothing on the site changed for it. The frozen contract still lists two values; this
+file and `COURSE-AI-KEY.md` record the third.
+
+**The grade comes from the server's copy of the payload, not the URL's.** On the google-key builds the `d` payload
+in the hash is the only copy, so a cadet who edits it changes their effort and their grade. On course-key the proxy
+parses the payload itself and keeps it in `app.tutor_sessions`. A database trigger on `submission_activities`
+(migration 095) then saves THAT payload and report in place of whatever the hash carried, keeping only the `v`
+marker. With no reported session for that cadet, the effort fields are removed and nothing is graded. The submit URL,
+the hash format and the receiver page did not change: this is a server rule under them, and it applies only to slugs
+that have a row in `app.tutor_bundles`.
+
+**Two effort levels, graded by a class rule.** The course-key bundle's payload adds `reading_effort` and
+`interaction_effort` (0-5 each, with a short rationale for each) beside `effort`, which stays for every older reader.
+The schema stays 1: the fields are additive (contract §8). A class may set four values (reading points and floor,
+conversation points and floor; `COURSE-AI-KEY.md` §3a); each part earns its points when its level reaches its floor.
+With no rule the one `effort` level is graded on the usual curve. The google-key builds and the published Claude
+artifacts send neither field, so they are graded exactly as before, whatever the class rule says.
+
+**How a course-key conversation ends, and where it differs from the bundle's own rule.** The bundle sets the wrap-up
+and report notes by tutor turns and by wall minutes since the session start, and a hard stop at 40 tutor turns or 60
+wall minutes, the 40th reply shown. The server keeps all of that with one change: wall time counts each gap between
+turns up to 15 minutes, so a session left open overnight does not hit the wrap-up and the hard stop on the cadet's
+first turn back. At the hard stop the session closes without a report, which the bundle's rule logs and leaves there;
+the server also offers the cadet a new try, up to 3 per lesson, and only when no try produced a gradable report. A
+report whose payload is still invalid after the one repair call is kept, with no payload, and also allows a new try.
+Two more server rules the bundle does not state: a conversation opened under an older bundle closes and offers a new
+try, and from the 30th tutor turn a spending cap no longer stops the conversation, so the report can still come.
+
+**What is not verified** is listed in [`COURSE-AI-KEY.md`](COURSE-AI-KEY.md), with how to run the staging test.

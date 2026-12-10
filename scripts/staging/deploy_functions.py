@@ -22,6 +22,7 @@ Safety:
     equal it too. Any other project, including a well-formed ref of some unknown project, is refused.
   * The production ref is refused always, whatever else is passed.
   * Only the allow-listed functions deploy. The two AI proxy functions are refused by name.
+  * An opt-in function (OPT_IN) deploys only when --only names it. A plain run never sends it.
 """
 import argparse
 import json
@@ -54,6 +55,11 @@ DEPLOYABLE = {
     "remark-question": True,
 }
 REFUSED = {"genai-mil-proxy", "asksage-proxy"}
+# Deployed only when --only names it. gemini-course-proxy reads a course's own AI key on the server
+# (migration 095) and spends that key, so a plain "deploy everything" run must never send it.
+OPT_IN = {
+    "gemini-course-proxy": True,
+}
 
 IMPORT_RE = re.compile(r"""(?:import|export)\s[^;]*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)""")
 
@@ -80,9 +86,13 @@ def choose(only):
     for n in names:
         if n in REFUSED:
             raise Refusal(f"refusing {n}: the AI proxy functions are gated and never deployed by this tool")
-        if n not in DEPLOYABLE:
+        if n not in DEPLOYABLE and n not in OPT_IN:
             raise Refusal(f"refusing {n}: not in the deploy list")
     return names
+
+
+def verify_jwt_for(name):
+    return DEPLOYABLE[name] if name in DEPLOYABLE else OPT_IN[name]
 
 
 def collect_files(slug, root=FUNCTIONS_DIR):
@@ -154,7 +164,7 @@ def main(argv=None, env=None, transport=None, out=print):
         ref = env.get("STAGING_PROJECT_REF", "")
         check_ref(ref, a.expect_ref)
         names = choose(a.only)
-        plans = [(n, DEPLOYABLE[n], collect_files(n)) for n in names]
+        plans = [(n, verify_jwt_for(n), collect_files(n)) for n in names]
     except Refusal as e:
         out(f"REFUSED: {e}")
         return 2

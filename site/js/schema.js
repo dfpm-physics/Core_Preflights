@@ -1030,10 +1030,44 @@ export function pointsFromEffort(effort, pointsPossible) {
   return 0;
 }
 
-/** Points a grade is worth for display, honouring the offering's grading mode. */
+/**
+ * One part of a class's tutor grading rule (migration 095): the part's points when the level reaches the floor, else
+ * 0. All or nothing. MUST match app.tutor_category_points(); change the shape of a part there and here together.
+ */
+export function categoryPoints(level, floor, points) {
+  return (level != null && floor != null && level >= floor) ? Number(points || 0) : 0;
+}
+
+/**
+ * Points under a class's tutor grading rule, mirroring app.grades_points_from_effort() since 095: a payload carrying
+ * BOTH reading_effort and interaction_effort (integers 0-5), in a class with a rule
+ * ({ reading_points, reading_floor, interaction_points, interaction_floor }), earns the two parts, clamped to the
+ * assignment. The reading-reflection cap applies to the reading part. Returns null when the rule does not apply, so
+ * the caller falls back to pointsFromEffort().
+ */
+export function tutorRulePoints(payload, rule, pointsPossible) {
+  if (!rule || rule.reading_points == null || !payload || typeof payload !== 'object') return null;
+  let re = int05(payload.reading_effort);
+  const ie = int05(payload.interaction_effort);
+  if (re == null || ie == null) return null;
+  if (payload.reading_reflection && payload.reading_reflection.meaningful === false) re = Math.min(re, 2);
+  const sum = categoryPoints(re, rule.reading_floor, rule.reading_points)
+    + categoryPoints(ie, rule.interaction_floor, rule.interaction_points);
+  return Math.min(Number(pointsPossible), sum);
+}
+
+/**
+ * Points a grade is worth for display, honouring the offering's grading mode.
+ *
+ * An effort-graded row prefers its STORED points_earned: the trigger wrote it, and since 095 it may come from a class
+ * rule this page cannot see (students do not read course_offering_settings or the diagnostic). Every stored effort
+ * grade agreed with the 019 curve when 095 was written, so this changes no number on screen. A row with no stored
+ * points falls back to the curve.
+ */
 export function displayPoints(grade, offering) {
   if (!grade) return null;
   if (offering?.gradingMode === 'effort') {
+    if (grade.effort != null && grade.points_earned != null) return Number(grade.points_earned);
     return pointsFromEffort(grade.effort, Number(grade.points_possible ?? offering.pointsPossible ?? 0));
   }
   return grade.points_earned == null ? null : Number(grade.points_earned);

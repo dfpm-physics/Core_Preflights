@@ -68,6 +68,9 @@ OFFLINE = [
     "test-math-text.mjs",
     "test-question-figure.mjs",
     "test-remark-function.mjs",
+    "test-gemini-course-proxy.mjs",
+    "test-course-tutor-page.mjs",
+    "test-tutor-launch.mjs",
     "test-homework.mjs",
     "test-student-homework-link.mjs",
     "test-roll-in-pages.mjs",
@@ -91,6 +94,7 @@ PY_OFFLINE = [
     "scripts/staging/test_step1_tools.py",
     "tests/app-schema/test_v2_gate_lib_offline.py",
     "scripts/checks/name_scan_hash_test.py",
+    "supabase/admin/tutor_rule_test.py",
 ]
 # NOT listed anywhere, on purpose (they sign in to, or read, a live database):
 #   test-rest.mjs test-student.mjs test-isolation.mjs test-prefs.mjs test-paging.mjs

@@ -125,6 +125,10 @@ can cut you off partway through a lesson, and that is the whole reason Gemini is
 with. A few lessons have no Gemini version yet and show **Claude** on its own; there it is not
 optional, it is the lesson, and it works the same way.
 
+**Some classes have a PREP tutor button instead.** That tutor runs on your class's own account: it needs no key
+and no Claude account. Stay signed in to PREP in the same browser and press **PREP tutor**; the lesson opens in a new
+tab.
+
 *(Lessons used to run on Claude, with Gemini beside it as a backup. Free Claude accounts were
 turning cadets away mid-lesson, so from 2026-08-21 Gemini became the lesson and the Claude button
 was taken away. It came back on 2026-08-27 as the optional route described above.)*

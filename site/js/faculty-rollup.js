@@ -74,7 +74,7 @@ import {
   shapeOfferings, withResolvedDue, offeringSections,
   shapeOffering, shapeSubmission, artifactUrlOf, chunked, fetchAll,
   int05, writtenSignals, writtenReport, effortSignal, FREE_RESPONSE_KEY, FREE_RESPONSE_LABEL,
-  minutes, median, READING_BUCKETS, reflectionQuestionId, freeResponseQuestion,
+  minutes, median, READING_BUCKETS, reflectionQuestionId, freeResponseQuestion, tutorRulePoints,
 } from './schema.js';
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -796,6 +796,9 @@ const mean  = xs => { const a = xs.filter(n => n != null); return a.length ? a.r
  *  3–5 the assignment, 1–2 one point (clamped to the assignment), 0/null zero. */
 const pointsForEffort = (e, possible) =>
   e == null ? 0 : e >= 3 ? possible : e >= 1 ? Math.min(1, possible) : 0;
+// Since 095 a class may grade a server-held tutor's report in two parts (tutorRulePoints in schema.js, the one copy).
+// An ungraded row is estimated with it when the caller passes the class rule (opts.tutorRule); a graded row always
+// shows its stored score.
 
 /**
  * Numeric-only rollup over a set of interaction reports. Pure (no I/O).
@@ -855,6 +858,7 @@ export function residualFlags(flags) {
 }
 
 export function summarizeReports(rows, possible = 2, opts = {}) {
+  const tutorRule = opts.tutorRule || null;
   const mcAliases = opts.aliases || null;
   const mcGlossary = opts.glossary || null;
   const list = (rows || []).map(r => ({
@@ -892,7 +896,7 @@ export function summarizeReports(rows, possible = 2, opts = {}) {
   list.forEach(({ effort, score, d }) => {
     const e = effort != null ? effort : int05(d.effort);
     if (e == null) effortNA++; else { effortHist[e]++; efforts.push(e); }
-    points.push(score != null ? score : pointsForEffort(e, possible));
+    points.push(score != null ? score : (tutorRulePoints(d, tutorRule, possible) ?? pointsForEffort(e, possible)));
   });
 
   // ── Reading time (DIAGNOSTIC). Q1 of every preflight asks how long the student spent on the

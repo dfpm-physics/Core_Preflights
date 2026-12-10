@@ -23,6 +23,7 @@
 import { loadAssignmentStatuses, loadMyTotal } from './student-data.js';
 import { questionsOf, answeredCount, displayPoints, isActivityAvailable, isArtifactLaunchable,
          policyOf, writtenPathCounts, isWrittenByPermission } from './schema.js';
+import { isCourseKeyTutorUrl, tutorRoute } from './tutor-launch.js';
 
 /**
  * Why the interactive path is not launchable yet, in words a student can act on.
@@ -229,7 +230,10 @@ export async function loadLessonStatuses(ctx) {
     // the button, so making them read it again and click a second time is a toll, not a warning.
     // The route still goes THROUGH the router: which build a slug resolves to is allowed to
     // change, and only the router is allowed to know it (see the header above).
-    const backupHref = (interactiveAvailable && interactive?.slug && backups[interactive.slug])
+    // A course-key tutor (tutor-launch.js) is itself a Gemini page with no cadet key, so it never gets a backup link.
+    const artifactUrl = interactive?.content?.artifact_url || null;
+    const backupHref = (interactiveAvailable && interactive?.slug && backups[interactive.slug]
+                        && !isCourseKeyTutorUrl(artifactUrl))
       ? `${BACKUP_ROUTER}?i=${encodeURIComponent(interactive.slug)}&go=1`
       : null;
 
@@ -283,6 +287,8 @@ export async function loadLessonStatuses(ctx) {
       // never re-derives the availability rule (STUDENT-LESSON-VIEW §4).
       interactiveAvailable,
       backupHref,
+      // Which tutor the buttons offer ('course-key' | 'gemini' | 'claude' | null). Decided once, in tutor-launch.js.
+      tutorRoute: tutorRoute({ artifactUrl, backupHref }),
       interactiveGraded,
       writtenGraded,
       policy,

@@ -62,6 +62,18 @@ class T(unittest.TestCase):
         rc, _, _ = run(["--expect-ref", STG, "--only", "nonsense"])
         self.assertEqual(rc, 2)
 
+    def test_opt_in_only_when_named(self):
+        rc, lines, t = run(["--expect-ref", STG])
+        self.assertEqual(rc, 0)
+        for n in d.OPT_IN:
+            self.assertFalse(any(l.strip().startswith(n + ":") for l in lines))
+            rc, lines, t = run(["--expect-ref", STG, "--only", n])
+            self.assertEqual(rc, 0)
+            self.assertEqual(t.calls, [])
+            self.assertTrue(any(l.strip().startswith(n + ": verify_jwt=true") for l in lines))
+        self.assertFalse(set(d.OPT_IN) & set(d.DEPLOYABLE))
+        self.assertFalse(set(d.OPT_IN) & d.REFUSED)
+
     def test_dry_run_sends_nothing_and_hides_token(self):
         rc, lines, t = run(["--expect-ref", STG])
         self.assertEqual(rc, 0)

@@ -115,6 +115,16 @@ export const CURATED_COLUMNS = {
   closure_carry:         ['enrollment_id', 'assignment_offering_id', 'closed', 'from_section_id', 'carried_at'],
   content_key_archive:   ['source', 'row_id', 'moved_at'],
   credential_events:     ['event', 'actor', 'course_offering_id', 'at'],
+  // Course AI key and the server-held tutor (migration 095). A key's value is never in any table: Vault holds it.
+  course_ai_keys:        ['course_offering_id', 'provider', 'last4', 'person_month_cap_usd', 'offering_month_cap_usd',
+                          'offering_day_cap_usd', 'set_at'],
+  course_ai_key_events:  ['course_offering_id', 'event', 'last4', 'actor', 'at'],
+  course_ai_usage:       ['at', 'course_offering_id', 'activity_slug', 'kind', 'charged_to', 'model', 'http_status',
+                          'est_cost_usd'],
+  tutor_bundles:         ['activity_slug', 'lesson', 'bundle_sha256', 'uploaded_at'],
+  tutor_caches:          ['course_offering_id', 'model', 'expire_time', 'is_dead'],
+  tutor_sessions:        ['activity_slug', 'student_id', 'caller_role', 'status', 'tutor_turns', 'active_sec',
+                          'started_at', 'reported_at'],
   // Work and grades
   submissions:           ['enrollment_id', 'assignment_offering_id', 'status', 'committed_at'],
   submission_activities: ['submission_id', 'activity_id', 'is_final', 'payload_bytes'],
@@ -215,6 +225,14 @@ export const DEFAULT_HIDDEN_TABLES = new Set([
   // administrator exactly one row — their own — and would read as an empty or broken table
   // rather than as the privacy boundary it is.
   'user_preferences',
+  // Migration 095: the server-held tutor's tables. No browser session may read four of them at all (only the edge
+  // function does), and the other two are audit and usage logs written by the server.
+  'course_ai_keys',
+  'course_ai_key_events',
+  'course_ai_usage',
+  'tutor_bundles',
+  'tutor_caches',
+  'tutor_sessions',
 ]);
 
 /* ══════════════════════════════════════════════════════════════════════════════

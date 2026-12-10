@@ -6,7 +6,7 @@ import {
   shapeOffering, shapeSubmission, effectiveDue, isOpen, deriveStatus,
   releaseAt, isReleased, releaseNote, LOOKAHEAD_DAYS,
   resolveDueBySection, withResolvedDue, dueDayDates,
-  canSwitchActivity, isActivityAvailable, pointsFromEffort, displayPoints,
+  canSwitchActivity, isActivityAvailable, pointsFromEffort, displayPoints, categoryPoints, tutorRulePoints,
   questionsOf, questionPoints, answeredCount, lessonNumber, chunked,
   taughtSectionIds, actionableSections, isArtifactLaunchable,
   policyOf, isGradedPath, writtenPathCounts,
@@ -500,6 +500,22 @@ eq('displayPoints uses points_earned when grading_mode=points',
 eq('displayPoints derives from effort when grading_mode=effort',
    displayPoints({ effort: 4, points_possible: 2 }, { gradingMode: 'effort', pointsPossible: 2 }), 2);
 eq('displayPoints(null) is null', displayPoints(null, off), null);
+eq('displayPoints prefers the stored points of an effort row (095: a class rule this page cannot see)',
+   displayPoints({ effort: 4, points_earned: '1.00', points_possible: 2 }, { gradingMode: 'effort', pointsPossible: 2 }), 1);
+
+/* ── the class's two-part tutor rule — MUST match app.tutor_category_points() and 095's trigger ── */
+section('tutor grading rule (migration 095)');
+const RULE = { reading_points: 1, reading_floor: 3, interaction_points: 1, interaction_floor: 3 };
+eq('a part is all or nothing', [0, 2, 3, 5].map((l) => categoryPoints(l, 3, 1)), [0, 0, 1, 1]);
+eq('both parts reach the floor => both points', tutorRulePoints({ reading_effort: 3, interaction_effort: 5 }, RULE, 2), 2);
+eq('one part short => that part 0', tutorRulePoints({ reading_effort: 2, interaction_effort: 4 }, RULE, 2), 1);
+eq('the reflection cap lands on the reading part',
+   tutorRulePoints({ reading_effort: 5, interaction_effort: 5, reading_reflection: { meaningful: false } }, RULE, 2), 1);
+eq('clamped to the assignment', tutorRulePoints({ reading_effort: 5, interaction_effort: 5 },
+   { reading_points: 2, reading_floor: 0, interaction_points: 2, interaction_floor: 0 }, 3), 3);
+eq('no rule => null (the caller uses the 019 curve)', tutorRulePoints({ reading_effort: 5, interaction_effort: 5 }, null, 2), null);
+eq('a level missing => null', tutorRulePoints({ reading_effort: 5 }, RULE, 2), null);
+eq('a level not an integer 0-5 => null', tutorRulePoints({ reading_effort: 4.5, interaction_effort: 3 }, RULE, 2), null);
 
 /* ── shapeSubmission ───────────────────────────────────────────────────────── */
 section('shapeSubmission');
