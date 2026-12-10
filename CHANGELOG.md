@@ -6,6 +6,24 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-10 — Matthew Recker via Claude (user menu: remove Tutorials and Test views)
+
+- **Why.** The course director asked for the menu under the user's name to lose what is superfluous or less needed.
+- **What.** Two entries are removed from `USER_MENU_LINKS` in `site/js/nav.js`:
+  - **Tutorials.** It opened `help.html#tutorials`, the first section of the Help page, so it was a second link to
+    the page **Help** already opens. Every tutorial is still on Help, first.
+  - **Test views** (global admins only). It opened `tests/index.html`, the design sandboxes and mockups, which are
+    not part of the app. That page is unchanged and opens at its own address.
+  The menu now reads: Account, Help, then (staff) Artifacts, Tutor errors, Courses and terms, then (admin) System,
+  (director and admin) System health, then Sign out. A cadet sees Account, Help, Sign out.
+  The two welcome tours that point at the menu now say "Account and Help", and `using-tutorials.md` and
+  `ASKSAGE-TOKEN-TRIAL.md` no longer send a reader to the removed entries.
+- **Kept on purpose.** Artifacts and Tutor errors: no other page links to Artifacts, and an instructor reaches Tutor
+  errors only from this menu (System health, which also links it, is for directors and admins).
+- **Checks.** `test-nav.mjs`, `test-tutorials.mjs` and the T7 walk check were updated to the new list. All 88
+  offline suites pass. The menu was rendered in a real browser for an admin, an instructor and a cadet. The walk
+  suite (`tests/walk/`) was not run.
+
 ## 2026-12-10 — Matthew Recker via Claude (Add staff: make a login without adding the person to a course)
 
 - **Why.** A site administrator could only make a staff login while adding that person to the course open on the

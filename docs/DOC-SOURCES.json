@@ -20,7 +20,7 @@
       "doc": "site/help/using-tutorials.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-10",
       "sources": [
         "site/js/tutorials.js",
         "site/js/tutorials-catalog.js",

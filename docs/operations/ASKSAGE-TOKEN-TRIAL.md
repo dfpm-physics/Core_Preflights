@@ -51,8 +51,8 @@ come back to the caller and are tallied in the browser; nothing is written to an
 
 ## 2. Running the meter
 
-`tests/browser/test-asksage-tokens.html`, linked from **Test views** in the user menu (global
-admins) or directly at `/tests/`.
+`tests/browser/test-asksage-tokens.html`, opened directly at `/tests/` (the user menu's **Test views** entry was removed on
+2026-12-10).
 
 ```
 python scripts/asksage/extract_prompts.py --all --commit      # sizes for all 47 lessons

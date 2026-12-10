@@ -161,7 +161,7 @@ export async function runT(W) {
     await cad.page.reload({ waitUntil: 'networkidle2' });
     L.assert(await noCard(cad, 2500), 'the tour came back');
   });
-  await L.check('T7', 'cadet: the user menu has Tutorials, Help lists them first, and only the cadet\'s own are offered', async () => {
+  await L.check('T7', 'cadet: the user menu has Help, Help lists the tutorials first, and only the cadet\'s own are offered', async () => {
     await go(cad, 'student/help.html#tutorials');
     await cad.untilSel('#tutorials [data-tutorial-start]');
     const order = await cad.page.evaluate(() => [...document.querySelectorAll('#main > section, #main section.help-group')].map(s => s.id || s.querySelector('h2')?.innerText));
@@ -169,7 +169,7 @@ export async function runT(W) {
     const ids = await cad.page.$$eval('[data-tutorial-start]', els => els.map(e => e.dataset.tutorialStart));
     L.assert(ids.includes('welcome-student') && ids.includes('task-start-assignment'), 'a cadet tutorial is missing: ' + ids.join(','));
     L.eq([...ids].sort(), ['task-start-assignment', 'welcome-student'], 'the tutorials offered to a cadet');
-    L.assert(await cad.page.$eval('#user-menu-pop', e => /Tutorials/.test(e.innerText) && !!e.querySelector('a[href="help.html#tutorials"]')), 'no Tutorials entry in the user menu');
+    L.assert(await cad.page.$eval('#user-menu-pop', e => !!e.querySelector('a[href="help.html"]') && !e.querySelector('a[href="help.html#tutorials"]')), 'the user menu has no Help entry, or still has a separate Tutorials entry');
   });
   await L.check('T8', 'cadet: "Start an assignment" highlights the next row and ends on the assignment page', async () => {
     await go(cad, 'student/help.html#tutorials');

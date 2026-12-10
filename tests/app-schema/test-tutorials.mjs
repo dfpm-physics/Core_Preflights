@@ -176,8 +176,8 @@ check('the menu link to the courses page, which a task clicks, is in the user me
 section('the menu and the pages');
 const nav = await import('../../site/js/nav.js');
 const menu = (ctx) => nav.userMenuLinks(ctx).map(l => l.key);
-check('every role sees Tutorials in the user menu', menu({ role: 'student' }).includes('tutorials') && menu({ role: 'faculty', instructorRow: {}, isDirectorForCurrent: () => false }).includes('tutorials'));
-eq('the menu entry goes to the section at the top of Help', nav.USER_MENU_LINKS.find(l => l.key === 'tutorials')?.href, 'help.html#tutorials');
+check('every role reaches the tutorials through Help in the user menu (no separate Tutorials entry since 2026-12-10)', menu({ role: 'student' }).includes('help') && !menu({ role: 'student' }).includes('tutorials') && menu({ role: 'faculty', instructorRow: {}, isDirectorForCurrent: () => false }).includes('help'));
+eq('the Help entry goes to the Help page, whose first section is Tutorials', nav.USER_MENU_LINKS.find(l => l.key === 'help')?.href, 'help.html');
 check('nav mounts the guide', /mountTutorials\(ctx\)/.test(read(join(SITE, 'js', 'nav.js'))));
 check('the Help page lists tutorials first, with the start buttons the tests and the engine use',
   /id="tutorials"/.test(read(join(SITE, 'js', 'help.js'))) && /data-tutorial-start/.test(read(join(SITE, 'js', 'help.js')))
