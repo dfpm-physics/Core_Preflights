@@ -34,7 +34,7 @@
       "doc": "site/help/student-all-classes.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "sources": [
         "site/js/student-summary.js",
         "site/student/summary.html",
@@ -48,7 +48,7 @@
       "doc": "site/help/student-getting-started.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "sources": [
         "site/js/student-view.js",
         "site/student/schedule.html",
@@ -68,7 +68,8 @@
         "site/student/lessons.html",
         "site/js/homework.js",
         "site/js/symbolic-view.js",
-        "site/js/symbolic-answer.js"
+        "site/js/symbolic-answer.js",
+        "site/js/tutor-launch.js"
       ],
       "note": "Sign-in model and roster/auth rules from PROJECT.md; the night-before due date rule from CORE.md section 2, whose HOUR is per-course policy (2359 for both phys-215 and phys-110 as of 2026-08-06) — if a course changes it, this page is wrong; what the Lessons and Dashboard pages actually show from the student modules. The release window became a source on 2026-08-04: schema.js LOOKAHEAD_DAYS is the number this page quotes to students, so changing it makes the page wrong the same day. The Gemini backup joined on 2026-08-19: this page tells cadets a backup link appears when a lesson has one, so backup-builds.json going empty, or backup.html changing what it offers, makes that paragraph wrong. site/student/lessons.html joined on 2026-08-27, when the Claude button returned as an optional paid-account route beside Gemini: that file's launchRow/launchNote decide which tutor buttons a cadet actually sees and how they are ranked, so this page's tutor paragraph is a description of it. The \"Typing a math answer\" section (2026-11-06) describes the expression answer box: homework.js builds the buttons and the preview, symbolic-view.js decides which buttons a question gets and draws the reading, symbolic-answer.js decides what e, pi and 1e3 mean."
     },
@@ -443,7 +444,7 @@
       "doc": "docs/operations/ONBOARD-ARTIFACTS.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "sources": [
         "scripts/artifacts/sync_artifacts.py",
         "scripts/artifacts/artifact_parse.py",
@@ -459,7 +460,7 @@
       "doc": "docs/operations/TUTOR-BEHAVIOR-PARITY.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "sources": [
         "scripts/artifacts/to_gemini.py",
         "scripts/artifacts/patch_artifacts.py",
@@ -471,7 +472,9 @@
         ".ai/instructions/PROJECT.md",
         "scripts/artifacts/patch_tutor_diagnostics.py",
         "scripts/artifacts/course_key_page.py",
-        "supabase/functions/gemini-course-proxy/tutor.js"
+        "supabase/functions/gemini-course-proxy/tutor.js",
+        "site/css/course-tutor.css",
+        "site/js/tutor-launch.js"
       ],
       "note": "The one table of what each of the three tutor builds carries -- the kit that emits a new artifact, the 51 published sources, and the 44 Gemini builds -- and the carry-forward backlog for the artifact builder. Written 2026-08-21 after nine changes landed on the Gemini builds in one day and none reached the kit. Every source here is load-bearing in a different way. to_gemini.py owns section 4 verbatim: the two ladders quoted there ARE its LADDER_TEACHING and LADDER_LEGACY constants, so a model name added, dropped or reordered makes that section wrong immediately, and --policy is documented as short-lived so its deletion must delete section 4.4 with it. patch_artifacts.py owns the 2026-08-20 fix-set rows in section 2.1 and the keep-the-slug rule in section 5. The kit SKILL.md and MANIFEST.sha256 are what section 2.2's central claim was measured against -- eleven markers probed, all zero -- so any kit update invalidates that column and is exactly the event this doc exists to be re-read on. The gemini-port skill owns how a build is produced and verified. The data contract owns the submit wire format all three share, and its 3.2 slug rule is what section 5 warns is a rule about a new OFFERING and not about a patch. CORE.md and PROJECT.md carry the no-Node-on-the-deploy-path rule and the sharp-edges table that section 7 restates. Section 3's claim -- that three report-stage hang bugs are still live in the Claude artifact -- was read out of the cached .jsx sources, which are gitignored and cannot be listed as a source here; re-verify it against _builder/courses/*/artifacts/*.jsx rather than trusting this file. patch_tutor_diagnostics.py became a source on 2026-08-25: it owns section 2.3 outright and it is now the only writer of the fix set for the six phys-110 builds that have no .jsx source and cannot be ported -- so a step added or dropped there makes 2.3 wrong for part of the fleet with to_gemini.py unchanged. Section 4 stopped describing a proposal on the same day: --policy teaching is what all 44 builds run. Section 9 (added 2026-12-09) compares the course-key transport with the google-key builds: course_key_page.py owns what the course-key page holds, and tutor.js owns how the server finds the report and the payload, which is what section 9 says about the two open defects of section 8."
     },
@@ -479,7 +482,7 @@
       "doc": "docs/operations/COURSE-AI-KEY.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "sources": [
         "supabase/migrations/app/095_course_ai_key.sql",
         "supabase/functions/gemini-course-proxy/handler.js",
@@ -494,7 +497,10 @@
         "docs/operations/V2-PAID-PROJECT-CUTOVER.md",
         "site/js/schema.js",
         "site/student/interaction-submit.html",
-        "scripts/staging/content_copy.py"
+        "scripts/staging/content_copy.py",
+        "supabase/migrations/app/096_course_ai_vault_put_no_lock.sql",
+        "site/js/tutor-launch.js",
+        "site/css/course-tutor.css"
       ],
       "note": "The runbook for the course AI key and the server-held tutor on staging. The migration owns section 2's roles and section 3's default caps; tutor.js owns the price table section 3 cites; handler.js owns the refusal rules and the retry behaviour; course-tutor.js owns the button names quoted in the tester instructions of section 5, so a renamed button makes section 5 wrong; the two staging scripts and deploy_functions.py own the commands in section 4; the cutover plan owns section 7's claim that every missing migration is applied in number order and that content_copy.py copies none of these tables, while content_copy.py copies course_offering_settings, which now carries the tutor grading rule. schema.js (tutorRulePoints, displayPoints) and the submit page own the grading-rule display that section 8 describes."
     },
@@ -584,7 +590,7 @@
       "doc": ".ai/skills/gemini-port/SKILL.md",
       "kind": "skill",
       "tier": "internal",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-10",
       "sources": [
         ".ai/instructions/CORE.md",
         "scripts/artifacts/to_gemini.py",

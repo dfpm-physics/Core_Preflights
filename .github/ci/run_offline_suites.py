@@ -69,6 +69,8 @@ OFFLINE = [
     "test-question-figure.mjs",
     "test-remark-function.mjs",
     "test-gemini-course-proxy.mjs",
+    "test-course-tutor-page.mjs",
+    "test-tutor-launch.mjs",
     "test-homework.mjs",
     "test-student-homework-link.mjs",
     "test-roll-in-pages.mjs",

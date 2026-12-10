@@ -1296,6 +1296,8 @@ submit to the same frozen `site/student/interaction-submit.html` with the same `
 | Model | the ladder in §4 | one model, set by the bundle (today `gemini-3.8-flash`, thinking low), with an explicit prompt cache per lesson |
 | Spend control | none (the cadet's own free quota) | caps per person per month, per offering per month and per offering per day, checked before every call; every call writes a row to `app.course_ai_usage` |
 | Page code | the whole tutor, generated per lesson | one shared module, `site/js/course-tutor.js`; the page holds only a data block and pinned libraries |
+| Look | the artifact's theme, inside the page | the same theme: PART 1 of `site/css/course-tutor.css` is THEME_REFERENCE.md §2, unchanged (a test compares them). PART 2 adds only what a signed-in page needs, plus **Yes / No** buttons under the opening question |
+| Lesson button | Gemini first, Claude beside it | one **PREP tutor** button, decided by `site/js/tutor-launch.js` |
 
 **What the course-key page does NOT carry from §2.** Almost nothing in §2.1–§2.14 applies, because those sets are
 about a browser talking to Google with a free key: the model ladder, the 429 and per-minute pause handling, the

@@ -69,8 +69,13 @@ export async function renderAiKeyPanel(panel, { db, offeringId, esc }) {
       <div style="margin-top:14px">
         <label for="aikey-input" class="field-label">${s.present ? 'Replace the key' : 'Paste the key'}</label>
         <div class="row wrap" style="gap:10px;align-items:center">
-          <input id="aikey-input" type="password" autocomplete="off" spellcheck="false" style="min-width:320px"
-            placeholder="Paste the API key here">
+          <!-- type="text", not "password": a browser's password manager fills every password box with a saved
+               login and ignores autocomplete="off" there, so the box arrived full of stars. The dots come from
+               -webkit-text-security instead (where a browser lacks it, the key shows while pasted, then is cleared).
+               The data-*-ignore attributes ask the common password-manager extensions to leave it alone. -->
+          <input id="aikey-input" type="text" name="course-ai-key" autocomplete="off" autocapitalize="off"
+            spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other"
+            style="min-width:320px;-webkit-text-security:disc" placeholder="Paste the API key here">
           <button class="btn btn-primary" id="aikey-save">Save key</button>
           ${s.present ? '<button class="btn btn-secondary" id="aikey-remove">Remove key</button>' : ''}
         </div>

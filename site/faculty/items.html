@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-Ms8ysMqjCJCOqGC1+sR9dxr+r91nfm4kQJSXpMRgCFI=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-EjxH/Kj1ssLD5C9VDftl+TE9UKL88YkFkGekKNqlths=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignments · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -202,6 +202,7 @@
     import * as I from '../js/faculty-items.js';
     import * as LK from '../js/lesson-link.js';
     import * as TD from '../js/term-days.js';
+    import { tutorOpenUrl } from '../js/tutor-launch.js';
     import { mountFreeResponse, loadManifest } from '../js/free-response-ui.js';
     import { emptyEditor, editorFromContent, applyKeys, contentFromEditor } from '../js/free-response.js';
     import { loadQuestionKeys } from '../js/faculty-lessons.js';
@@ -351,14 +352,14 @@
     }
 
     /* Open the interactive tutor in a new tab: the Gemini build when there is one (the page a cadet is sent to), else the
-     * Claude artifact. Shown only for an assignment that has a tutor path; a tutor with no usable address is shown off,
+     * Claude artifact. A course-key tutor page opens from the site this page is on (tutor-launch.js says why). Shown only for an assignment that has a tutor path; a tutor with no usable address is shown off,
      * with the reason. */
     function launchLink(it) {
       const tutor = it.paths.find(p => p.modality === 'interactive');
       if (!tutor) return '';
       const bk = tutor.slug && !backups.error ? backupFor(backups, tutor.slug) : null;
       if (bk) return iconAct('rocket', 'Launch tutor (new tab)', { href: bk.router, newTab: true });
-      if (isArtifactLaunchable(tutor)) return iconAct('rocket', 'Launch tutor (new tab)', { href: artifactUrlOf(tutor), newTab: true });
+      if (isArtifactLaunchable(tutor)) return iconAct('rocket', 'Launch tutor (new tab)', { href: tutorOpenUrl(artifactUrlOf(tutor), location.href), newTab: true });
       return iconAct('rocket', 'Launch tutor', { off: 'this tutor has no web address saved yet' });
     }
 

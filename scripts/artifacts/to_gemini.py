@@ -2078,6 +2078,8 @@ def main():
                          "course_key_page.py). Needs --course, --slug and --title.")
     ap.add_argument("--title", help="course-key only: the lesson title shown on the page")
     ap.add_argument("--lesson-label", default="", help="course-key only: for example 'Lesson 2'")
+    ap.add_argument("--course-label", default="", help="course-key only: the header's course name, for example "
+                    "'Physics 215'. Default: the course's usual label, else its code")
     ap.add_argument("--commit", action="store_true", help="write; otherwise dry run")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
@@ -2086,7 +2088,7 @@ def main():
         if not (a.course and a.slug and a.title):
             ap.error("--transport course-key needs --course, --slug and --title")
         from course_key_page import run as course_key_run
-        course_key_run(a.slug, a.course, a.title, COURSE_LABELS.get(a.course, a.course),
+        course_key_run(a.slug, a.course, a.title, a.course_label or COURSE_LABELS.get(a.course, a.course),
                        a.lesson_label, a.commit)
         return
 

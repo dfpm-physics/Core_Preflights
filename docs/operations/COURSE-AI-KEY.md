@@ -1,7 +1,8 @@
 # Course AI key and the server-held tutor (staging)
 
-*Written 2026-12-09. Everything here is built for the STAGING project (`wkibeptktbnaddfynrwr`). Nothing is on
-production.*
+*Written 2026-12-09, updated 2026-12-10. Everything here is built for the STAGING project (`wkibeptktbnaddfynrwr`).
+Nothing is on production. On staging, 095 and 096 are applied, the function is deployed, and two paid test runs are
+done (§8).*
 
 **Who this is for:** the course director or an operator who runs the staging tools. **The question it answers:** how
 does a course pay for its own Gemini tutor, so a cadet needs no key of their own, and how is that tested?
@@ -25,16 +26,17 @@ parsed, not the copy in the page's URL, so a cadet who edits the URL changes not
 
 | Part | File | What it does |
 |---|---|---|
-| Storage and rules | `supabase/migrations/app/095_course_ai_key.sql` (rollback in `rollback/`) | Tables `course_ai_keys`, `course_ai_key_events`, `tutor_bundles`, `tutor_caches`, `tutor_sessions`, `course_ai_usage`, four grading-rule columns on `course_offering_settings`, and the functions below. **Run as `postgres`.** The three functions that touch Vault are owned by `postgres`. They find a key by its Vault name (`prep-course-ai-key-<offering uuid>`) and touch nothing in schema `app`, because the owner of a schema may swap any object in it. Everything else is `prep_app_owner`'s. `prep_app_owner` has no Vault rights. Deleting a key row (also by a cascade from its offering) deletes its Vault secret |
+| Storage and rules | `supabase/migrations/app/095_course_ai_key.sql`, then `096_course_ai_vault_put_no_lock.sql` (rollbacks in `rollback/`) | Tables `course_ai_keys`, `course_ai_key_events`, `tutor_bundles`, `tutor_caches`, `tutor_sessions`, `course_ai_usage`, four grading-rule columns on `course_offering_settings`, and the functions below. **Run as `postgres`.** The three functions that touch Vault are owned by `postgres`. They find a key by its Vault name (`prep-course-ai-key-<offering uuid>`) and touch nothing in schema `app`, because the owner of a schema may swap any object in it. Everything else is `prep_app_owner`'s. `prep_app_owner` has no Vault rights. Deleting a key row (also by a cascade from its offering) deletes its Vault secret. **096** removes a row lock from the key save: on Supabase, `postgres` may read and delete Vault rows but not lock them, so the first save failed with "permission denied for table secrets". Vault's unique secret names make the lock unnecessary |
 | Set, replace, remove the key | `set_course_ai_key`, `remove_course_ai_key` | A director of that offering, or a global admin. The key is never returned; only its last 4 characters are kept in the table |
 | Caps | `set_course_ai_caps` | Directors and global admins. Per person per month, per offering per month, per offering per day (the day cap may be empty) |
 | Status | `course_ai_key_status` | Any staff member of the offering: is a key there, its last 4, the caps, the spend so far, the grading rule |
 | Grading rule | `set_tutor_grading`, on the same tab | Directors and global admins. Four class values (§3a). Also sets the total of the class's server-held tutor assignments that have no grade yet |
 | The server's report | trigger `submission_activities_tutor_server_report` | For a slug in `tutor_bundles`, the saved report is the one in `tutor_sessions`, whatever the URL carried |
-| The key box | `site/js/faculty-ai-key.js`, on **Course Admin → AI key** (`site/faculty/admin.html`) | Write-only. A password-type box; it is cleared after Save. Shows the last 4 only |
+| The key box | `site/js/faculty-ai-key.js`, on **Course Admin → AI key** (`site/faculty/admin.html`) | Write-only. A text box masked with dots and marked so browsers and password managers do not fill it (a password-type box filled itself with a saved password). It is cleared after Save. Shows the last 4 only |
 | The function | `supabase/functions/gemini-course-proxy/` (`index.ts`, `handler.js`, `tutor.js`) | Routes `/status`, `/start`, `/turn`. Holds the conversation on the server, one open session per person and lesson. Staff and global admins of the offering may use it too |
 | The lesson behind a slug | `app.tutor_bundles`, filled by `scripts/staging/upload_tutor_bundle.py` | The tutor rules and the lesson text. Service role only, because this repository is public. Never committed |
-| The page | `scripts/artifacts/course_key_page.py` (through `to_gemini.py --transport course-key`), `site/js/course-tutor.js` | `site/gemini-course/<course>/<slug>.html`. Graded mode only. No key box |
+| The page | `scripts/artifacts/course_key_page.py` (through `to_gemini.py --transport course-key`, `--course-label` for the header), `site/js/course-tutor.js`, `site/css/course-tutor.css` | `site/gemini-course/<course>/<slug>.html`. Graded mode only. No key box. It looks like every other iPREP tutor: PART 1 of `course-tutor.css` is the builder's theme, copied unchanged |
+| The launch button | `site/js/tutor-launch.js`, used by `site/js/student-lessons.js` and `site/student/lessons.html` | Decides, in one place, which tutor a lesson's button opens. A lesson whose address is a `/gemini-course/` page gets one **PREP tutor** button, never a Claude or cadet-key Gemini button, and the page opens from the site the cadet is signed in to |
 | Deploy | `scripts/staging/deploy_functions.py --only gemini-course-proxy` | Opt-in: a plain run of that tool never deploys this function |
 | Test class | `scripts/staging/seed_socratic_test.py` | The "Socratic test" class, its tester logins, and the isolation check |
 
@@ -97,7 +99,7 @@ higher level. That is the same trust as the one effort level of every other tuto
 
 ## 3b. How a conversation ends
 
-- The tutor wraps up near the end of the lesson and writes the report. The page then offers **Submit to PREP**.
+- The tutor wraps up near the end of the lesson and writes the report. The page then offers **Submit report →**.
 - **The hard stop:** the 40th tutor reply, or the reply after 60 minutes of working time, is shown, and the
   conversation closes without a report. Working time counts each gap between turns up to 15 minutes, so a cadet who
   comes back the next day is not stopped on their first turn.
@@ -114,7 +116,7 @@ Each step marked **ASK** changes staging or spends money. Do it only after the c
 running the staging work) says yes for that step. Run every command with the hub launcher named in your local setup,
 so `STAGING_DB_URL` and the deploy token are in the command's environment and nowhere else.
 
-1. **ASK — apply migration 095** as `postgres`, after a pre-migration content snapshot (`content_snapshot.py --kind
+1. **ASK — apply migrations 095 and 096** as `postgres`, after a pre-migration content snapshot (`content_snapshot.py --kind
    pre-migration`, then `step1_apply.py --content-snapshot`), and record it with `migration_ledger.py`. Then
    generate `site/js/db-schema.js` again (`scripts/app/gen_db_schema.py`) and commit it: the schema check in
    `tests/app-schema/test-db-schema.mjs` fails until the six new tables are in that file.
@@ -143,12 +145,13 @@ once the staging site is published with these files.
 
 1. Open `https://dfpm-physics.github.io/iPREP-staging/site/` and sign in with the email and password you were given.
    This is a test site. Use no real name and no real personal information in the conversation.
-2. Open the lesson link you were given, in the same browser. Press **Start the tutor**.
+2. Open the lesson link you were given, in the same browser, or open the lesson in PREP and press **PREP tutor**.
+   Press **Start Preflight →**. To the first question you may press **Yes** or **No**, or type.
 3. Talk with the tutor until it writes a report. Answer in your own words. It asks questions; it does not give a
    lecture. A long answer, such as the report, can take 20 seconds.
-4. When the tutor writes the report, press **Submit to PREP**. The next page shows the report. Press **Submit this
-   report**.
-5. If a turn fails, press **Send** again. Nothing is lost. If you close the page, open the link again and press
+4. When the tutor writes the report, press **Submit report →** at the bottom. The next page shows the report. Press
+   **Submit this report**.
+5. If a turn fails, press **Retry** in the red bar. Nothing is lost. If you close the page, open the link again and press
    **Continue my conversation**. If the page says the report cannot be graded, press **Start a new try**.
 6. Tell the person who gave you the login what was confusing, slow or wrong.
 
@@ -177,18 +180,26 @@ under a term that is not on `real_terms.json`, so it is never copied.
 
 ## 8. Not verified yet
 
-- No real Gemini call has been made through the function. The tests (`tests/app-schema/test-gemini-course-proxy.mjs`)
-  use fake services. The cache create, the cache-error retry and the usage numbers are proved only against those
-  fakes.
-- Migration 095 has not been applied anywhere, so none of its SQL has run: not the Vault split, the gate, the grading
-  rule, nor the server-report trigger. It assumes `postgres` may create objects in schema `app` (the first version
-  assumed the same). The isolation check has run against staging **without** it. `site/js/db-schema.js` does not list
-  the new tables yet, because it is generated from the applied schema.
+**Done on staging (2026-12-09 and 2026-12-10).** 095 and 096 are applied and in the migration ledger; the function
+is deployed; a key is saved on the test class; the outsider login is refused. Two paid runs were graded through the
+two-part rule: the first gave reading 3 and conversation 5 (2.00 of 2.00), the stored report and payload equal the
+server's session copy, and `content.transport` is `gemini-course`. Each run wrote one cache-create row and one row per
+turn. Our estimate was $0.096 for the first run and $0.108 for the second (about $0.03 of each is the cache, shared by
+the class for an hour). The prompt cache did its job: over 90% of the prompt tokens were read from it.
+
+**Still not verified:**
+
+- The cache-error retry is proved only against fakes (`tests/app-schema/test-gemini-course-proxy.mjs`).
+- Google's bill against our estimate. On 2026-12-10 the billing page had risen by $0.08 about 10 minutes after the
+  second run and was still rising. If it settles well under `course_ai_usage`, the price table in `tutor.js` is high.
 - The grading rule is checked offline only (`tests/app-schema/test-schema.mjs`, `supabase/admin/tutor_rule_test.py`),
   against the copies, not against the trigger.
 - Two copies of the rule are not fed it yet: no caller passes the rule to `summarizeReports` (`faculty-rollup.js`) or
   to `lesson_aggregate.summarize`, so their estimate for an ungraded report uses the 019 curve. Graded rows show the
   stored points, so this changes only an estimate. `supabase/admin/grade_interactive.py` also uses the 019 curve; the
   trigger overrides what it writes, but its dry run shows 019 numbers for a class with a rule.
-- The page has been checked in a local browser only, signed out. It has not run a turn.
+- The new look, the Yes / No buttons and the instant clear of the answer box are checked in a local browser against
+  a fake server only. The operator's second run used the look but not the buttons.
+- The `PREP tutor` button on the lessons page and the top-bar fix are checked offline and in a local browser, not on
+  the published staging site, which still has the older lessons page until it is published.
 - Prices are estimates. Compare `course_ai_usage` with the Google billing page after the first real run.

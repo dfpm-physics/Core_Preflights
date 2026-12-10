@@ -44,36 +44,7 @@ PAGE = """<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>__TITLE__ &middot; PREP tutor</title>
-  <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
-  <link rel="stylesheet" href="../../css/styles.css">
-  <style>
-    [hidden] { display: none !important; }
-    .tutor-wrap { max-width: 780px; margin: 0 auto; padding: 18px 16px 40px; }
-    .tutor-head h1 { font-size: 1.35em; margin: 0 0 2px; }
-    .tutor-meta { color: var(--muted); font-size: 0.9em; }
-    .tutor-card { border: 1px solid var(--border); border-radius: var(--radius, 10px); background: var(--card);
-      padding: 16px; margin-top: 14px; }
-    .tutor-status { margin-top: 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
-      font-size: 0.92em; line-height: 1.45; }
-    .tutor-status.bad { border-color: #d1242f; color: #d1242f; }
-    #chat { display: flex; flex-direction: column; gap: 12px; }
-    .msg { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--card); }
-    .msg-cadet { margin-left: 12%; }
-    .msg-tutor { margin-right: 6%; }
-    .msg-who { font-size: 0.78em; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase;
-      letter-spacing: .04em; }
-    .msg-body { line-height: 1.55; overflow-wrap: anywhere; }
-    .msg-body p { margin: 0 0 .6em; } .msg-body p:last-child { margin-bottom: 0; }
-    .msg-cadet .msg-body { white-space: pre-wrap; }
-    .msg-thinking .msg-body { color: var(--muted); }
-    #composer { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-    #answer { width: 100%; min-height: 96px; resize: vertical; font: inherit; padding: 10px 12px;
-      border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); }
-    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .hint { color: var(--muted); font-size: 0.85em; }
-    #report-body { line-height: 1.55; overflow-x: auto; }
-    #report-body table { border-collapse: collapse; } #report-body td, #report-body th { border: 1px solid var(--border); padding: 4px 8px; }
-  </style>
+  <link rel="stylesheet" href="../../css/course-tutor.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
   <script src="../../js/config.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js" integrity="sha384-0d+Gr7vM4Drod8E3hXKgciWJSWbjD/opKLLygI9ktiWbuvlDwQLzU46wJ9s5gsp7" crossorigin="anonymous"></script>
@@ -82,47 +53,63 @@ PAGE = """<!DOCTYPE html>
   <script type="application/json" id="lesson-data">__DATA__</script>
 </head>
 <body>
-  <main class="tutor-wrap">
-    <div class="tutor-head">
-      <h1 id="lesson-title"></h1>
-      <div class="tutor-meta" id="lesson-meta"></div>
+  <!-- The iPREP tutor layout (THEME_REFERENCE.md section 3): header, start screen, messages, typing dots, error bar,
+       composer, footer. The tutor itself runs on the PREP server; site/js/course-tutor.js drives this page. -->
+  <div class="app">
+    <div class="header">
+      <div>
+        <div class="eyebrow" id="eyebrow"></div>
+        <div class="title" id="lesson-title"></div>
+        <div class="subtitle" id="subtitle">A short Socratic conversation about today's topic.</div>
+      </div>
+      <div class="header-right" id="clock" hidden>
+        <div class="timer" id="timer">0:00</div>
+        <div class="timer-label" id="timer-label">elapsed</div>
+      </div>
     </div>
 
-    <section class="tutor-card" id="start-panel">
-      <p>This is a graded tutor conversation. The tutor asks you questions about the reading, one at a time. Answer
-      in your own words. At the end it writes a short report, and you submit it to PREP.</p>
-      <p class="hint">Your conversation is saved on the PREP server as you go. If you close this page, open the same
-      link again and press Continue.</p>
-      <div class="row">
-        <button class="btn btn-primary" id="start-btn" disabled>Checking your sign-in&hellip;</button>
-        <button class="btn" id="restart-btn" hidden>Start over (staff only)</button>
-        <a id="signin-link" href="../../index.html" hidden>Open PREP and sign in</a>
+    <div class="start" id="start-panel">
+      <div class="start-card">
+        <h2>Pre-Class Conversation</h2>
+        <p>A short Socratic conversation about today's topic &mdash; about 10 minutes. Answer in your own words; the
+        goal is your understanding, not a perfect performance. At the end, the tutor produces a report for you to
+        submit to your instructor.</p>
+        <div class="honor-box">This assignment is governed by the USAFA Honor Code. Do this on your own, in good
+        faith. Do not have someone else's responses fed in, and do not paste from solution manuals.</div>
       </div>
-    </section>
 
-    <div class="tutor-status" id="tutor-status" hidden></div>
-
-    <section id="chat-panel" hidden>
-      <div id="chat" aria-live="polite"></div>
-      <div id="composer">
-        <label for="answer" class="hint">Your answer</label>
-        <textarea id="answer" maxlength="4000"></textarea>
-        <div class="row">
-          <button class="btn btn-primary" id="send-btn">Send</button>
-          <span class="hint">Ctrl+Enter also sends.</span>
-        </div>
+      <div class="conn-row">
+        <span class="conn-dot conn-checking" id="conn-dot"></span>
+        <span class="conn-text" id="conn-text">Checking your sign-in&hellip;</span>
+        <button class="conn-recheck" id="recheck-btn" disabled>Re-check</button>
       </div>
-      <section class="tutor-card" id="report-panel" hidden>
-        <h2>Your report</h2>
-        <div id="report-body"></div>
-        <div class="row" style="margin-top:12px">
-          <button class="btn btn-primary" id="submit-btn" disabled>Submit to PREP</button>
-          <button class="btn" id="retry-btn" hidden>Start a new try</button>
-          <span class="hint" id="submit-note"></span>
-        </div>
-      </section>
-    </section>
-  </main>
+      <div class="conn-msg" id="conn-msg" hidden></div>
+
+      <div class="start-card">
+        <h2>Before you begin</h2>
+        <p>Your conversation is saved on the PREP server as you go. If you close this page, open the same link again
+        and press Continue.</p>
+        <p class="who" id="who" hidden></p>
+        <a class="signin-btn" id="signin-link" href="../../index.html" hidden>Open PREP and sign in &rarr;</a>
+        <button class="start-btn" id="start-btn" disabled>Start Preflight &rarr;</button>
+        <button class="study-btn" id="restart-btn" hidden>Start over (staff only)</button>
+      </div>
+    </div>
+
+    <div class="messages" id="chat" aria-live="polite" hidden></div>
+    <div class="error-bar" id="error-bar" hidden><span id="error-text"></span><button class="error-retry" id="error-retry" hidden>Retry</button></div>
+    <div class="composer" id="composer" hidden>
+      <textarea id="answer" rows="1" maxlength="4000" placeholder="Type your response&hellip;" aria-label="Your answer"></textarea>
+      <button class="send-btn" id="send-btn" disabled>Send</button>
+    </div>
+    <div class="footer" id="footer" hidden>
+      <span class="footer-note" id="footer-note">Enter to send &middot; Shift+Enter for new line</span>
+      <span class="report-actions">
+        <button class="retry-btn" id="retry-btn" hidden>Start a new try</button>
+        <button class="submit-btn" id="submit-btn" hidden>Submit report &rarr;</button>
+      </span>
+    </div>
+  </div>
   <script type="module" src="../../js/course-tutor.js"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-BPKKJQqKMpgtQX+vmE0LR+vb4Ijnmph40BY1epY2G7s=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-b8kocoA04BWzeRuBXSqWZgtsk0FFTuK27LHJlHh9jrk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignments · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -41,7 +41,9 @@
     .launch-btn:hover:not(:disabled) { border-color: var(--blue-lt); box-shadow: var(--shadow-md); }
     .launch-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .launch-btn.is-preferred { border-color: var(--blue); }
-    .brand-mark { width: 22px; height: 22px; flex: none; display: block; }
+    /* Scoped to the launch buttons. A bare .brand-mark also matched the PREP logo in the top bar (nav.js), which
+       shrank its box to 22px under a 38px logo: the logo spilled onto the word PREP and the bar moved on this page only. */
+    .launch-btn .brand-mark { width: 22px; height: 22px; flex: none; display: block; }
     .launch-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
     .launch-name { font-size: 0.95em; font-weight: 700; line-height: 1.25; }
     .launch-sub { font-size: 0.73em; color: var(--muted); font-weight: 600; line-height: 1.25; }
@@ -61,6 +63,7 @@
     import { initTheme } from '../js/theme.js';
     import { loadLessonStatuses, STATE } from '../js/student-lessons.js';
     import { releaseNote } from '../js/schema.js';
+    import { tutorOpenUrl } from '../js/tutor-launch.js';
     import { pointsText, scoreText, gradingNote, modeLabel as sharedModeLabel } from '../js/student-view.js';
     import { esc, deadlineClass, relativeDue, fmtDateTime, iconHTML, runPage, brandMark, guarded } from '../js/util.js';
 
@@ -214,7 +217,8 @@
         alert('This interactive lesson has no link yet. Your instructor has to add it before it can open.');
         return;
       }
-      window.open(url, '_blank', 'noopener');
+      // A course-key tutor page opens from the site the cadet is on (tutor-launch.js says why).
+      window.open(tutorOpenUrl(url, location.href), '_blank', 'noopener');
     }
 
     /** The Gemini backup, through the SAME warning as the Claude link above — deliberately.
@@ -256,6 +260,15 @@
      *
      *  `disabled` greys BOTH rather than hiding them, so a student can see the path exists before
      *  it opens. */
+    /** A course-key tutor (to_gemini.py --transport course-key, 2026-12-09): a page on this site that talks to the
+     *  course's own Gemini key through the server. It is neither Claude nor a cadet-key Gemini backup, so it gets its own
+     *  single button and note. `l.tutorRoute` is decided once, in tutor-launch.js (via student-lessons.js). The button
+     *  keeps the `-claude` id only because that id is wired to launchInteraction(), which opens artifact_url, which is
+     *  exactly what this button must do. */
+    function isCourseKeyTutor(l) {
+      return l.tutorRoute === 'course-key';
+    }
+
     function launchRow(l, prefix, { disabled = false, title = '' } = {}) {
       const off = disabled ? ` disabled title="${esc(title)}"` : '';
       const btn = (id, brand, name, sub, cls) =>
@@ -266,6 +279,9 @@
              <span class="launch-sub">${sub}</span>
            </span>
          </button>`;
+      if (isCourseKeyTutor(l)) {
+        return `<div class="launch-grid">${btn(`${prefix}-claude`, 'gemini', 'PREP tutor', 'Start here', ' is-preferred')}</div>`;
+      }
       return `<div class="launch-grid">
         ${l.backupHref
           ? btn(`${prefix}-gemini`, 'gemini', 'Gemini', 'Start here', ' is-preferred') +
@@ -284,6 +300,10 @@
      *  is what was ending sessions mid-lesson. It says nothing when `backupHref` is null, because
      *  then Claude is the only route and there is no choice to explain. */
     function launchNote(l) {
+      if (isCourseKeyTutor(l)) {
+        return `<div class="study-note">This lesson runs on your course's tutor. You need no key and no other
+          account: stay signed in to PREP in this browser, and the tutor page opens in a new tab.</div>`;
+      }
       if (!l.backupHref) return '';
       return `<div class="study-note">This lesson runs on Google Gemini. It asks for a free
         Google AI Studio key the first time you use it on a device — about a minute to create,

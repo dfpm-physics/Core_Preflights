@@ -6,6 +6,47 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-10 — Matthew Recker via Claude (course AI key on staging: 096, first paid runs, tutor look and launch fixes)
+
+- **Why.** The course-key tutor from 2026-12-09 was applied and tried on staging. The tries found a key save that
+  failed, a key box that filled itself with saved passwords, a tutor page that did not look like iPREP, a lesson page
+  that offered Claude for a course-key lesson, and a top bar that moved on the lesson page.
+- **Applied on staging (`wkibeptktbnaddfynrwr`), each after the operator's yes:** migrations `app/095` and the new
+  `app/096` (both in the migration ledger), and the `gemini-course-proxy` deploy. The "Socratic test" class and its
+  tester logins were made with `seed_socratic_test.py`. The lesson bundle was uploaded, then replaced by its v2 (new
+  integrity wording, no "Fall 2026" header, no copied instructions in the report). Nothing on production.
+- **`app/096`.** On Supabase, `postgres` may read and delete `vault.secrets` but not lock its rows, so 095's
+  `_course_ai_vault_put` (`SELECT ... FOR UPDATE`) refused every key save with "permission denied for table secrets".
+  096 reads the row without the lock; Vault's unique secret names make the lock unnecessary. Rollback in `rollback/`.
+  `site/js/db-schema.js` is regenerated (55 tables); `tests/app-schema/live_checks.py` allows the three
+  `postgres`-owned Vault functions their `pg_catalog` search path.
+- **Two paid runs, graded.** The first: 23 turns, reading 3 and conversation 5, 2.00 of 2.00, the stored report and
+  payload equal the server's copy. Our estimate: $0.096 for the first run and $0.108 for the second, about $0.03 of
+  each for the prompt cache. Google's bill is not yet compared (`docs/operations/COURSE-AI-KEY.md` §8).
+- **The tutor page looks like iPREP.** `site/css/course-tutor.css` PART 1 is the builder theme (THEME_REFERENCE.md §2),
+  unchanged; PART 2 adds only what a signed-in page needs. `course-tutor.js` draws Markdown and LaTeX as the artifact
+  does, the readiness flag callouts, the green report bubble and the **Submit report →** footer. New: **Yes / No**
+  buttons under the opening question, and the answer box clears as soon as a turn is sent (a failed turn puts it
+  back). `to_gemini.py --course-label` sets the page header. Test: `tests/app-schema/test-course-tutor-page.mjs`.
+- **The lesson button opens the course tutor.** New `site/js/tutor-launch.js` decides, in one place, which tutor a
+  lesson's button opens. `student-lessons.js` gives a `/gemini-course/` lesson no cadet-key backup link, and
+  `student/lessons.html` shows one **PREP tutor** button that opens the page from the site the cadet is on. The
+  faculty Assignments page's **Launch tutor** link uses the same helper. Test:
+  `tests/app-schema/test-tutor-launch.mjs`, which also fails if a student page keeps its own copy of the rule.
+- **The top bar no longer moves on the lessons page.** The page's rule for the small logos in its launch buttons was a
+  bare `.brand-mark`, which also hit the PREP logo in the top bar: its box shrank to 22px under a 38px logo, the logo
+  covered the word PREP, and the bar shifted on this page only. The rule is now `.launch-btn .brand-mark`.
+- **The key box** is a text box masked with dots and marked for browsers and password managers not to fill.
+- **Admin pages:** `system-prefs.js` lists curated columns for the six new tables and hides them by default.
+- **Reviewed** by two independent reviews before queuing; their findings (the address cut on a query or a second
+  `site` folder, a Retry that could resend an older Yes/No press) are fixed and tested.
+- **Verified:** all offline suites (88), `csp_pages.py`, the browser checks named above (local, partly against a fake
+  server). **Not verified:** Google's bill against the estimate; the new buttons in a real run; the published staging
+  site, which is not republished.
+- **Deliberately not done:** no merge into `v2`, no publish to the staging test site, no production change. The tutor
+  prompt issues from the second run (a fixed "move on" sentence, no verdict before moving on) are in the lesson
+  bundle, which is kept outside this repository, and were passed to its owner.
+
 ## 2026-12-09 — Matthew Recker via Claude (course AI key and a server-held Gemini tutor, staging only)
 
 - **Why.** A cadet should not need a Google key of their own. A course can now keep one Gemini key, and a tutor page

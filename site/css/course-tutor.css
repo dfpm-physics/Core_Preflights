@@ -1,0 +1,266 @@
+/* course-tutor.css — the look of a course-key tutor page (site/gemini-course/<course>/<slug>.html).
+ *
+ * PART 1 is the iPREP tutor theme, copied byte for byte from the STYLE constant of the artifact builder's theme
+ * reference (_builder/preflight-kit/sources/THEME_REFERENCE.md, section 2). Every Claude artifact and every Gemini
+ * build carries the same block, so a cadet sees one tutor whichever route they take. Do not restyle it here: change
+ * the theme reference, then copy the block again. tests/app-schema/test-course-tutor-page.mjs fails when the two differ.
+ *
+ * PART 2 is what this page needs and an artifact does not: it is a normal page, not an embed, so its shell may fill
+ * the window; it is signed in with PREP, so it has a sign-in row instead of a name box; and the report goes to PREP
+ * from a button. PART 2 adds classes and never overrides a PART 1 rule's colors.
+ */
+
+/* ── PART 1: the iPREP theme (verbatim) ── */
+  :root {
+    --navy: #1b2a4a;
+    --navy-light: #243560;
+    --blue: #3b82f6;
+    --blue-light: #eff6ff;
+    --blue-mid: #bfdbfe;
+    --cadet-bg: #f1f5f9;
+    --cadet-border: #e2e8f0;
+    --text: #0f172a;
+    --text-soft: #64748b;
+    --text-muted: #94a3b8;
+    --white: #ffffff;
+    --radius: 12px;
+    --radius-sm: 6px;
+    --mono: "SF Mono", "Cascadia Code", "Fira Mono", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; }
+
+  /* ── Layout ── */
+  /* Height is a CONSTANT, never viewport-relative. The artifact renders in an auto-sizing
+     embed that ratchets taller to fit content, so 100vh/100dvh/position:fixed create a
+     content -> measure -> grow loop. 680px is the first-paint fallback; the component
+     overrides it inline from window.innerHeight (measured on resize only). */
+  .app { display: flex; flex-direction: column; height: 680px; max-height: 680px;
+         max-width: 760px; margin: 0 auto; background: var(--white);
+         box-shadow: 0 0 0 1px #e2e8f0; }
+
+  /* ── Header ── */
+  .header { background: var(--navy); color: var(--white); padding: 14px 20px;
+            display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .eyebrow { font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+             color: var(--blue-mid); font-family: var(--mono); margin-bottom: 2px; }
+  .title { font-size: 15px; font-weight: 700; color: var(--white); }
+  .subtitle { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .timer { font-family: var(--mono); font-size: 20px; font-weight: 700;
+           color: var(--white); letter-spacing: .04em; }
+  .timer.warn { color: #fbbf24; }
+  .timer.close { color: #f87171; }
+  .timer-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase;
+                 letter-spacing: .08em; font-family: var(--mono); }
+
+  /* ── Start screen ── */
+  .start { flex: 1; display: flex; flex-direction: column; align-items: center;
+           justify-content: flex-start; padding: 32px 24px; gap: 16px; overflow-y: auto;
+           background: #f8fafc; }
+  .start-card { width: 100%; max-width: 480px; background: var(--white);
+                border: 1px solid var(--cadet-border); border-radius: var(--radius);
+                padding: 18px 20px; font-size: 14px; color: var(--text); line-height: 1.6; }
+  .start-card h2 { font-size: 15px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .start-card p { font-size: 13px; color: var(--text-soft); margin-bottom: 10px; }
+  .field-label { display: block; font-size: 11px; color: var(--text-soft);
+                 margin: 10px 0 4px; font-weight: 600; }
+  .field-input { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1;
+                 border-radius: var(--radius-sm); font-size: 14px; font-family: inherit;
+                 outline: none; transition: border .15s; color: var(--text); }
+  .field-input:focus { border-color: var(--blue); }
+  .field-input.mono { font-family: var(--mono); width: 110px; text-transform: uppercase; }
+  .field-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .field-error { font-size: 11px; color: #dc2626; margin-top: 4px; }
+  .start-btn { width: 100%; margin-top: 16px; padding: 11px; background: var(--navy);
+               color: var(--white); border: none; border-radius: var(--radius-sm);
+               font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .start-btn:hover:not(:disabled) { background: var(--navy-light); }
+  .start-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Honor Code callout — bold and fenced so it cannot be skimmed past. Navy on neutral,
+     deliberately avoiding the reserved green/amber/red semantics. */
+  .honor-box { background: #f8fafc; border: 2px solid var(--navy); border-radius: var(--radius-sm);
+               padding: 12px 14px; margin: 12px 0 4px; font-size: 13px; font-weight: 700;
+               line-height: 1.55; color: var(--text); }
+
+  /* Study Mode — secondary action under the navy-filled primary. */
+  .study-btn { width: 100%; margin-top: 8px; padding: 10px; background: var(--white);
+               color: var(--navy); border: 1.5px solid var(--navy); border-radius: var(--radius-sm);
+               font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .study-btn:hover { background: #f1f5f9; }
+  .study-hint { font-size: 11px; color: var(--text-muted); margin-top: 8px; line-height: 1.5; }
+
+  /* Connection light — see the documented color exception in section 1.
+     The width cap on .conn-row / .conn-msg / .backup-row is NOT cosmetic. `.start` is a
+     centering flex column (align-items: center), which overrides the default stretch — so a
+     child with no max-width sizes to its own MAX-CONTENT. For .backup-row that is the whole
+     .backup-hint sentence on one unwrapped line, which drags the button out past every card
+     on screen. The .start-cards escape it only by carrying max-width: 480px themselves;
+     these three siblings did not. All three are capped, not just the visible offender, so the
+     next paragraph added to this block cannot quietly reintroduce it. */
+  .conn-row { width: 100%; max-width: 480px; box-sizing: border-box;
+              display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; }
+  .conn-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .conn-ok { background: #16a34a; }
+  .conn-checking { background: #f59e0b; }
+  .conn-unavailable { background: #dc2626; }
+  .conn-text { font-size: 12px; color: var(--text-soft); }
+  .conn-recheck { margin-left: auto; font-size: 11px; padding: 3px 10px; background: var(--white);
+                  color: var(--navy); border: 1px solid #cbd5e1; border-radius: var(--radius-sm);
+                  cursor: pointer; }
+  .conn-recheck:disabled { opacity: .5; cursor: default; }
+  .conn-msg { width: 100%; max-width: 480px; box-sizing: border-box;
+              font-size: 11px; color: #dc2626; margin-top: 4px; line-height: 1.5; }
+
+  /* Backup version — shown under a red connection light. NO reserved color: navy FILL,
+     matching .start-btn and .submit-btn, per the second exception note in section 1. It is
+     an anchor rather than a button (a real click is the only way out of the sandbox), so it
+     needs display/text-align/box-sizing/text-decoration that .start-btn gets for free.
+     It was a navy OUTLINE matching .study-btn until 2026-08-20, when the Gemini path stopped
+     being a last resort: a cadet whose Claude account is capped needs the escape hatch to
+     read as an action, not as a footnote under the thing that just failed. */
+  .backup-row { width: 100%; max-width: 480px; margin-top: 10px; }
+  .backup-btn { display: block; box-sizing: border-box; width: 100%; text-align: center;
+                padding: 11px 10px; background: var(--navy); color: var(--white);
+                border: 1.5px solid var(--navy); border-radius: var(--radius-sm);
+                font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer;
+                transition: background .15s; }
+  .backup-btn:hover { background: var(--navy-light); }
+  .backup-hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
+
+  /* ── Messages ── */
+  /* min-height: 0 is REQUIRED — without it this flex item expands the shell instead of
+     scrolling (the classic flexbox-scroll gotcha). The conversation scrolls strictly here. */
+  .messages { flex: 1; min-height: 0; overflow-y: auto; padding: 16px;
+              display: flex; flex-direction: column; gap: 12px; }
+  .bubble-wrap { display: flex; }
+  .bubble-wrap.user { justify-content: flex-end; }
+  .bubble-wrap.assistant { justify-content: flex-start; }
+  .bubble { max-width: 85%; padding: 11px 14px; border-radius: var(--radius);
+            font-size: 14px; line-height: 1.6; color: var(--text);
+            overflow-wrap: break-word; }
+  .bubble.assistant { background: var(--blue-light); border: 1px solid var(--blue-mid);
+                      border-bottom-left-radius: 3px; }
+  .bubble.user { background: var(--cadet-bg); border: 1px solid var(--cadet-border);
+                 border-bottom-right-radius: 3px; }
+  .bubble.report-bubble { background: #f0fdf4; border: 1px solid #86efac; max-width: 97%; }
+  .bubble.extension-bubble { background: #fefce8; border: 1px solid #fde047; }
+
+  /* ── Rich text inside bubbles ── */
+  .rt h1 { font-size: 16px; font-weight: 700; margin: 4px 0 8px; }
+  .rt h2 { font-size: 14px; font-weight: 700; margin: 10px 0 4px; }
+  .rt h3 { font-size: 13px; font-weight: 700; margin: 8px 0 4px; }
+  .rt p { margin: 6px 0; }
+  .rt ul, .rt ol { margin: 6px 0 6px 20px; }
+  .rt li { margin: 3px 0; }
+  .rt code { font-family: var(--mono); font-size: .9em; background: rgba(15,23,42,.06);
+             padding: 1px 5px; border-radius: 4px; }
+  .rt pre { font-family: var(--mono); font-size: 12px; background: rgba(15,23,42,.06);
+            padding: 10px 12px; border-radius: var(--radius-sm); overflow-x: auto; margin: 8px 0; }
+  .rt pre code { background: none; padding: 0; }
+  .rt blockquote { border-left: 3px solid #cbd5e1; padding: 4px 10px; margin: 6px 0;
+                   color: #334155; font-style: italic; background: rgba(255,255,255,.6); }
+  .rt hr { border: none; border-top: 1px solid #cbd5e1; margin: 10px 0; }
+  .rt table { width: 100%; border-collapse: collapse; font-size: 12px;
+              table-layout: fixed; margin: 8px 0; }
+  .rt th { text-align: left; padding: 5px 6px; font-weight: 600;
+           border-bottom: 1px solid #cbd5e1; }
+  .rt td { padding: 5px 6px; vertical-align: top;
+           border-bottom: 1px solid rgba(203,213,225,.5); }
+  .rt .math-display { display: block; text-align: center; margin: 8px 0; overflow-x: auto; }
+  .rt .math-fallback { font-family: var(--mono); background: rgba(15,23,42,.06);
+                       padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+  .rt .katex { font-size: 1.05em; }
+
+  /* ── Report bubble internals ── */
+  .report-bubble .rt h1 { font-size: 15px; }
+  .report-bubble .rt h2, .report-bubble .rt h3 { color: #166534; }
+  .report-bubble .rt hr { border-top: 1px solid #bbf7d0; }
+  .report-bubble .rt th { color: #166534; border-bottom: 1px solid #bbf7d0; }
+  .report-bubble .rt td { border-bottom: 1px solid #dcfce7; }
+  .report-bubble .rt blockquote { border-left-color: #86efac; background: var(--white); }
+  .rt .flag-callout { border-radius: var(--radius-sm); padding: 8px 10px; margin: 6px 0;
+                      font-style: normal; }
+  .rt .flag-green  { background: #f0fdf4; border: 1px solid #86efac; }
+  .rt .flag-yellow { background: #fefce8; border: 1px solid #fde047; }
+  .rt .flag-red    { background: #fef2f2; border: 1px solid #fecaca; }
+
+  /* ── Typing indicator ── */
+  .typing { display: flex; align-items: center; gap: 5px; padding: 12px 15px;
+            background: var(--blue-light); border: 1px solid var(--blue-mid);
+            border-radius: var(--radius); border-bottom-left-radius: 3px;
+            width: fit-content; }
+  .dot { width: 7px; height: 7px; background: var(--blue); border-radius: 50%;
+         animation: blink 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: .2s; }
+  .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100% { opacity:.2; } 40% { opacity:1; } }
+
+  /* ── Error ── */
+  .error-bar { background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-sm);
+               padding: 10px 14px; font-size: 13px; color: #dc2626; margin: 0 16px; }
+  .error-retry { margin-left: 10px; padding: 2px 10px; font-size: 12px; font-weight: 600;
+                 background: var(--white); color: #dc2626; border: 1px solid #fecaca;
+                 border-radius: var(--radius-sm); cursor: pointer; }
+  /* Retry stays the quiet one and this stays filled: by the time both are on screen,
+     Retry has usually already failed. Navy, not amber -- see .backup-btn for why. */
+  .error-transfer { margin-left: 8px; padding: 3px 10px; font-size: 12px; font-weight: 600;
+                    background: var(--navy); color: var(--white); border: 1px solid var(--navy);
+                    border-radius: var(--radius-sm); cursor: pointer; text-decoration: none;
+                    display: inline-block; }
+  .error-transfer:hover { background: var(--navy-light); }
+
+  /* ── Composer ── */
+  .composer { border-top: 1px solid #e2e8f0; padding: 12px 16px;
+              display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0;
+              background: var(--white); }
+  .composer textarea { flex: 1; padding: 10px 12px; border: 1.5px solid #cbd5e1;
+                       border-radius: var(--radius-sm); font-size: 14px; font-family: inherit;
+                       resize: none; outline: none; min-height: 42px; max-height: 140px;
+                       line-height: 1.5; transition: border .15s; color: var(--text); }
+  .composer textarea:focus { border-color: var(--blue); }
+  .composer textarea:disabled { background: #f8fafc; color: var(--text-soft); }
+  .send-btn { padding: 10px 18px; background: var(--blue); color: var(--white);
+              border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600;
+              cursor: pointer; transition: background .15s; white-space: nowrap;
+              align-self: flex-end; }
+  .send-btn:hover:not(:disabled) { background: #2563eb; }
+  .send-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ── Footer ── */
+  .footer { border-top: 1px solid #e2e8f0; padding: 8px 16px; display: flex;
+            align-items: center; justify-content: space-between; flex-shrink: 0;
+            background: var(--white); }
+  .footer-note { font-size: 11px; color: var(--text-muted); }
+  .report-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .submit-btn { display: inline-block; padding: 6px 16px; background: var(--navy);
+                color: var(--white); border: none; border-radius: var(--radius-sm);
+                font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer;
+                transition: background .15s; }
+  .submit-btn:hover { background: var(--navy-light); }
+  .submit-hint { font-size: 11px; color: var(--text-muted); align-self: center; }
+
+/* ── PART 2: this page only ── */
+[hidden] { display: none !important; }
+/* A page, not an embed: the shell fills the window. (The artifact's fixed 680px guards against an auto-sizing embed,
+   which this page is not.) */
+.app { height: 100vh; height: 100dvh; max-height: none; }
+.start-card .who { font-size: 13px; color: var(--text); margin: 4px 0 0; }
+.start-card .who strong { font-weight: 600; }
+.signin-btn { display: block; box-sizing: border-box; width: 100%; margin-top: 16px; text-align: center;
+              padding: 11px 10px; background: var(--navy); color: var(--white); border-radius: var(--radius-sm);
+              font-size: 14px; font-weight: 600; text-decoration: none; }
+.signin-btn:hover { background: var(--navy-light); }
+.retry-btn { display: inline-block; padding: 6px 16px; background: var(--white); color: var(--navy);
+             border: 1.5px solid var(--navy); border-radius: var(--radius-sm); font-size: 12px; font-weight: 600;
+             cursor: pointer; }
+.retry-btn:hover { background: #f1f5f9; }
+.submit-btn:disabled { opacity: .45; cursor: not-allowed; }
+.footer-note { padding-right: 10px; line-height: 1.4; }
+.math-tex.math-display { display: block; text-align: center; margin: 8px 0; overflow-x: auto; }
+/* Yes / No under the tutor's opening question. Navy outline, like .retry-btn: an action, so no reserved color. */
+.quick-row { display: flex; gap: 8px; padding-left: 4px; }
+.quick-btn { padding: 7px 22px; background: var(--white); color: var(--navy); border: 1.5px solid var(--navy);
+             border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; }
+.quick-btn:hover { background: #f1f5f9; }

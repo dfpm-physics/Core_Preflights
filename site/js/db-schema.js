@@ -10,7 +10,7 @@
 //
 // tests/app-schema/test-db-schema.mjs fails when this file drifts from staging.
 //
-// Source: scripts/app/gen_db_schema.py · schema `app` · 49 tables
+// Source: scripts/app/gen_db_schema.py · schema `app` · 55 tables
 // Shape per table: { name, comment, rls, primaryKey[], labelColumn, columns[], foreignKeys[],
 //                    enums{col:[values]}, policyCommands[], writable }
 //
@@ -1608,6 +1608,460 @@ export const DB_SCHEMA = {
       "policyCommands": [],
       "writable": false
     },
+    "course_ai_key_events": {
+      "name": "course_ai_key_events",
+      "comment": "Append-only: who set, replaced or removed a course AI key, or changed its caps or the tutor grading rule. Last 4 characters only. Migration 095.",
+      "rls": true,
+      "primaryKey": [
+        "id"
+      ],
+      "labelColumn": "event",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "udt": "int8",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": true,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "course_offering_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "last4",
+          "type": "text",
+          "udt": "text",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "detail",
+          "type": "jsonb",
+          "udt": "jsonb",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "actor",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        }
+      ],
+      "foreignKeys": [],
+      "enums": {
+        "event": [
+          "key_set",
+          "key_replaced",
+          "key_removed",
+          "caps_set",
+          "grading_set"
+        ]
+      },
+      "policyCommands": [
+        "SELECT"
+      ],
+      "writable": false
+    },
+    "course_ai_keys": {
+      "name": "course_ai_keys",
+      "comment": "One AI key per course offering. The key itself is in Vault, under the name prep-course-ai-key-<offering uuid>; this row holds the last 4 characters and the caps in USD. Migration 095.",
+      "rls": true,
+      "primaryKey": [
+        "course_offering_id"
+      ],
+      "labelColumn": "course_offering_id",
+      "columns": [
+        {
+          "name": "course_offering_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "provider",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": "'gemini'::text",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "last4",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "person_month_cap_usd",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": false,
+          "default": "1.00",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "offering_month_cap_usd",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": false,
+          "default": "30.00",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "offering_day_cap_usd",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": true,
+          "default": "5.00",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "set_by",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "set_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "course_ai_keys_course_offering_id_fkey",
+          "columns": [
+            "course_offering_id"
+          ],
+          "refTable": "course_offerings",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "enums": {},
+      "policyCommands": [],
+      "writable": false
+    },
+    "course_ai_usage": {
+      "name": "course_ai_usage",
+      "comment": "One row per paid AI call made with a course key: tokens and an estimated cost. No conversation text. Migration 095.",
+      "rls": true,
+      "primaryKey": [
+        "id"
+      ],
+      "labelColumn": "kind",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "udt": "int8",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": true,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "course_offering_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "auth_user_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "activity_slug",
+          "type": "text",
+          "udt": "text",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "charged_to",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "model_version",
+          "type": "text",
+          "udt": "text",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "http_status",
+          "type": "integer",
+          "udt": "int4",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "prompt_tokens",
+          "type": "integer",
+          "udt": "int4",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "cached_tokens",
+          "type": "integer",
+          "udt": "int4",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "output_tokens",
+          "type": "integer",
+          "udt": "int4",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "thoughts_tokens",
+          "type": "integer",
+          "udt": "int4",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "cache_ttl_sec",
+          "type": "integer",
+          "udt": "int4",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "est_cost_usd",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "course_ai_usage_course_offering_id_fkey",
+          "columns": [
+            "course_offering_id"
+          ],
+          "refTable": "course_offerings",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "enums": {
+        "charged_to": [
+          "person",
+          "offering"
+        ],
+        "kind": [
+          "turn",
+          "repair",
+          "cache_create"
+        ]
+      },
+      "policyCommands": [
+        "SELECT"
+      ],
+      "writable": false
+    },
     "course_grade_history": {
       "name": "course_grade_history",
       "comment": "Prior terms' averages and GPAs, entered by hand; later terms fill from approved checkpoints. The comparison report prints two prior terms. Staff of the course read, Directors write, no student policy.",
@@ -1818,6 +2272,50 @@ export const DB_SCHEMA = {
           "udt": "timestamptz",
           "nullable": false,
           "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "tutor_reading_points",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": "Tutor grading rule (095), with tutor_reading_floor, tutor_interaction_points, tutor_interaction_floor: a report carrying reading_effort and interaction_effort earns each part's points when its level reaches the floor, else 0. All four or none. None: the 019 effort curve.",
+          "pk": false
+        },
+        {
+          "name": "tutor_reading_floor",
+          "type": "smallint",
+          "udt": "int2",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "tutor_interaction_points",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "tutor_interaction_floor",
+          "type": "smallint",
+          "udt": "int2",
+          "nullable": true,
+          "default": null,
           "maxLength": null,
           "generated": false,
           "comment": null,
@@ -2150,7 +2648,9 @@ export const DB_SCHEMA = {
           "student_reset_requested",
           "student_reset_done",
           "staff_reset_requested",
-          "staff_reset_done"
+          "staff_reset_done",
+          "staff_login_created",
+          "student_login_created"
         ]
       },
       "policyCommands": [
@@ -2722,7 +3222,7 @@ export const DB_SCHEMA = {
           "default": "'new'::text",
           "maxLength": null,
           "generated": false,
-          "comment": "Triage decision: new | accepted | declined | duplicate. There is deliberately no 'roadmapped' state — an accepted item is \"written down\" exactly when roadmap_ref is non-NULL.",
+          "comment": "new | proposed | accepted | applied | declined | duplicate. proposed = the agent wrote a plan and waits for the director; accepted = approved (or accepted by hand), still to build; applied = the agent made the change, waits for closeout. There is deliberately no 'roadmapped' state: an accepted item is written down when roadmap_ref is non-NULL.",
           "pk": false
         },
         {
@@ -2801,6 +3301,83 @@ export const DB_SCHEMA = {
           "generated": false,
           "comment": "Which admin marked it done. NULL when never completed, or when that admin's row was deleted.",
           "pk": false
+        },
+        {
+          "name": "triage",
+          "type": "text",
+          "udt": "text",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": "The agent's judgement: simple (applied at once) or significant (proposed, waits for the director). NULL = not triaged by the agent.",
+          "pk": false
+        },
+        {
+          "name": "agent_note",
+          "type": "text",
+          "udt": "text",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": "The agent's account: what it did (simple) or the plan it proposes (significant).",
+          "pk": false
+        },
+        {
+          "name": "agent_ref",
+          "type": "text",
+          "udt": "text",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": "Where the change lives: a commit sha or branch name. The Feedback page links a sha to the repository.",
+          "pk": false
+        },
+        {
+          "name": "agent_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": "When the agent last wrote its note or applied the change.",
+          "pk": false
+        },
+        {
+          "name": "director_instructions",
+          "type": "text",
+          "udt": "text",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": "What the director told the agent when approving, or why he denied. Free text, optional.",
+          "pk": false
+        },
+        {
+          "name": "decided_by",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": "The admin who approved or denied a proposal. SET NULL if that admin is removed.",
+          "pk": false
+        },
+        {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": "When the proposal was approved or denied.",
+          "pk": false
         }
       ],
       "foreignKeys": [
@@ -2808,6 +3385,17 @@ export const DB_SCHEMA = {
           "name": "feedback_completed_by_fkey",
           "columns": [
             "completed_by"
+          ],
+          "refTable": "instructors",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "set null"
+        },
+        {
+          "name": "feedback_decided_by_fkey",
+          "columns": [
+            "decided_by"
           ],
           "refTable": "instructors",
           "refColumns": [
@@ -2836,15 +3424,21 @@ export const DB_SCHEMA = {
           "remove",
           "other"
         ],
+        "status": [
+          "new",
+          "proposed",
+          "accepted",
+          "applied",
+          "declined",
+          "duplicate"
+        ],
         "role": [
           "faculty",
           "student"
         ],
-        "status": [
-          "new",
-          "accepted",
-          "declined",
-          "duplicate"
+        "triage": [
+          "simple",
+          "significant"
         ]
       },
       "policyCommands": [
@@ -6869,6 +7463,17 @@ export const DB_SCHEMA = {
           "generated": false,
           "comment": "The term as a report prints it, such as 20261. Provisional.",
           "pk": false
+        },
+        {
+          "name": "teaching_days",
+          "type": "jsonb",
+          "udt": "jsonb",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": "The term's M-days and T-days, copied from the academy calendar file when the term was made or reloaded: {source, copied_at, days: [{date, track, n, soc}], cancelled: [...]}. NULL means not loaded yet.",
+          "pk": false
         }
       ],
       "foreignKeys": [],
@@ -6878,6 +7483,182 @@ export const DB_SCHEMA = {
         "SELECT"
       ],
       "writable": true
+    },
+    "tutor_bundles": {
+      "name": "tutor_bundles",
+      "comment": "The lesson bundle (tutor rules and lesson text) behind each server-held tutor slug. Service role only: the repository is public, so bundles are uploaded by script and never committed. Migration 095.",
+      "rls": true,
+      "primaryKey": [
+        "activity_slug"
+      ],
+      "labelColumn": "activity_slug",
+      "columns": [
+        {
+          "name": "activity_slug",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "lesson",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "bundle_sha256",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "bundle",
+          "type": "jsonb",
+          "udt": "jsonb",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "uploaded_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        }
+      ],
+      "foreignKeys": [],
+      "enums": {},
+      "policyCommands": [],
+      "writable": false
+    },
+    "tutor_caches": {
+      "name": "tutor_caches",
+      "comment": "Google explicit-cache name for one offering (one key), bundle and model. A cache belongs to the key that made it. Migration 095.",
+      "rls": true,
+      "primaryKey": [
+        "course_offering_id",
+        "bundle_sha256",
+        "model"
+      ],
+      "labelColumn": "course_offering_id",
+      "columns": [
+        {
+          "name": "course_offering_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "bundle_sha256",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "cache_name",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "expire_time",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "is_dead",
+          "type": "boolean",
+          "udt": "bool",
+          "nullable": false,
+          "default": "false",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "tutor_caches_course_offering_id_fkey",
+          "columns": [
+            "course_offering_id"
+          ],
+          "refTable": "course_offerings",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "enums": {},
+      "policyCommands": [],
+      "writable": false
     },
     "tutor_error_log": {
       "name": "tutor_error_log",
@@ -7103,6 +7884,296 @@ export const DB_SCHEMA = {
       "policyCommands": [
         "SELECT"
       ],
+      "writable": false
+    },
+    "tutor_sessions": {
+      "name": "tutor_sessions",
+      "comment": "A server-held tutor conversation and the report it ended with. Cadet text with an identity: the same class of data as a submitted report. Service role only. Migration 095.",
+      "rls": true,
+      "primaryKey": [
+        "id"
+      ],
+      "labelColumn": "id",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "course_offering_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "assignment_offering_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "activity_slug",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "auth_user_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "caller_role",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "student_id",
+          "type": "bigint",
+          "udt": "int8",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "bundle_sha256",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "identity_name",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "local_time",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "last_turn_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "busy_until",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "active_sec",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": false,
+          "default": "0",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "tutor_turns",
+          "type": "integer",
+          "udt": "int4",
+          "nullable": false,
+          "default": "0",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "turns",
+          "type": "jsonb",
+          "udt": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "flags",
+          "type": "jsonb",
+          "udt": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": "'open'::text",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "report_markdown",
+          "type": "text",
+          "udt": "text",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "udt": "jsonb",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "reported_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "tutor_sessions_assignment_offering_id_fkey",
+          "columns": [
+            "assignment_offering_id"
+          ],
+          "refTable": "assignment_offerings",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "set null"
+        },
+        {
+          "name": "tutor_sessions_course_offering_id_fkey",
+          "columns": [
+            "course_offering_id"
+          ],
+          "refTable": "course_offerings",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "enums": {
+        "caller_role": [
+          "student",
+          "staff"
+        ],
+        "status": [
+          "open",
+          "reported",
+          "closed"
+        ]
+      },
+      "policyCommands": [],
       "writable": false
     },
     "user_preferences": {

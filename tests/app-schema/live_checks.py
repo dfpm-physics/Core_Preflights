@@ -7,7 +7,8 @@ when any fails.
 
 Checks
   pins   every function and procedure in schema app stores a search_path that starts with
-         `search_path=app`. A function added without one fails here, the day it is added.
+         `search_path=app`. A function added without one fails here, the day it is added. The one
+         exception is a postgres-owned Vault function of migration 095 (see PINS).
 """
 import os
 import sys
@@ -16,12 +17,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from staging_guard import require_staging  # noqa: E402
 
-PINS = """
+# One exception, made by migration 095: a function OWNED BY postgres that touches Vault pins
+# `pg_catalog, pg_temp` instead, and its body may name nothing in schema app (the owner of that schema
+# could swap such an object). Both halves are checked, so the exception cannot cover anything else.
+PINS = r"""
 SELECT p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')'
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
  WHERE n.nspname = 'app' AND p.prokind IN ('f', 'p')
    AND NOT EXISTS (SELECT 1 FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) c
                     WHERE c LIKE 'search\_path=app%')
+   AND NOT (pg_get_userbyid(p.proowner) = 'postgres'
+            AND 'search_path=pg_catalog, pg_temp' = ANY (coalesce(p.proconfig, ARRAY[]::text[]))
+            AND p.prosrc !~* '\mapp\.')
  ORDER BY 1
 """
 
