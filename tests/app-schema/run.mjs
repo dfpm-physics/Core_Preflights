@@ -115,6 +115,7 @@ for (const s of OFFLINE) await runInProcess(s);
  */
 //   test-system-prefs  calls installBrowser() to stub window/localStorage for the persistence
 //                 round-trip; those stubs are global and would leak into later suites
+//   test-system-view  the same installBrowser() stubs, for the System page's recent-changes list
 //   test-help-status  stubs fetch/document/DOMPurify globally and re-imports help.js per
 //                 scenario to reset its module-level caches; both would leak in-process
 //   test-prefs   installBrowser() plus a live signed-in session; prefs.js binds window.db at
@@ -173,7 +174,7 @@ for (const s of OFFLINE) await runInProcess(s);
 //                 one suite here whose subject is a QUANTITY rather than a shape: that a
 //                 whole-course read returns the whole course, which is not what PostgREST
 //                 does by default and is not something a wrong answer announces
-for (const suite of ['test-imports.mjs', 'test-rollup.mjs', 'test-system-prefs.mjs',
+for (const suite of ['test-imports.mjs', 'test-rollup.mjs', 'test-system-prefs.mjs', 'test-system-view.mjs',
                      'test-run-banner.mjs', 'test-help-status.mjs', 'test-prefs.mjs',
                      'test-tasks.mjs', 'test-new-page-guard.mjs', 'test-faculty-items.mjs', 'test-free-response.mjs', 'test-faculty-questions.mjs', 'test-faculty-scale.mjs', 'test-faculty-terms.mjs', 'test-staff-guards.mjs', 'test-provision-students.mjs', 'test-gradebook.mjs',
                      'test-grade.mjs',

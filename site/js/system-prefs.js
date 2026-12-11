@@ -24,6 +24,7 @@ import { tableMeta, TABLE_NAMES } from './db-schema.js';
 
 const LS_COLUMNS = 'cp.system.columns';
 const LS_TABLES  = 'cp.system.tables';
+const LS_RECENT  = 'cp.system.recent';
 
 /* ══════════════════════════════════════════════════════════════════════════════
  * Display names
@@ -357,3 +358,30 @@ export function tablesCustomised() {
   const saved = read(LS_TABLES);
   return Array.isArray(saved) && saved.length > 0;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════
+ * Your recent changes — Django's "Recent actions", kept in this browser
+ * ══════════════════════════════════════════════════════════════════════════════
+ * The database keeps no log of edits made on this page, so the home page cannot show what other
+ * administrators changed. It shows what YOU changed, from this browser, so you can get back to a
+ * row you just edited. It stores the table, the row's key and what was done; never a label, so no
+ * name is kept even in this browser.
+ */
+const MAX_RECENT = 12;
+
+/** Record one change. `action` is 'added', 'changed' or 'deleted'. */
+export function recordRecent(table, key, action, now = new Date()) {
+  const list = recentChanges();
+  const entry = { table, key, action, at: now.toISOString() };
+  const same = (e) => e.table === table && JSON.stringify(e.key) === JSON.stringify(key);
+  const next = [entry, ...list.filter(e => !same(e))].slice(0, MAX_RECENT);
+  write(LS_RECENT, next);
+}
+
+export function recentChanges() {
+  const saved = read(LS_RECENT);
+  if (!Array.isArray(saved)) return [];
+  return saved.filter(e => e && TABLE_NAMES.includes(e.table) && e.key && typeof e.key === 'object');
+}
+
+export function clearRecent() { write(LS_RECENT, null); }

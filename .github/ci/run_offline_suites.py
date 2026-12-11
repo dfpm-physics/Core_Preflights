@@ -37,6 +37,7 @@ OFFLINE = [
     "test-modals.mjs", "test-publish-plan.mjs", "test-rollup.mjs",
     "test-roster-import.mjs", "test-run-banner.mjs", "test-schema.mjs",
     "test-student-completion.mjs", "test-student-detail.mjs", "test-system-prefs.mjs",
+    "test-system-view.mjs",
     "test-tasks.mjs", "test-nav.mjs", "test-permission-block.mjs",
     "test-target-guard.mjs", "test-zero-checks.mjs", "test-new-page-guard.mjs",
     "test-faculty-items.mjs", "test-free-response.mjs", "test-lesson-keys.mjs", "test-written-merge.mjs",

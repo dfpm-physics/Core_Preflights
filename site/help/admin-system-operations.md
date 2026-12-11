@@ -73,6 +73,36 @@ staff login** (2026-12-04); a director adds people who already have one. Nobody 
 any point, for either role. There is no password reset by email anywhere in PREP — see
 [Student accounts and passwords](help.html?doc=accounts).
 
+## The System page (browse and edit any table)
+
+**System** in the menu is for system administrators. It opens every table in the database, the way
+an admin site for a web framework does. Changes there are live at once.
+
+- **Home.** The tables are in groups (People, Courses and terms, and so on), each with its row count.
+  "no access" means a browser may not read that table; only the server can. **Find** looks up a cadet
+  ID, a name, an email, a course or section code, or an assignment slug. **Your recent changes**
+  lists the rows you changed from this browser. It keeps no names, but it does keep each row's key
+  (a cadet ID, for a cadet) in this browser until you press **Clear**. Press it on a shared computer.
+- **A table.** Search looks in the text columns. A whole number, such as a cadet ID, or a pasted id
+  also matches exactly. Use **Filter** on the right to narrow the list. The address keeps the page,
+  the sort and the filters (ids, codes and yes/no values), so Back and bookmarks work. It never keeps
+  the search text. Click the
+  first cell of a row to open it. Click a linked value (a section, a course) to open that row.
+  **Columns…** chooses what the list shows. **Export CSV** downloads every matching row, up to 5,000,
+  with a readable label beside each link; the page tells you when it stops at the limit. Tick rows on
+  the page to export or delete only those (a tick does not carry to the next page).
+- **A row.** The fields are in boxes, and each one shows the column's own description. A changed
+  field turns gold. **Save** first shows each change as "before → after". Only the changed fields
+  are sent, so an untouched value is never rewritten, and a row's key can never be changed here.
+  **Related rows** counts the rows in other tables that link to this one, and says which ones a
+  delete would remove with it.
+- **Delete** first counts everything the database would remove or clear with the row. It says so
+  when it could not count a linked table. Then it asks you to type a confirmation: the row's name or
+  key, or "delete 12" when 12 rows in all would go. There is no undo.
+
+The page grants nothing. Every read and write runs as you, so the database's own rules decide what
+you may change. A few tables are read-only by design, and the page says why above the list.
+
 ## Deploys
 
 The site is static, served by GitHub Pages from `main`. **Pushing to `main` changes the production

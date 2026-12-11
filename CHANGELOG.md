@@ -6,6 +6,52 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-11 — Matthew Recker via Claude (the System page becomes a full admin site)
+
+- **What.** `site/faculty/system.html` (System, for system administrators) is rebuilt as an admin site in the style
+  of a web framework's admin. It is still one generic page over every table in schema `app`, with no per-table code.
+  - **Home.** The 56 tables are in six groups, each with its row count ("no access" where a browser may not read the
+    table). **Find** looks up a cadet ID, a name, an email, a course or section code, or an assignment slug across
+    seven tables. **Your recent changes** lists the rows changed from this browser; it stores the table, the key and
+    the action, never a label.
+  - **A table.** Every view has an address (`#/t/<table>?p=&s=&d=&f.<col>=`), so Back and bookmarks work. The
+    address never holds the search text, because a search is often a name. Search also matches a whole number or a
+    pasted id exactly. A **Filter** box offers yes/no columns, columns with a fixed set of values, and links to small
+    tables. The first cell opens the row; a linked value opens the linked row. **Export CSV** writes every matching
+    row (up to 5,000), with a label column beside each link; a cell that a spreadsheet would read as a formula is
+    written as text. Rows can be ticked to export or delete only those.
+  - **A row.** A full page, not a dialog. Fields are in boxes (Details, Links, Content, Record), each with the right
+    control (date and time in the browser's time zone, yes/no, a choice list, a list of linked rows, JSON with a
+    live validity check) and the column's own description from the database. A changed field turns gold, and
+    leaving the page with changes asks first. **Save** shows each change as before and after, then sends **only the
+    changed fields**: an untouched value is never rewritten, and a row's key is never sent. **Related rows** counts
+    the rows in other tables that link to this one, links to them already filtered, and says which a delete would
+    remove. Save and add another, and Save and go to list, are offered.
+  - Rows with no name of their own (a course offering, a section, an assignment offering, an enrollment, a staff
+    row, a grade, a submission) are labelled from the rows they link to, such as "M1A · phys-215 F26".
+  - The rules are in a new pure module, `site/js/system-view.js`. `site/js/system-admin.js` keeps only the database
+    calls. `tests/app-schema/test-system-view.mjs` (105 checks) covers groups, addresses, search, filters, labels,
+    controls, typed values, the save plan and CSV. The admin help (`site/help/admin-system-operations.md`) has a new
+    section on the page.
+- **Why.** The course director asked for a System page that is more readable and useful for admins, with much of
+  what a framework's admin site offers, so that reading and changing data is easy.
+- **Verified.** The offline suites pass (92 of 92). Every view was used in a browser on the local site with a fake
+  in-memory database and made-up rows: home, find, a list with a filter, a row, a save with its review, a bad JSON
+  value refused, related rows, the delete count, a ticked-row export, the add form with a starting value, and dark
+  mode. That check found two bugs, both fixed and now tested: a choice list with no empty choice picked its first
+  option by itself, and a browser shows a time with zero seconds as "HH:MM"; each made an untouched field look
+  changed. Two independent reviews followed, and their findings are fixed: a cadet ID search compared the number to
+  small-number columns such as `class_year`, so the database refused the whole search (a number is now compared
+  only to columns that can hold it); the delete check said "nothing else links" when it could not read a linked
+  table (it now names what it could not count); the typed confirmation could be empty (it is now the row's key
+  when the title is blank or a person's name, and "delete N" when linked rows go too); paging now also orders by
+  the key, so an export neither repeats nor misses rows; a broken address opens the home page. Read-only requests
+  to staging with the public key (no sign-in, so no rows) confirmed that the database accepts all seven joined
+  label reads and the search on every table. **Not verified:** the page was not used signed in as a real administrator against staging, because the
+  seeded test admin no longer exists there, so no real row was read, changed or deleted through it.
+- **Deliberately not done.** No change to the database or to row-level security; the page grants nothing. The
+  database keeps no log of edits made on this page, so there is no shared history of who changed what.
+
 ## 2026-12-11 — Matthew Recker via Claude (staging: migration 098 applied)
 
 - **What.** `supabase/migrations/app/098_study_files.sql` is applied to the staging project, as `prep_app_owner`, and
