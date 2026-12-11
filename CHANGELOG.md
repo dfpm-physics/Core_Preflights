@@ -6,6 +6,15 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-11 — Matthew Recker via Claude (cutover plan: point the lesson builder's button at the live site)
+
+- **What.** `docs/operations/V2-PAID-PROJECT-CUTOVER.md`, Phase 4, gains one checklist line: the lesson builder's
+  "Send to iPREP" button opens the staging test site today, and at go-live it must be pointed at the live address and
+  the builder republished.
+- **Why.** The course director asked for it. The builder lives outside this repository, so nothing in the cutover would
+  change it, and a director would keep landing on the test site.
+- **Deliberately not done.** Nothing in the builder or the site changes now.
+
 ## 2026-12-11 — Matthew Recker via Claude (staging: migration 098 applied)
 
 - **What.** `supabase/migrations/app/098_study_files.sql` is applied to the staging project, as `prep_app_owner`, and

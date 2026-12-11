@@ -362,6 +362,13 @@ Done by the director with the new project's own settings. The restore does not c
       (the Gemini builds do). Pull the sources and search for it before the old project is retired.
 - [ ] **The grading and lesson-cycle schedule** names the project in its config. Check it
       before the first run after go-live.
+- [ ] **The lesson builder's "Send to iPREP" button** opens the Assignments page on the staging
+      test site, `https://dfpm-physics.github.io/iPREP-staging/site/faculty/items.html`, since
+      2026-12-11 (format: `docs/contracts/TUTOR-SETUP-FILE.md`, "Sent in a link"). The builder is
+      a published Claude artifact kept outside this repository, so nothing here changes it. At
+      go-live, ask whoever maintains the builder to point the button at the live address,
+      `https://dfpm-physics.github.io/Core_Preflights/site/faculty/items.html`, and republish it.
+      Until then a director who presses it lands on the test site, with its staging logins.
 
 **Go live.** (0) **Confirm again that the new project's organization and plan are PAID**, before the
 site is switched. This is the director's one condition. (1) The copy is migrated, content-copied
