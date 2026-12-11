@@ -1089,6 +1089,61 @@ section('saveWrittenQuestions: the Questions page save of typed questions');
   r = await I.saveWrittenQuestions(db, target({ updatedAt: null }), e);
   check('a save with no time read is refused, not written unguarded', r.error === I.CHANGED_ERROR && CALLS.length === 0);
 
+  // The points check, and "change the assignment to N points".
+  e = editor();
+  eq('the starter set plus one 1-point question matches a 2-point assignment', I.pointsMismatch(e, 2), null);
+  eq('more than the assignment', I.pointsMismatch(e, 1), { kind: 'over', questions: 2, assignment: 1 });
+  eq('less than the assignment', I.pointsMismatch(e, 5), { kind: 'under', questions: 2, assignment: 5 });
+  eq('no comparison when the assignment has no points', [I.pointsMismatch(e, 0), I.pointsMismatch(e, '')], [null, null]);
+  e.questions[2].points = 0.1; e.questions[1].points = 0.2;
+  eq('a sum like 0.1 + 0.2 still matches 0.3', I.pointsMismatch(e, 0.3), null);
+
+  reset();
+  e = editor(); e.questions[2].points = 3;
+  r = await I.saveWrittenQuestions(db, target(), e, { assignmentPoints: 4 });
+  const ao = writesTo('assignment_offerings', 'update');
+  eq('"change" writes the questions, then the assignment points, guarded on the points read',
+    [r.error, r.pointsSetTo, writesTo('activities', 'update').length, ao.length, ao[0]?.payload.points_possible, ao[0]?.filters.points_possible], [null, 4, 1, 1, 4, 2]);
+
+  reset();
+  e = editor();
+  r = await I.saveWrittenQuestions(db, target(), e, { assignmentPoints: 3 });
+  eq('with no question change it writes only the assignment points', [r.error, writesTo('activities', 'update').length, writesTo('assignment_offerings', 'update').length], [null, 0, 1]);
+
+  reset({ 'assignment_offerings.update': [] });
+  e = editor(); e.questions[2].text = 'Points raced';
+  r = await I.saveWrittenQuestions(db, target(), e, { assignmentPoints: 3 });
+  check('points changed by someone else in between: the questions are saved and the page is told to reload', r.saved === true && /were not changed/.test(r.error?.message || ''));
+
+  const graded = [{ id: 'g1', enrollment_id: 'en1', question_scores: { q3: { score: 1, max: 1, status: 'full' } }, is_finalized: true, points_possible: 2 }];
+  reset({ 'grades.select': graded });
+  r = await I.saveWrittenQuestions(db, target(), editor(), { assignmentPoints: 3, points: true });
+  eq('a change to the assignment\'s points alone does not rewrite the marks given (as on the Assignments page)', [r.error, writesTo('grades', 'upsert').length], [null, 0]);
+
+  reset({ 'grades.select': graded, 'assignment_offerings.update': [] });
+  e = editor(); e.questions[2].points = 2;
+  r = await I.saveWrittenQuestions(db, target(), e, { assignmentPoints: 3, points: true });
+  check('points refused after new question points: the grades are still rescored, to the old points, and the message says both',
+    writesTo('grades', 'upsert').length === 1 && writesTo('grades', 'upsert')[0].payload[0].points_possible === 2 && /questions were saved/.test(r.error?.message || '') && /were not changed/.test(r.error?.message || ''));
+
+  reset({ 'assignment_offerings.update': [] });
+  r = await I.saveWrittenQuestions(db, target(), editor(), { assignmentPoints: 3 });
+  check('questions unchanged and points refused: nothing was saved, so the page is not told it was', r.saved === false && /were not changed/.test(r.error?.message || ''));
+
+  reset({ 'submissions.select': { __count: 2 }, 'grades.select': { __count: 2 } });
+  e = editor();
+  r = await I.saveWrittenQuestions(db, target(), e, { assignmentPoints: 3 });
+  check('new assignment points on graded work are asked first, and nothing is written', r.needsPointsConfirm?.assignmentPoints === true && r.needsPointsConfirm.to === 3 && writesTo('assignment_offerings', 'update').length === 0);
+
+  reset();
+  check('new points must be above 0', /above 0/.test((await I.saveWrittenQuestions(db, target(), editor(), { assignmentPoints: 0 })).error?.message || ''));
+
+  // Any question can be removed, the two reading questions too.
+  reset({ 'submissions.select': { __count: 0 }, 'grades.select': { __count: 0 } });
+  e = editor(); e.questions = e.questions.filter(x => x.role !== 'reading_time' && x.role !== 'reading_reflection');
+  r = await I.saveWrittenQuestions(db, target(), e);
+  eq('with no work the two reading questions can both be removed', [r.error, writesTo('activities', 'update')[0]?.payload.content.questions.map(x => x.id)], [null, ['q3']]);
+
   reset();
   e = editor(); e.questions[2].text = '';
   r = await I.saveWrittenQuestions(db, target(), e);
@@ -1099,8 +1154,13 @@ section('the Questions page holds typed questions; the form only links to them')
 {
   const q = read('site/faculty/questions.html');
   const html = read('site/faculty/items.html');
-  check('the Questions page mounts the editor and saves through saveWrittenQuestions', /mountFreeResponse\(\$\('w-editor'\)/.test(q) && /I\.saveWrittenQuestions\(db, target, fr\.get\(\)\)/.test(q));
-  check('it asks before new points change grades, then saves with the answer', /I\.pointsChangeWarning\(item\.title, res\.needsPointsConfirm\)/.test(q) && /saveWrittenQuestions\(db, target, fr\.get\(\), \{ points: true \}\)/.test(q));
+  check('the Questions page mounts the editor and saves through saveWrittenQuestions', /mountFreeResponse\(\$\('w-editor'\)/.test(q) && /I\.saveWrittenQuestions\(db, target, fr\.get\(\), ack\)/.test(q));
+  check('it asks before new points change grades, then saves with the answer', /I\.pointsChangeWarning\(item\.title, res\.needsPointsConfirm\)/.test(q) && /saveWrittenQuestions\(db, target, fr\.get\(\), \{ \.\.\.\(ack \|\| \{\}\), points: true \}\)/.test(q));
+  check('every save checks the points first, with the site\'s own pop-up', /I\.pointsMismatch\(fr\.get\(\), item\.points\)/.test(q) && /await askPoints\(mm\)/.test(q) && /id="pts-modal"/.test(q) && !/(window\.(alert|confirm)\()/.test(q.slice(q.indexOf('function askPoints'), q.indexOf('async function saveWritten'))));
+  check('more: change the assignment, or keep its points as a limit', /card\('change', `Change the assignment to \$\{pts\(q, q\)\}`/.test(q) && /card\('keep', `Keep \$\{pts\(a, a\)\}`/.test(q));
+  check('less: go back (nothing saved), or save anyway', /card\('fix', 'Go back and fix the points'/.test(q) && /card\('save', 'Save anyway'/.test(q) && /if \(!pick \|\| pick === 'fix'\)/.test(q));
+  check('"change" saves with the question total as the new assignment points', /if \(pick === 'change'\) ack = \{ assignmentPoints: mm\.questions \}/.test(q));
+  check('the question list has no extra outer card (one edge for every box)', /<div class="q-written" id="w-editor"><\/div>/.test(q));
   check('it warns before leaving with changes not saved', /beforeunload/.test(q) && /writtenDirty\(\)/.test(q));
   check('a save whose grades could not all be updated reloads first, then says so', /if \(res\.error && !res\.saved\)/.test(q) && /if \(partial\) showWrittenError\(partial\)/.test(q));
   check('the form shows an "Open the questions page" link for a saved typed response', /typedSaved\s*\n?\s*\? `<a class="btn btn-primary" id="i-q-link"/.test(html));

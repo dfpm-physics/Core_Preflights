@@ -6,6 +6,61 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-11 — Matthew Recker via Claude (preflight questions: a clean card, any question removable, a points check on save)
+
+- **What.**
+  - **The question card** on the Questions page (typed questions of a preflight, `site/js/free-response-ui.js`, new
+    `.frq-*` styles in `site/css/styles.css`) is redrawn. The number, the type and the points sit on one row, and
+    "Question 3" no longer wraps. Up, Down and Remove are even buttons under a line. A disabled one is dashed and
+    readable. The "Add a question" row is a framed box. At phone width the type moves to its own line.
+  - **One grid for the left and right edges**, on the Questions page and on the assignment form (`items.html`). Every
+    box (note, question card, "Add a question" row, disclosure) sits on the page edge, and everything inside a box sits
+    16 px in. The question list lost its extra outer card, which put a second, deeper edge around the cards.
+    `details.more-options` (used on several pages) and the form's choice cards go from 14 px to 16 px inside; the
+    form's cards and tiles use the same 14 px column gap as its fields, so second columns line up. Measured in a
+    browser at desktop and phone width: two left lines and two right lines per page (plus the second column).  - **Any question can be removed**, the reading-time and reading-reflection questions too. The two checkboxes that
+    turned them on and off are gone. A removed one comes back from its button in the "Add a question" row
+    (`pinOn`). The old rule stays: once the assignment has a submission or a grade, a saved question cannot be removed
+    (`canRemove`), and the save checks it again.
+  - **A points check on every save.** `pointsMismatch` (in `site/js/faculty-items.js`) compares the sum of the
+    question points with the assignment's `points_possible`. When they differ, a pop-up in the page's own modal style
+    (`#pts-modal` in `site/faculty/questions.html`) asks:
+    - questions total **more**: "Change the assignment to N points" or "Keep M points" (cadets earn up to M, the clamp
+      `faculty-grade.js` already applies);
+    - questions total **less**: "Go back and fix the points" (nothing is saved) or "Save anyway". Closing the pop-up
+      saves nothing.
+    "Change" goes through `saveWrittenQuestions(…, { assignmentPoints: N })`. It writes the questions first (guarded
+    on `activities.updated_at`, as before), then `assignment_offerings.points_possible`, guarded on the points as the
+    page read them. Grades are rescored only when question points changed, as on the Assignments page; a change to the
+    assignment's points alone leaves the marks given as they are. If the points write is refused, changed question
+    points are still rescored against the old points, and the message says both. On graded work it asks first, like a
+    change to question points. The note above the questions turns yellow and says the same thing while you edit.
+- **What grading code assumes about the reading questions, and what was changed so removing them is safe.**
+  - Q1 (`reading_time`, 0 points, answers shown without names) feeds only the "Time spent reading" panel.
+    `/preflight-analyze` writes `diagnostic.reading_minutes` from it. With the question removed, every written cadet
+    was counted as "named no duration", so the report showed "0 of N reported". Now `summarizeReports`
+    (`site/js/faculty-rollup.js`, rows carry `reading_asked`) and `summarize` (`supabase/admin/lesson_aggregate.py`,
+    `reading_asked=`) skip that count when the assignment has no reading-time question, and the panel is hidden.
+  - Q2 (`reading_reflection`) feeds the reflection judgment, which caps effort at 2 when it is not meaningful.
+    With it removed the cap never applies and no reflection is quoted. The rollup and the aggregator already return
+    null for a missing reflection question and skip it.
+  - Roles decide, not position: once any question carries a `role` (every list this editor saves does), a missing
+    role is missing, and the `q1`/`q2` position fallback is not used. `.ai/skills/preflight-analyze/SKILL.md` now
+    says so, so the grader does not label the JiTT question as the reflection. `q2_effort`/`q3_understanding` are
+    already omitted when their question is absent (same skill).
+- **Why.** The director tested the Questions page on staging and asked: fix the formatting, let any default question
+  be removed, and warn when the question points and the assignment points do not match.
+- **Verified.** All offline suites pass (`.github/ci/run_offline_suites.py`). New tests: `pointsMismatch`, the
+  "change" save (questions, then points, guarded; refused on a race; asked first on graded work), removing both
+  reading questions, the reading-time count with no Q1 (`test-rollup.mjs`). CSP hashes regenerated; 0 problems.
+  Help (`director-assignment-setup.md`) updated; seven flagged docs re-read and marked reviewed. The card and the
+  pop-up were looked at in a browser (light, dark, phone width) from a static copy with the real stylesheet.
+- **Not verified.** Nothing was run signed in: staging has no test logins. The save, the points write and the
+  rescore were not run against a database. `lesson_aggregate.py` was checked for syntax only; it was not run.
+- **Deliberately not done.** No migration and no database write. The older "change grades?" question on graded
+  work is still a browser confirm. Lowering the assignment's points to the question total is not offered when the
+  questions total less: the director asked for "raise question points or add a question" there.
+
 ## 2026-12-11 — Matthew Recker via Claude (the System page becomes a full admin site)
 
 - **What.** `site/faculty/system.html` (System, for system administrators) is rebuilt as an admin site in the style

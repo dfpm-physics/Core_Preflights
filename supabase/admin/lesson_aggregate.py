@@ -238,7 +238,7 @@ def _tutor_rule_points(d, rule, pp):
                + part(ie, rule["interaction_floor"], rule["interaction_points"]))
 
 
-def summarize(rows, points_possible, tutor_rule=None):
+def summarize(rows, points_possible, tutor_rule=None, reading_asked=True):
     """Numeric-only rollup over one scope's reports — a focused port of summarizeReports().
 
     `rows` are dicts with keys: effort, points_earned, report_data (dict). Returns the aggregates
@@ -341,7 +341,9 @@ def summarize(rows, points_possible, tutor_rule=None):
         m = round(m) if isinstance(m, (int, float)) and not isinstance(m, bool) and 0 < m < 1440 else None
         if m is not None:
             reading_vals.append(m)
-        elif it["d"] and it["path"] in ("written", "both"):
+        elif reading_asked and it["d"] and it["path"] in ("written", "both"):
+            # reading_asked is False when the assignment has no reading-time question (a director may
+            # remove it); then nobody withheld a duration, because nobody was asked.
             # Assessed, worked the question set, named no duration. Only the written path can
             # withhold a duration — Q1 does not exist on the interactive path, so counting an
             # artifact taker here would manufacture a refusal out of an unasked question.
@@ -1230,6 +1232,7 @@ def cmd_pull(args, conn):
                  f"Days present: {', '.join(present) or '(none — every section has empty meeting_days)'}")
 
     pp = meta["points_possible"]
+    reading_asked = _pinned_question_id(meta.get("written_content"), "reading_time")[0] is not None
     # Missing structure, split by path, because the fix differs: an interactive report without
     # schema:1 needs /interaction-backfill; a written one needs /preflight-analyze to have run.
     missing_i = sum(1 for r in reports
@@ -1259,7 +1262,7 @@ def cmd_pull(args, conn):
                 "section_id": sec_id, "section_code": code,
                 "is_whole_course": False, "in_day": True, "n": len(rows),
                 "source_fingerprint": fp,
-                "numbers": summarize(rows, pp),
+                "numbers": summarize(rows, pp, reading_asked=reading_asked),
                 "reports": [{"student_id": r["student_id"], "section_id": sec_id,
                              **_ai_inputs(r["report_data"], r)} for r in rows],
             })
@@ -1292,7 +1295,7 @@ def cmd_pull(args, conn):
             "misconception_trends": prior.get("misconception_trends"),
             "misconception_recommendation": prior.get("misconception_recommendation"),
             "meta": prior.get("meta"),
-            "numbers": summarize(rows, pp),
+            "numbers": summarize(rows, pp, reading_asked=reading_asked),
         })
 
     # `__all__` is writable only when every section is represented — either aggregated in this run
@@ -1319,7 +1322,7 @@ def cmd_pull(args, conn):
         "source_fingerprint": _fingerprint(reports),
         "write": coverage["complete"],
         "coverage": coverage,
-        "numbers": summarize(reports, pp),
+        "numbers": summarize(reports, pp, reading_asked=reading_asked),
         "reports": [],
     })
 

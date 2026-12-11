@@ -441,7 +441,7 @@ section('a key read that is late, failed or contested never blanks or silently r
   }
   const ui = read('site/js/free-response-ui.js');
   check('the box no longer overwrites the key marker with a flag', !/_keyShown = true/.test(ui) && /noteTyped\(q\)/.test(ui));
-  check('Add and the two toggles ask additionBlocked first', (ui.match(/additionBlocked\(editor\)/g) || []).length >= 2);
+  check('Add (a new question or a removed reading question) asks additionBlocked first', /if \(b\.dataset\.add \|\| b\.dataset\.pinAdd\) \{\s*const why = additionBlocked\(editor\)/.test(ui));
   // The questions are written on the Questions page since 2026-12-11, so the key and id reads live there.
   const pg = read('site/faculty/questions.html');
   check('the page marks the key and id reads as pending, then ok or failed', /keyState = 'pending'/.test(pg) && /idsState = 'pending'/.test(pg) && /keyState = 'failed'/.test(pg) && /idsState = 'failed'/.test(pg) && /keyState = 'ok'/.test(pg) && /idsState = 'ok'/.test(pg));
@@ -455,7 +455,11 @@ section('review fixes: the Questions page places the reading fields in their own
   const pg = read('site/faculty/questions.html');
   check('the editor takes a second place for the reading fields', /moreHost/.test(ui));
   check('the page gives it a place inside its own disclosure', /id="w-more-box"[\s\S]*id="w-more"[\s\S]*<\/details>/.test(pg) && /moreHost: \$\('w-more'\)/.test(pg));
-  check('Remove is not drawn on a pinned card', /pinned \? '' : `<button[^>]*data-act="remove"/.test(ui));
+  check('Remove is drawn on every card, the reading questions too', !/pinned \? '' : `<button[^>]*data-act="remove"/.test(ui) && /class="btn btn-ghost btn-sm frq-remove" data-q="\$\{i\}" data-act="remove"/.test(ui));
+  check('the click handler no longer refuses a reading question', !/PINNED_ROLES\.includes\(qs\[i\]\?\.role\)\) return/.test(ui) && /if \(!canRemove\(editor, qs\[i\]\)\)/.test(ui));
+  check('a removed reading question can be put back from the add row', /data-pin-add="\$\{r\}"/.test(ui) && /pinOn\(editor, b\.dataset\.pinAdd\)/.test(ui));
+  check('the old reading-question checkboxes are gone', !/data-pin="reading_time"/.test(ui) && !/pinOff/.test(ui));
+  check('the card header is one row: number, type, points', /<div class="frq-head"><span class="frq-num">Question \$\{i \+ 1\}<\/span><span class="frq-type">/.test(ui));
   check('a refusal about the reading link is not about the Assignments form', I.moreOptionsTarget('The reading link must start with http://') === '');
 }
 

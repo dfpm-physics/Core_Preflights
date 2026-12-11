@@ -27,7 +27,7 @@
 
 import { NEW_PAGE_COLUMN, publishRefusalMessage } from './new-page-guard.js';
 import { dueRowsFor, defaultDueFrom, dueByDayRow, toEditorDue, pointsChanged, retroactivelyUpdateGrades } from './faculty-lessons.js';
-import { contentFromEditor, checkEditor, missingGuidance, REMOVAL_LOCKED_NOTE, emptyEditor } from './free-response.js';
+import { contentFromEditor, checkEditor, missingGuidance, REMOVAL_LOCKED_NOTE, emptyEditor, questionPoints } from './free-response.js';
 import { rolesFor, policyFromRoles, POLICIES } from './lesson-link.js';
 import { LOOKAHEAD_DAYS, ACCESS_OPEN, ACCESS_BY_PERMISSION } from './schema.js';
 
@@ -1333,6 +1333,20 @@ export async function saveAccess(db, path, access, title) {
 }
 
 /**
+ * Do the question points add up to the assignment's points? `over`: the questions total more, so the grade is capped at the
+ * assignment's points (the clamp in faculty-grade.js). `under`: they total less, so no cadet can reach full points.
+ * Null when they match, or when the assignment's points are not a positive number (nothing to compare with).
+ * @returns {{ kind: 'over'|'under', questions: number, assignment: number }|null}
+ */
+export function pointsMismatch(editor, assignmentPoints) {
+  const a = Number(assignmentPoints);
+  if (!editor || !Number.isFinite(a) || a <= 0) return null;
+  const q = Math.round(questionPoints(editor) * 1000) / 1000;
+  if (q === a) return null;
+  return { kind: q > a ? 'over' : 'under', questions: q, assignment: a };
+}
+
+/**
  * Save the questions of a typed response from the Questions page. `target` is { offeringId, activityId, updatedAt, points,
  * questions } as the page read it (questions: the stored list); `editor` is the question editor.
  *
@@ -1340,42 +1354,71 @@ export async function saveAccess(db, path, access, title) {
  * assignment has work; a change to question points on graded work is asked first ({ needsPointsConfirm }), and then the
  * grades already given are rewritten. The write is guarded on the activity's `updated_at`, so a save over a newer one is
  * refused ({ error: CHANGED_ERROR }) and nothing is written.
+ *
+ * `ack.assignmentPoints` (a number) also sets the assignment's points, after the questions are written: the "change the
+ * assignment to N points" answer of the points check. It is asked first on graded work, like a question-points change.
  * @returns {Promise<{ error: object|null, problems?: string[], needsPointsConfirm?: object, rescored?: number, unchanged?: boolean }>}
  */
 export async function saveWrittenQuestions(db, target, editor, ack = null) {
   const problems = checkEditor(editor);
   if (problems.length) return { error: null, problems };
-  if (editor.baseline && editor.baseline === contentSnapshot(editor)) return { error: null, unchanged: true };
+  const newPoints = ack?.assignmentPoints != null ? Number(ack.assignmentPoints) : null;
+  if (newPoints != null && !(Number.isFinite(newPoints) && newPoints > 0)) return { error: { message: 'The new points of the assignment must be a number above 0.' } };
+  const assignMove = newPoints != null && newPoints !== Number(target.points);
+  const contentSame = !!(editor.baseline && editor.baseline === contentSnapshot(editor));
+  if (contentSame && !assignMove) return { error: null, unchanged: true };
   // Without the time the row was read at, a save could overwrite a newer one unseen. Refuse instead.
-  if (!target.updatedAt) return { error: CHANGED_ERROR };
+  if (!contentSame && !target.updatedAt) return { error: CHANGED_ERROR };
   const content = contentFromEditor(editor, { keepKeys: false });
   const prevQs = target.questions || [];
   const kept = new Set(content.questions.map(q => q.id));
-  const dropped = prevQs.filter(q => q?.id && !kept.has(q.id));
-  const qPointsMove = pointsChanged(prevQs, content.questions);
-  if (dropped.length || (qPointsMove && !ack?.points)) {
+  const dropped = contentSame ? [] : prevQs.filter(q => q?.id && !kept.has(q.id));
+  const qPointsMove = !contentSame && pointsChanged(prevQs, content.questions);
+  if (dropped.length || ((qPointsMove || assignMove) && !ack?.points)) {
     const w = await countWork(db, target.offeringId);
     if (w.error) return { error: w.error };
     if (dropped.length && (w.submissions || w.grades)) {
       return { error: { message: `${REMOVAL_LOCKED_NOTE} (${dropped.length === 1 ? 'One question' : dropped.length + ' questions'} would have gone; ${w.submissions} submission${w.submissions === 1 ? '' : 's'} and ${w.grades} grade${w.grades === 1 ? '' : 's'} exist.) Nothing was changed.` } };
     }
-    if (qPointsMove && !ack?.points && w.grades) {
-      return { error: null, needsPointsConfirm: { grades: w.grades, submissions: w.submissions, from: Number(target.points), to: Number(target.points), assignmentPoints: false, questionPoints: true } };
+    if ((qPointsMove || assignMove) && !ack?.points && w.grades) {
+      return { error: null, needsPointsConfirm: { grades: w.grades, submissions: w.submissions, from: Number(target.points),
+        to: assignMove ? newPoints : Number(target.points), assignmentPoints: assignMove, questionPoints: qPointsMove } };
     }
   }
-  const u = await db.from('activities').update({ content }).eq('id', target.activityId).eq('updated_at', target.updatedAt).select('id,updated_at');
-  if (u.error) return { error: u.error };
-  if (!u.data || u.data.length !== 1) return { error: CHANGED_ERROR };
-  let rescored = 0;
+  let updatedAt = target.updatedAt;
+  if (!contentSame) {
+    const u = await db.from('activities').update({ content }).eq('id', target.activityId).eq('updated_at', target.updatedAt).select('id,updated_at');
+    if (u.error) return { error: u.error };
+    if (!u.data || u.data.length !== 1) return { error: CHANGED_ERROR };
+    updatedAt = u.data[0].updated_at;
+  }
+  // Only the question points rescore grades, exactly as on the Assignments page: a change to the assignment's points alone
+  // writes points_possible and leaves the marks already given as they are.
+  let pointsError = '';
+  if (assignMove) {
+    // Guarded on the points as read, so a change made on the Assignments page in between is not overwritten unseen.
+    const p = await db.from('assignment_offerings').update({ points_possible: newPoints })
+      .eq('id', target.offeringId).eq('points_possible', Number(target.points)).select('id');
+    if (p.error || !p.data || p.data.length !== 1) {
+      pointsError = 'The assignment\'s points were not changed' + (p.error ? ` (${p.error.message || 'unknown error'})` : ': they were changed by someone else while this saved') + '.';
+    }
+  }
+  const possible = assignMove && !pointsError ? newPoints : Number(target.points);
+  let rescored = 0, rescoreError = '';
   if (qPointsMove) {
     try {
-      rescored = await retroactivelyUpdateGrades(target.offeringId, content.questions, Number(target.points));
+      rescored = await retroactivelyUpdateGrades(target.offeringId, content.questions, possible);
     } catch (e) {
-      return { error: { message: 'The questions were saved, but the grades already given could not be updated to the new question points ('
-        + (e?.message || 'unknown error') + '). Some grades still hold the old values.' }, saved: true, updatedAt: u.data[0].updated_at };
+      rescoreError = 'The grades already given could not be updated to the new question points (' + (e?.message || 'unknown error') + '). Some grades still hold the old values.';
     }
   }
-  return { error: null, rescored, updatedAt: u.data[0].updated_at };
+  if (pointsError || rescoreError) {
+    const lead = contentSame ? '' : 'The questions were saved. ';
+    // `saved` tells the page to read the item again; with the questions unchanged and the points refused, nothing was written.
+    return { error: { message: lead + [pointsError, rescoreError].filter(Boolean).join(' ') + (pointsError ? ' Reload the page and check them.' : '') },
+      saved: !contentSame || (!pointsError && assignMove), updatedAt, rescored };
+  }
+  return { error: null, rescored, updatedAt, pointsSetTo: assignMove ? newPoints : undefined };
 }
 
 /**

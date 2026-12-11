@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-8hd6gSHpWJDOzVcCqgsaGXj94yYNrq/aUEI3ethcR7U=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-TQ9LkHT2UGQbn0zPSh4kb/QM5xQhAytXZ+jq4w7ruWM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Questions · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -222,6 +222,14 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="pts-modal">
+    <div class="modal pts-modal" role="dialog" aria-modal="true" aria-labelledby="pts-title">
+      <div class="modal-head"><h2 id="pts-title">The points do not match</h2><button class="modal-close" type="button" data-close aria-label="Close">×</button></div>
+      <p id="pts-text" class="pts-text"></p>
+      <div class="pts-choices" id="pts-choices"></div>
+    </div>
+  </div>
+
   <script type="module">
     import { bootstrap } from '../js/auth.js';
     import { renderNav } from '../js/nav.js';
@@ -237,7 +245,7 @@
     import * as SV from '../js/symbolic-view.js';
     import * as I from '../js/faculty-items.js';
     import { mountFreeResponse, loadManifest } from '../js/free-response-ui.js';
-    import { editorFromContent, applyKeys, contentFromEditor, questionPoints } from '../js/free-response.js';
+    import { editorFromContent, applyKeys, contentFromEditor, questionPoints, checkEditor } from '../js/free-response.js';
     import { loadQuestionKeys } from '../js/faculty-lessons.js';
     import { previewHtml as typedPreviewHtml } from '../js/question-preview.js';
 
@@ -418,7 +426,7 @@
         + `<div class="alert alert-success" id="w-notice" style="display:${notice ? 'block' : 'none'}">${esc(notice)}</div>`
         + `<div class="alert alert-error" id="w-error" style="display:none"></div>`
         + `<div class="alert alert-info" id="w-ai-gap" role="status" style="display:none"></div>`
-        + `<div class="q-written card" id="w-editor"></div>`
+        + `<div class="q-written" id="w-editor"></div>`
         + `<details class="more-options" id="w-more-box" style="margin-top:14px"><summary>Reading and reference file${aiGraded ? ' (the AI grader reads these)' : ''}</summary><div id="w-more"></div></details>`
         + `<div class="row" style="justify-content:flex-end;gap:10px;margin:14px 0 4px"><span class="muted" id="w-state" style="margin-right:auto;align-self:center"></span>
             <button class="btn btn-primary" id="w-save" type="button">Save questions</button></div>`
@@ -464,8 +472,14 @@
     function syncWritten() {
       const ed = fr && fr.get(); if (!ed || !$('points-note')) return;
       const sum = questionPoints(ed);
-      $('points-note').innerHTML = `This assignment is worth <strong id="item-points">${esc(String(item.points))}</strong> points, set on the Assignments page.
-        Its questions add up to <strong id="w-sum">${esc(String(Math.round(sum * 100) / 100))}</strong>.${sum !== Number(item.points) ? ' The two need not be equal: a cadet earns the question points, up to the assignment\'s points.' : ''}`;
+      const mm = I.pointsMismatch(ed, item.points);
+      const note = $('points-note');
+      note.className = 'alert ' + (mm ? 'alert-warn' : 'alert-info');
+      note.innerHTML = `This assignment is worth <strong id="item-points">${esc(String(item.points))}</strong> points.
+        Its questions add up to <strong id="w-sum">${esc(String(Math.round(sum * 100) / 100))}</strong>.`
+        + (!mm ? '' : mm.kind === 'over'
+          ? ' That is more than the assignment. When you save, you pick: change the assignment\'s points, or keep them as a limit.'
+          : ' That is less than the assignment, so no cadet can get full points. Raise the points of a question, or add a question.');
       const gap = I.aiGuidanceGap({ delivery: 'typed_response', grading: item.grading }, ed);
       $('w-ai-gap').textContent = gap; $('w-ai-gap').style.display = gap ? 'block' : 'none';
       $('w-state').textContent = writtenDirty() ? 'You have changes that are not saved.' : 'Everything is saved.';
@@ -478,16 +492,59 @@
       box.style.display = 'block';
       typesetMath(box);
     }
+    /* ── The points check: the question points against the assignment's points, asked before every save ── */
+    let pointsResolve = null;
+    function closePoints(pick) {
+      $('pts-modal').classList.remove('open');
+      const r = pointsResolve; pointsResolve = null;
+      if (r) r(pick);
+    }
+    /** Ask what to do when the question points and the assignment's points differ. Resolves 'change', 'keep', 'fix',
+     *  'save', or null (closed: nothing is saved). */
+    function askPoints(mm) {
+      const q = esc(String(mm.questions)), a = esc(String(mm.assignment));
+      const pts = (n, v) => `${v} point${Number(n) === 1 ? '' : 's'}`;
+      const card = (pick, title, body, primary) => `<button type="button" class="choice-card pts-choice${primary ? ' pts-primary' : ''}" data-pick="${pick}">
+          <span class="choice-title">${title}</span><span class="choice-body">${body}</span></button>`;
+      if (mm.kind === 'over') {
+        $('pts-title').textContent = 'The questions are worth more than the assignment';
+        $('pts-text').innerHTML = `The questions add up to <strong>${pts(q, q)}</strong>. The assignment is worth <strong>${pts(a, a)}</strong>. Pick one.`;
+        $('pts-choices').innerHTML =
+          card('change', `Change the assignment to ${pts(q, q)}`, `A cadet who gets every question right earns ${q} of ${q}.`, true)
+          + card('keep', `Keep ${pts(a, a)}`, `Cadets earn question points up to ${a}. Extra points above ${a} are not counted.`, false);
+      } else {
+        $('pts-title').textContent = 'Cadets cannot reach full points';
+        $('pts-text').innerHTML = `The questions add up to <strong>${pts(q, q)}</strong>, but the assignment is worth <strong>${pts(a, a)}</strong>.
+          A cadet who gets every question right still earns only ${q} of ${a}. Raise the points of a question, or add a question.`;
+        $('pts-choices').innerHTML =
+          card('fix', 'Go back and fix the points', 'Nothing is saved. Change the points or add a question, then save again.', true)
+          + card('save', 'Save anyway', `Save the questions as they are, worth ${q} of ${a}. Fix the points before cadets start.`, false);
+      }
+      $('pts-modal').classList.add('open');
+      return new Promise(resolve => {
+        pointsResolve = resolve;
+        setTimeout(() => $('pts-choices').querySelector('[data-pick]')?.focus(), 0);
+      });
+    }
+
     async function saveWritten() {
       if (busy || !fr || !fr.get()) return;
       showWrittenError(''); $('w-notice').style.display = 'none';
       busy = true; $('w-save').disabled = true; $('w-save-top').disabled = true;
       try {
         const target = { offeringId: item.offeringId, activityId: item.activityId, updatedAt: item.activityUpdatedAt, points: item.points, questions: item.content?.questions || [] };
-        let res = await I.saveWrittenQuestions(db, target, fr.get());
+        // The check runs on the list as it is now, before anything is written. Closing the pop-up saves nothing.
+        let ack = null;
+        const mm = checkEditor(fr.get()).length ? null : I.pointsMismatch(fr.get(), item.points);
+        if (mm) {
+          const pick = await askPoints(mm);
+          if (!pick || pick === 'fix') { showWrittenError(pick ? 'Nothing was saved. Fix the points, then save again.' : 'Nothing was saved.'); return; }
+          if (pick === 'change') ack = { assignmentPoints: mm.questions };
+        }
+        let res = await I.saveWrittenQuestions(db, target, fr.get(), ack);
         if (res.needsPointsConfirm) {
           if (!window.confirm(I.pointsChangeWarning(item.title, res.needsPointsConfirm))) { showWrittenError('Nothing was changed.'); return; }
-          res = await I.saveWrittenQuestions(db, target, fr.get(), { points: true });
+          res = await I.saveWrittenQuestions(db, target, fr.get(), { ...(ack || {}), points: true });
           if (res.needsPointsConfirm) { showWrittenError('The numbers on this assignment changed while you were deciding. Nothing was changed. Save again to see the new numbers.'); return; }
         }
         if (res.problems?.length) { showWrittenError(res.problems.join(' ')); return; }
@@ -502,8 +559,11 @@
         const partial = res.error ? I.plainError(res.error) : '';
         const again = await Q.loadItem(db, item.offeringId);
         if (!again.error && again.item && again.item.mode === 'written') item = again.item;
-        else { item.content = contentFromEditor(fr.get(), { keepKeys: false }); item.activityUpdatedAt = res.updatedAt || item.activityUpdatedAt; }
-        await loadWritten('Saved.' + (res.rescored ? ` ${res.rescored} grade${res.rescored === 1 ? ' was' : 's were'} updated to the new question points.` : ''));
+        else {
+          item.content = contentFromEditor(fr.get(), { keepKeys: false }); item.activityUpdatedAt = res.updatedAt || item.activityUpdatedAt;
+          if (res.pointsSetTo != null) item.points = res.pointsSetTo;
+        }
+        await loadWritten('Saved.' + (res.pointsSetTo != null ? ` The assignment is now worth ${res.pointsSetTo} points.` : '') + (res.rescored ? ` ${res.rescored} grade${res.rescored === 1 ? ' was' : 's were'} updated to the new question points.` : ''));
         if (partial) showWrittenError(partial);
       } finally {
         busy = false;
@@ -517,6 +577,8 @@
       wireModalDismiss(document.getElementById('imp-modal'), () => $('imp-modal').classList.remove('open'));
       wireModalDismiss(document.getElementById('pf-modal'), () => $('pf-modal').classList.remove('open'));
       wireModalDismiss(document.getElementById('rv-modal'), () => $('rv-modal').classList.remove('open'));
+      wireModalDismiss(document.getElementById('pts-modal'), () => closePoints(null));
+      $('pts-choices').addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) closePoints(b.dataset.pick); });
       $('pf-ai-text').value = PF.aiInstructions();
       $('pf-copy').addEventListener('click', copyInstructions);
       $('pf-download-example').addEventListener('click', () => triggerDownload(PF.exampleProblemFile('human'), 'problem-file-example.csv', 'text/csv'));

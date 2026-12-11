@@ -8,7 +8,7 @@
 import { esc } from './util.js';
 import { uploadFigure } from './faculty-lessons.js';
 import {
-  QUESTION_TYPES, TYPE_LABEL, READING_TIME_NOTE, newQuestion, pinnedState, pinOn, pinOff,
+  QUESTION_TYPES, TYPE_LABEL, READING_TIME_NOTE, newQuestion, pinnedState, pinOn,
   ragLabel, parseRagManifest, showKeys, PINNED_ROLES, removeQuestion, canChangeType, canRemove, REMOVAL_LOCKED_NOTE,
   noteTyped, additionBlocked,
 } from './free-response.js';
@@ -52,9 +52,9 @@ export function mountFreeResponse(host, opts = {}) {
 
   function qHtml(q, i) {
     const pinned = PINNED_ROLES.includes(q.role);
-    const typeSel = pinned ? `<span class="muted">${esc(ROLE_LABEL[q.role])}</span>` :
-      !canChangeType(q) ? `<span class="muted" title="To change the type, remove this question and add a new one.">${esc(TYPE_LABEL[q.type])}</span>` :
-      `<select data-q="${i}" data-f="type">${QUESTION_TYPES.map(t =>
+    const typeSel = pinned ? `<span class="frq-kind">${esc(ROLE_LABEL[q.role])}</span>` :
+      !canChangeType(q) ? `<span class="frq-kind" title="To change the type, remove this question and add a new one.">${esc(TYPE_LABEL[q.type])}</span>` :
+      `<select data-q="${i}" data-f="type" aria-label="Question ${i + 1} type">${QUESTION_TYPES.map(t =>
         `<option value="${t}"${t === q.type ? ' selected' : ''}>${esc(TYPE_LABEL[t])}</option>`).join('')}</select>`;
     let body = `<div class="field"><label>Question text</label><textarea data-q="${i}" data-f="text" rows="2">${esc(q.text)}</textarea></div>`;
     if (q.type === 'numerical') {
@@ -72,24 +72,29 @@ export function mountFreeResponse(host, opts = {}) {
           <textarea data-q="${i}" data-f="expected_response" rows="2">${esc(q.expected_response ?? '')}</textarea>
           ${q._stored ? '<div class="field-hint">Emptying this box does not remove guidance already stored. Replace it with new text to change it.</div>' : ''}</div>`;
     }
+    if (q.role === 'reading_time') body += `<div class="field-hint">Cadets see: ${esc(READING_TIME_NOTE)}</div>`;
     const fig = q.figure_url
-      ? `<span class="muted">Figure attached.</span> <button type="button" class="btn btn-ghost btn-sm" data-q="${i}" data-act="fig-clear">Remove figure</button>`
-      : `<label class="btn btn-ghost btn-sm" style="cursor:pointer">Add figure<input type="file" accept="image/*" data-q="${i}" data-f="figure" style="display:none"></label>`;
-    return `<div class="card" style="padding:10px;margin-bottom:10px" data-card="${i}">
-      <div class="row" style="justify-content:space-between;gap:8px;align-items:center"><strong>Question ${i + 1}</strong>${typeSel}
-        ${q.role === 'reading_time' ? '<span class="muted">0 points</span>' : `<span class="field" style="margin:0"><label style="font-weight:500">Points</label>
-          <input type="text" data-q="${i}" data-f="points" value="${esc(q.points)}" style="width:60px"></span>`}</div>
+      ? `<span class="frq-fig">Figure attached</span><button type="button" class="btn btn-ghost btn-sm" data-q="${i}" data-act="fig-clear">Remove figure</button>`
+      : `<label class="btn btn-ghost btn-sm frq-figbtn">Add figure<input type="file" accept="image/*" data-q="${i}" data-f="figure" hidden></label>`;
+    const pts = q.role === 'reading_time'
+      ? '<span class="frq-zero">0 points</span>'
+      : `<label class="frq-pts" for="frq-pts-${i}">Points <input type="text" inputmode="decimal" id="frq-pts-${i}" data-q="${i}" data-f="points" value="${esc(q.points)}"></label>`;
+    // Every question can be removed, the two reading questions too, unless the assignment already has work on it.
+    const removable = canRemove(editor, q);
+    return `<div class="frq" data-card="${i}">
+      <div class="frq-head"><span class="frq-num">Question ${i + 1}</span><span class="frq-type">${typeSel}</span>${pts}</div>
       ${body}
-      <div class="row" style="gap:8px">${fig}
-        <button type="button" class="btn btn-ghost btn-sm" data-q="${i}" data-act="up"${i === 0 ? ' disabled' : ''}>Up</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-q="${i}" data-act="down"${i === editor.questions.length - 1 ? ' disabled' : ''}>Down</button>
-        ${pinned ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-q="${i}" data-act="remove"${canRemove(editor, q) ? '' : ` disabled title="${esc(REMOVAL_LOCKED_NOTE)}"`}>Remove</button>`}</div></div>`;
+      <div class="frq-foot"><span class="frq-figs">${fig}</span>
+        <span class="frq-tools">
+          <button type="button" class="btn btn-ghost btn-sm" data-q="${i}" data-act="up" aria-label="Move question ${i + 1} up"${i === 0 ? ' disabled' : ''}>&#8593; Up</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-q="${i}" data-act="down" aria-label="Move question ${i + 1} down"${i === editor.questions.length - 1 ? ' disabled' : ''}>&#8595; Down</button>
+          <button type="button" class="btn btn-ghost btn-sm frq-remove" data-q="${i}" data-act="remove"${removable ? '' : ` disabled title="${esc(REMOVAL_LOCKED_NOTE)}"`}>Remove</button>
+        </span></div></div>`;
   }
 
   function draw() {
     if (!editor) { host.innerHTML = ''; if (moreHost) moreHost.innerHTML = ''; return; }
     const pins = pinnedState(editor);
-    const pinLock = (role) => { const q = editor.questions.find(x => x.role === role); return q && !canRemove(editor, q) ? ` disabled title="${esc(REMOVAL_LOCKED_NOTE)}"` : ''; };
     // The reading fields and the two pinned-question switches go to the page's "More options" when it gave a
     // second place for them, so a new assignment opens short. With no second place they stay above the questions.
     const readingHtml = `
@@ -97,15 +102,15 @@ export function mountFreeResponse(host, opts = {}) {
         <div class="row wrap" style="gap:12px"><div class="field grow" style="min-width:220px"><label style="font-weight:500">Reference file the grader reads</label>${pdfSelect()}</div>
           <div class="field"><label style="font-weight:500">Pages</label><input type="text" data-f="pages" value="${esc(editor.reference_pages)}" style="width:110px" placeholder="170-179"></div></div>
         <div class="field"><label style="font-weight:500">Reading link (optional)</label><input type="text" data-f="link" value="${esc(editor.reading_link)}" placeholder="https://"></div></div>
-      <div class="row wrap" style="gap:20px;margin-bottom:8px">
-        <label class="check-inline"><input type="checkbox" data-pin="reading_time"${pins.reading_time ? ' checked' : ''}${pinLock('reading_time')}> <span>Ask how long the reading took (worth 0 points)</span></label>
-        <label class="check-inline"><input type="checkbox" data-pin="reading_reflection"${pins.reading_reflection ? ' checked' : ''}${pinLock('reading_reflection')}> <span>Ask for a reading reflection</span></label></div>
-      <div class="field-hint">${esc(READING_TIME_NOTE)}</div>
-      ${notice ? `<div class="alert alert-info">${esc(notice)}</div>` : ''}`;
+      `;
+    // The two reading questions are ordinary cards with a Remove button. One that was removed can be put back from the add row.
+    const pinAdds = PINNED_ROLES.filter(r => !pins[r]).map(r =>
+      `<button type="button" class="btn btn-ghost btn-sm" data-pin-add="${r}">+ ${esc(ROLE_LABEL[r])}</button>`).join('');
     const questionsHtml = `
-      <div id="fr-list">${editor.questions.map(qHtml).join('')}</div>
-      <div class="row wrap" style="gap:8px"><span class="muted">Add a question:</span>
-        ${QUESTION_TYPES.map(t => `<button type="button" class="btn btn-ghost btn-sm" data-add="${t}">${esc(TYPE_LABEL[t])}</button>`).join('')}</div>
+      ${notice ? `<div class="alert alert-info">${esc(notice)}</div>` : ''}
+      <div id="fr-list">${editor.questions.length ? editor.questions.map(qHtml).join('') : '<div class="frq-empty">No questions yet. Add one below.</div>'}</div>
+      <div class="frq-add"><span class="frq-add-label">Add a question</span>
+        <span class="frq-add-btns">${QUESTION_TYPES.map(t => `<button type="button" class="btn btn-secondary btn-sm" data-add="${t}">+ ${esc(TYPE_LABEL[t])}</button>`).join('')}${pinAdds}</span></div>
       ${opts.aiDrafted && opts.aiDrafted() ? `<div class="field-hint" style="margin-top:8px">Graded by AI drafts: each free-response question needs
         a description of a good answer above, because that is what the overnight draft is checked against. A person still reviews every grade.</div>` : ''}`;
     if (moreHost) { moreHost.innerHTML = readingHtml; host.innerHTML = questionsHtml; }
@@ -131,15 +136,6 @@ export function mountFreeResponse(host, opts = {}) {
 
   const onChange = async (ev) => {
     const el = ev.target; if (!editor || !(el instanceof HTMLElement)) return;
-    if (el.dataset.pin) {
-      const on = el.checked;
-      const why = on ? additionBlocked(editor) : '';
-      if (why) { notice = why; draw(); return; }
-      const r = on ? pinOn(editor, el.dataset.pin) : pinOff(editor, el.dataset.pin);
-      notice = r === 'kept' ? 'That question was reworded, so it was kept as an ordinary free-response question.'
-        : r === 'locked' ? REMOVAL_LOCKED_NOTE : '';
-      draw(); opts.onChange && opts.onChange(); return;
-    }
     if (el.dataset.f === 'pdf') {
       if (el.value === '__other') { pdfOther = true; editor.reference_pdf = ''; } else { pdfOther = false; editor.reference_pdf = el.value; }
       draw(); return;
@@ -165,13 +161,15 @@ export function mountFreeResponse(host, opts = {}) {
   const onClick = (ev) => {
     const b = ev.target instanceof HTMLElement ? ev.target.closest('button') : null;
     if (!b || !editor) return;
-    if (b.dataset.add) {
+    if (b.dataset.add || b.dataset.pinAdd) {
       const why = additionBlocked(editor);
       if (why) { notice = why; draw(); return; }
-      editor.questions.push(newQuestion(b.dataset.add, editor.questions, editor.used_ids)); draw(); opts.onChange && opts.onChange(); return;
+      if (b.dataset.pinAdd) pinOn(editor, b.dataset.pinAdd);
+      else editor.questions.push(newQuestion(b.dataset.add, editor.questions, editor.used_ids));
+      notice = ''; draw(); opts.onChange && opts.onChange(); return;
     }
     const i = Number(b.dataset.q), qs = editor.questions;
-    if (b.dataset.act === 'remove') { if (PINNED_ROLES.includes(qs[i]?.role)) return; if (!canRemove(editor, qs[i])) { notice = REMOVAL_LOCKED_NOTE; draw(); return; } removeQuestion(editor, i); }
+    if (b.dataset.act === 'remove') { if (!canRemove(editor, qs[i])) { notice = REMOVAL_LOCKED_NOTE; draw(); return; } removeQuestion(editor, i); notice = ''; }
     else if (b.dataset.act === 'up' && i > 0) [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]];
     else if (b.dataset.act === 'down' && i < qs.length - 1) [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]];
     else if (b.dataset.act === 'fig-clear') delete qs[i].figure_url;

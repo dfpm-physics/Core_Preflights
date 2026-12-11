@@ -832,7 +832,7 @@ textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
 .cl-mark.done { background: var(--alert-ok-bg); color: var(--alert-ok-fg); border-color: transparent; }
 .cl-optional { opacity: 0.9; }
 @media (max-width: 560px) { .cl-steps li { grid-template-columns: 34px 1fr; } .cl-steps li > span:last-child { grid-column: 2; } }
-details.more-options { margin: 4px 0 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 14px; }
+details.more-options { margin: 4px 0 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 16px; }
 details.more-options > summary { cursor: pointer; font-weight: 600; font-size: 0.9em; padding: 10px 0; color: var(--blue-lt); }
 details.more-options[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: 14px; }
 details.more-options[open] { padding-bottom: 4px; }
@@ -2722,8 +2722,8 @@ button.choice-card { font: inherit; color: inherit; text-align: left; cursor: po
   margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
 .af-title input { font-size: 1.12em; font-weight: 600; padding: 11px 13px; }
 /* The cards in the form: four typed-work cards sit two by two, three other cards sit in one row; both stack on a phone. */
-.af-modal .choice-grid { gap: 10px; }
-.af-modal .choice-card { padding: 14px; gap: 8px; }
+.af-modal .choice-grid { gap: 14px; }
+.af-modal .choice-card { padding: 14px 16px; gap: 8px; }
 #i-cards[data-chooser="typed"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #i-cards[data-chooser="other"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 640px) { #i-cards[data-chooser] { grid-template-columns: 1fr; } }
@@ -2739,7 +2739,7 @@ details.af-inline[open] > summary { margin-bottom: 4px; }
 
 /* Grading options: a tile per setting, plainly On or Off. The checkbox stays in the tile (focusable, read by a screen
    reader); the tile shows its state with a green edge and an "On" pill, so a setting that is on is seen at a glance. */
-.opt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 0 0 10px; }
+.opt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 0 0 10px; }
 .opt-tile { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; cursor: pointer; color: var(--text);
   font-size: 0.93rem; margin: 0;
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--card);
@@ -2785,3 +2785,48 @@ details.af-adv { margin-top: 14px; }
 .pub-switch .opt-input:checked ~ .pub-text .pub-title { color: var(--green); }
 .pub-switch:has(.opt-input:focus-visible) .pub-track { outline: 2px solid var(--blue-lt); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .pub-knob, .pub-track, .opt-tile { transition: none; } }
+
+/* ── Question cards of a typed-response (preflight) set: free-response-ui.js ─────────────── */
+.frq { background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 12px; }
+.frq-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-bottom: 10px; }
+.frq-num { font-weight: 700; white-space: nowrap; color: var(--text); }
+.frq-type select { width: 100%; max-width: 260px; margin: 0; }
+.frq-kind { display: inline-block; font-size: 0.85rem; color: var(--text-soft); background: var(--card);
+  border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; }
+.frq-pts { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; font-size: 0.9rem;
+  color: var(--text); white-space: nowrap; }
+.frq-pts input { width: 64px; margin: 0; text-align: center; }
+.frq-zero { font-size: 0.9rem; color: var(--text-soft); white-space: nowrap; }
+.frq .field { margin-bottom: 10px; }
+.frq .field:last-of-type { margin-bottom: 8px; }
+.frq-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding-top: 10px; border-top: 1px solid var(--border); }
+.frq-figs, .frq-tools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.frq-fig { font-size: 0.88rem; color: var(--text-soft); }
+.frq-figbtn { cursor: pointer; margin: 0; }
+.frq-foot .btn-sm { min-width: 76px; justify-content: center; text-align: center; }
+.frq-foot .btn:disabled { opacity: 1; color: var(--muted); background: transparent; border-style: dashed; }
+.frq-remove:not(:disabled) { color: var(--action-red); border-color: var(--action-red); }
+.frq-remove:not(:disabled):hover { background: var(--action-red); color: var(--on-action); }
+.frq-empty { padding: 18px; text-align: center; color: var(--text-soft); border: 1px dashed var(--border);
+  border-radius: var(--radius); margin-bottom: 12px; }
+.frq-add { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px;
+  border: 1px dashed var(--border); border-radius: var(--radius); }
+.frq-add-label { font-weight: 600; color: var(--text); }
+.frq-add-btns { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) {
+  .frq-head { grid-template-columns: 1fr auto; }
+  .frq-type { grid-column: 1 / -1; grid-row: 2; }
+  .frq-type select { max-width: none; }
+  .frq-foot, .frq-figs, .frq-tools { width: 100%; }
+  .frq-tools { justify-content: flex-end; }
+}
+
+/* ── The points check pop-up on the Questions page ── */
+.pts-modal { max-width: 560px; }
+.pts-text { margin-top: 0; line-height: 1.55; }
+.pts-choices { display: grid; gap: 10px; margin: 4px 0 6px; }
+.pts-choice { padding: 14px 16px; gap: 4px; }
+.pts-choice .choice-title { color: var(--text); }
+.pts-primary { border-color: var(--blue-lt); box-shadow: 0 0 0 1px var(--blue-lt); }

@@ -55,8 +55,14 @@ Add the questions before you publish. The page does not let you publish an assig
 The typed questions of a preflight are written on the Questions page, the same page as homework questions.
 
 - When you save a new preflight with **AI-graded questions**, **Instructor-graded questions** or **Both**, the Questions page opens. It starts with the two reading questions: the reading-time question and the reading-reflection question.
+- Each question is a card with its number, its type and its points on one line. Select **Up** or **Down** to move it, and **Remove** to take it off. You can remove any question, the two reading questions too. A removed reading question can be put back with its button in the **Add a question** row.
+- If you remove the reading-time question, the lesson report shows no **Time spent reading** panel. If you remove the reading-reflection question, the AI grader has no reflection to judge.
 - To come back later, edit the assignment and select **Open the questions page**, or select **Questions** on its row in the list.
 - Select **Save questions** to save. **Preview as a student** shows how the questions read, without the answer guidance.
+- A note above the questions shows the assignment's points and the total of the question points. When you save and the two are not equal, a box asks you what to do:
+  - The questions add up to **more**: select **Change the assignment to N points**, or **Keep M points**. If you keep them, a cadet earns question points up to M.
+  - The questions add up to **less**: no cadet can get full points. Select **Go back and fix the points**, then raise the points of a question or add a question. **Save anyway** saves the questions as they are.
+  - Closing the box saves nothing.
 - **Reading and reference file** holds the reading link, the reference file and its pages. On an AI-graded preflight, the AI grader reads these.
 - You can change the questions after the preflight is published. Cadets see a saved change straight away. When cadets have started, a saved question cannot be removed. A change to the points of a question asks you first if grades exist, and then updates those grades.
 - If somebody else saved the questions after you opened the page, your save is refused and nothing is written. Copy what you typed, then reload the page.

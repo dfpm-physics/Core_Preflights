@@ -370,7 +370,7 @@ question object. **42 of 115 written activities now carry one** (verified agains
 2026-08-11, including both Fall 2026 `preflight-02` offerings) — so the role is real and worth
 checking first, but it is still absent on most, and the fallbacks stay. Fall back to the prompt
 text, which is verbatim-identical across all 74, then to position (`q1`, `q2`) last, and say in the
-run report which signal you used. *(This said "no live activity carries a role" from 2026-07-21
+run report which signal you used. **Once any question in the list carries a `role`, roles are the whole answer:** a director may remove either reading question (2026-12-11), so a list that has roles and no `reading_time` has no Q1 — write no `reading_minutes` and do not borrow `q1` or the first question for it; the same for `reading_reflection` and the reflection judgment. *(This said "no live activity carries a role" from 2026-07-21
 until 2026-08-11, which stopped being true without anything noticing.)*
 
 ### Grading Decision — THREE STATES ONLY

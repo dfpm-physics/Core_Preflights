@@ -390,6 +390,12 @@ const unassessed = summarizeReports([
 eq('an ungraded submission is not counted as "gave no duration"',
    unassessed.reading.notStated, 0);
 
+const noQ1 = summarizeReports([
+  { ...rt(1, undefined), reading_asked: false }, { ...rt(2, undefined), reading_asked: false },
+], 2);
+eq('no reading-time question (a director removed it): nobody "gave no duration", so no panel',
+   [noQ1.reading.assessed, noQ1.reading.notStated], [0, 0]);
+
 /* ── loadAnalysis: retired by_question rows must not corrupt the panel map ─── */
 section('loadAnalysis — retired by_question rows are ignored, not merged');
 

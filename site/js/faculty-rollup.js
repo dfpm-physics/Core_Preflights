@@ -74,7 +74,7 @@ import {
   shapeOfferings, withResolvedDue, offeringSections,
   shapeOffering, shapeSubmission, artifactUrlOf, chunked, fetchAll,
   int05, writtenSignals, writtenReport, effortSignal, FREE_RESPONSE_KEY, FREE_RESPONSE_LABEL,
-  minutes, median, READING_BUCKETS, reflectionQuestionId, freeResponseQuestion, tutorRulePoints,
+  minutes, median, READING_BUCKETS, reflectionQuestionId, freeResponseQuestion, tutorRulePoints, pinnedQuestion,
 } from './schema.js';
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -351,6 +351,8 @@ export async function loadInteractionData(ctx, offeringId, studentIds) {
   // and which is the free response.
   const reflectionQid = reflectionQuestionId(found.offering?.written);
   const freeQ = freeResponseQuestion(found.offering?.written);
+  // A director may remove the reading-time question. Then no cadet was asked it, and nobody "named no duration".
+  const readingAsked = !!pinnedQuestion(found.offering?.written, 'reading_time').id;
 
   const enrollments = [];
   for (const ids of chunked(studentIds)) {
@@ -484,6 +486,7 @@ export async function loadInteractionData(ctx, offeringId, studentIds) {
       // aggregator's showcase picks — which is the part that genuinely requires an AI to have
       // looked. (Director's request, 2026-08-21.)
       reflection_response: reflectionAnswer,
+      reading_asked: readingAsked,
       // Flags an instructor has judged inapplicable, neutralized in `report_data` so every
       // consumer — the header pills, summarizeReports' counts, the per-student panel — sees the
       // corrected view without each one re-implementing the rule. See applyFlagOverrides().
@@ -868,6 +871,7 @@ export function summarizeReports(rows, possible = 2, opts = {}) {
     frUnderstanding: int05(r?.understanding),
     path:   r?.path || (r?.report_data ? 'interactive' : 'written'),
     score:  num(r?.score),
+    readingAsked: r?.reading_asked !== false,
     d:      (r?.report_data && typeof r.report_data === 'object') ? r.report_data : {},
   })).map(it => ({
     // Does an assessment exist for this student at all? Distinguishes "answered but named no
@@ -909,9 +913,11 @@ export function summarizeReports(rows, possible = 2, opts = {}) {
   //    half-answered cohort look fully measured.
   const readingVals = [];
   let readingNotStated = 0;
-  list.forEach(({ d, hasWork, path }) => {
+  list.forEach(({ d, hasWork, path, readingAsked }) => {
     const m = minutes(d.reading_minutes);
     if (m != null) { readingVals.push(m); return; }
+    // The assignment has no reading-time question (a director removed it): nobody withheld anything.
+    if (!readingAsked) return;
     // Only a student who WORKED the question set can have withheld a duration. Q1 does not
     // exist on the interactive path, so counting an artifact taker as "gave no duration" would
     // manufacture a refusal out of a question they were never asked.
