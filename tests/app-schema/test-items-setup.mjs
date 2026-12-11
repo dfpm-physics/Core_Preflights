@@ -151,7 +151,7 @@ section('the card an assignment opens on, and how a changed delivery box moves t
 section('the page: markup, wiring and the single look');
 {
   check('the section is titled in plain words', /How cadets do this work/.test(markup));
-  check('the section sits above More options', markup.indexOf('id="i-cards"') < markup.indexOf('<details class="more-options" id="i-more"'));
+  check('the section sits above Advanced settings', markup.indexOf('id="i-cards"') < markup.indexOf('<details class="more-options af-adv" id="i-more"'));
   check('the cards are a radio group the page draws from the kind\'s set', /id="i-cards" role="radiogroup"/.test(markup) && !/class="choice-card"/.test(markup) && /cardsEl\.innerHTML = state\.cards\.map\(one\)/.test(script));
   check('each card is a real button with a state a screen reader can read', /<button type="button" class="choice-card/.test(script) && /role="radio" aria-checked=/.test(script));
   check('a grayed card keeps its reason for a screen reader and for a hover', /aria-disabled="true" title="\$\{esc\(why\)\}"/.test(script) && /class="choice-why"/.test(script));
@@ -159,11 +159,11 @@ section('the page: markup, wiring and the single look');
   check('a card that is not usable does nothing', /if \(!card \|\| !card\.usable\) return;/.test(script));
   check('readForm reads the tutor flag, not a checkbox', /withTutor: pathMode === 'both' && \$\('i-delivery'\)\.value === 'typed_response'/.test(script));
   check('a changed delivery box moves the tutor flag', /pathMode = I\.modeFromDelivery\(d, pathMode\)/.test(script));
-  check('a changed grading box redraws the cards', /\$\('i-grading'\)\.addEventListener\('change', \(\) => \{ syncPoints\(\); fr\.redraw\(\); renderSetup\(\); \}\)/.test(script));
+  check('a changed grading box redraws the cards', /\$\('i-grading'\)\.addEventListener\('change', \(\) => \{ syncPoints\(\); renderSetup\(\); \}\)/.test(script));
   check('a locked shape shows why instead of the cards', /i-setup-locked/.test(script) && /cardsEl\.style\.display = locked/.test(script));
   check('the section is shown for every assignment, new or saved', /\$\('i-setup'\)\.style\.display = 'block'/.test(script));
   check('the longer explanation sits behind the shared information control, not in a card', /infoHTML\(I\.CHOOSER_HELP\[chooser\]/.test(script) && /id="i-setup-info"/.test(markup));
-  check('a new assignment is opened for setup after it is saved, with a plain line', /openForm\(created\)/.test(script) && /Saved, and not published yet\. Next: choose how cadets do this work/.test(script));
+  check('a new assignment is opened for setup after it is saved, with a plain line', /openForm\(created\)/.test(script) && /Saved, and not published yet\. Next: check how cadets do this work/.test(script));
   check('the questions card links to the questions page and counts them', /questions\.html\?a=/.test(script) && /countQuestionsAndKeys/.test(script));
   check('a failed count says so, never zero', /could not be counted/.test(script));
   check('the section never opens More options for a control that is not in it', /\$\('i-more'\)\.contains\(el\)/.test(script));
@@ -171,7 +171,7 @@ section('the page: markup, wiring and the single look');
   check('the cadets\' chooser still uses the same classes', /class="choice-card"/.test(lessons) && /class="choice-grid"/.test(lessons));
   check('the cards add a selected state and a grayed state to that look', /\.choice-card\.selected/.test(css) && /\.choice-card\.is-off/.test(css));
   check('the file drop is in the tutor card, with a button for the keyboard', /id="i-drop"/.test(markup) && /Drop the tutor setup file here/.test(markup) && /id="i-drop-pick"[^>]*>Choose file</.test(markup));
-  check('the hand-entry boxes sit under a closed disclosure', /<details class="more-options" id="i-hand"[^>]*>\s*<summary>Enter the details by hand<\/summary>/.test(markup) && !/id="i-hand"[^>]* open/.test(markup));
+  check('the hand-entry boxes sit under a closed disclosure', /<details class="more-options" id="i-hand"[^>]*>\s*<summary>Enter the tutor details by hand<\/summary>/.test(markup) && !/id="i-hand"[^>]* open/.test(markup));
   check('the drop zone and the boxes show only when a tutor is on the item', /\$\('i-tutor-setup'\)\.style\.display = tutorOn && !locked/.test(script) && /\$\('i-hand'\)\.style\.display = tutorOn/.test(script));
   check('a refusal about a tutor box opens the disclosure', /\$\('i-hand'\)\.contains\(el\)/.test(script));
 }
@@ -197,10 +197,10 @@ section('the page\'s own chooseMode, run against stand-ins');
     choose(id);
     return { delivery: el['i-delivery'].value, grading: el['i-grading'].value, mode: pathMode, fr: log.fr };
   }
-  eq('AI-graded questions from the tutor', drive('ai', { delivery: 'interactive_tutor', grading: 'effort' }), { delivery: 'typed_response', grading: 'ai_drafted', mode: 'questions', fr: ['set', 'redraw'] });
-  eq('Instructor-graded questions from Both', drive('human', { delivery: 'typed_response', grading: 'ai_drafted', withTutor: true }), { delivery: 'typed_response', grading: 'human_graded', mode: 'questions', fr: ['set', 'redraw'] });
+  eq('AI-graded questions from the tutor', drive('ai', { delivery: 'interactive_tutor', grading: 'effort' }), { delivery: 'typed_response', grading: 'ai_drafted', mode: 'questions', fr: [] });
+  eq('Instructor-graded questions from Both', drive('human', { delivery: 'typed_response', grading: 'ai_drafted', withTutor: true }), { delivery: 'typed_response', grading: 'human_graded', mode: 'questions', fr: [] });
   eq('Interactive tutor from a typed response', drive('tutor', { delivery: 'typed_response', grading: 'ai_drafted' }), { delivery: 'interactive_tutor', grading: 'effort', mode: 'tutor', fr: [] });
-  eq('Both from the tutor', drive('both', { delivery: 'interactive_tutor', grading: 'effort' }), { delivery: 'typed_response', grading: 'ai_drafted', mode: 'both', fr: ['set', 'redraw'] });
+  eq('Both from the tutor', drive('both', { delivery: 'interactive_tutor', grading: 'effort' }), { delivery: 'typed_response', grading: 'ai_drafted', mode: 'both', fr: [] });
   eq('Auto-graded questions on homework', drive('auto', { delivery: 'in_person', grading: 'hand_entered', kind: 'homework' }), { delivery: 'online_questions', grading: 'auto_checked', mode: 'questions', fr: [] });
   eq('Auto-graded questions on a quiz does nothing (grayed)', drive('auto', { delivery: 'elsewhere', grading: 'imported', kind: 'quiz' }), { delivery: 'elsewhere', grading: 'imported', mode: 'questions', fr: [] });
   eq('Auto-graded questions on a quiz that already has it stays usable', drive('auto', { delivery: 'online_questions', grading: 'auto_checked', kind: 'quiz', saved: true }), { delivery: 'online_questions', grading: 'auto_checked', mode: 'questions', fr: [] });
@@ -296,7 +296,9 @@ section('what an AI-graded setting still lacks is said plainly');
   eq('nothing is said for the reading-time question', I.aiGuidanceGap(ai, { questions: [q({ role: 'reading_time' })] }), '');
   eq('nothing is said when a person grades', I.aiGuidanceGap({ ...ai, grading: 'human_graded' }, { questions: [q({})] }), '');
   eq('nothing is said with no editor', I.aiGuidanceGap(ai, null), '');
-  check('the page shows it in a status box and refreshes it as the questions change', /id="i-ai-gap"[^>]*role="status"/.test(markup) && /onChange: \(\) => renderAiGap\(\)/.test(script) && /renderAiGap\(\);\s*const panel/.test(script));
+  // The questions, and this note with them, are on the Questions page since 2026-12-11. The editor's changes refresh it.
+  const qpage = readFileSync(resolve(REPO, 'site/faculty/questions.html'), 'utf8');
+  check('the Questions page shows it in a status box and refreshes it as the questions change', /id="w-ai-gap" role="status"/.test(qpage) && /onChange: syncWritten/.test(qpage) && /I\.aiGuidanceGap\(\{ delivery: 'typed_response', grading: item\.grading \}, ed\)/.test(qpage));
   check('it never blocks a save (checkForm is not given it)', !/aiGuidanceGap/.test(src.slice(src.indexOf('export function checkForm('), src.indexOf('export function checkForm(') + 3500)));
 }
 

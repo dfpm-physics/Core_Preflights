@@ -240,10 +240,10 @@ for (const [policy, grading] of [['choice', 'human_graded'], ['choice', 'ai_draf
 /* ───────────────────────────────────────────────────────────────────────────────────────── */
 section('updateItem: add a tutor beside a typed response, change who earns credit');
 const typedItem = (o = {}) => ({ offeringId: 'o-1', assignmentId: 'a-1', slug: 'x', title: 'Circuits', isNew: true, points: 2, position: null, opensAt: null, updatedAt: null,
-  paths: [{ delivery: 'typed_response', grading: 'human_graded', modality: 'written', role: 'graded', activityId: 'act-w', slug: 'gate-x-written-aaaaaaaa', order: 0, content: { questions: [] } }], ...o });
+  paths: [{ delivery: 'typed_response', grading: 'human_graded', modality: 'written', role: 'graded', activityId: 'act-w', slug: 'gate-x-written-aaaaaaaa', order: 0, title: 'Circuits', content: { questions: [] } }], ...o });
 const duoItem = (roles = { typed: 'graded', tutor: 'graded' }, o = {}) => typedItem({
   paths: [
-    { delivery: 'typed_response', grading: 'human_graded', modality: 'written', role: roles.typed, activityId: 'act-w', slug: 'gate-x-written-aaaaaaaa', order: 0, content: { questions: [] } },
+    { delivery: 'typed_response', grading: 'human_graded', modality: 'written', role: roles.typed, activityId: 'act-w', slug: 'gate-x-written-aaaaaaaa', order: 0, title: 'Circuits', content: { questions: [] } },
     { delivery: 'interactive_tutor', grading: 'effort', modality: 'interactive', role: roles.tutor, activityId: 'act-t', slug: 'tutor-1', order: 1, availableAfter: 'always', isVisible: true, content: { artifact_url: 'https://example.test/t' } },
   ], ...o });
 const FRESH = { 'assignment_offerings.select': { id: 'o-1', entered_on_new_page: true } };

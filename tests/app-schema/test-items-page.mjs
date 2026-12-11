@@ -68,22 +68,22 @@ section('the policy hash matches the final script');
   check('the inline module script is allowed by hash', meta.includes(`'${hash}'`));
 }
 
-section('a new assignment opens short, and the new fields sit behind More options');
+section('a new assignment opens short, and the rare fields sit under Advanced settings');
 {
   const modal = markup.slice(markup.indexOf('id="item-modal"'), markup.indexOf('id="dest-modal"'));
-  const moreAt = modal.indexOf('<details class="more-options" id="i-more"');  // More options; the tutor boxes sit in an earlier disclosure of their own
+  const moreAt = modal.indexOf('<details class="more-options af-adv" id="i-more"');  // More options; the tutor boxes sit in an earlier disclosure of their own
   const more = modal.slice(moreAt, modal.indexOf('</details>', moreAt));
-  const before = modal.slice(0, modal.indexOf('<details class="more-options" id="i-more"'));
+  const before = modal.slice(0, modal.indexOf('<details class="more-options af-adv" id="i-more"'));
   for (const id of ['i-title', 'i-kind', 'i-points', 'i-alldate']) check(`#${id} is in the short form`, before.includes(`id="${id}"`));
   for (const id of ['i-num', 'i-release', 'i-opens', 'i-openst'])
     check(`#${id} is under More options`, more.includes(`id="${id}"`) && !before.includes(`id="${id}"`));
   // The tutor, credit and choice controls moved out of More options into the setup section (2026-11-06).
-  const setup = modal.slice(modal.indexOf('id="i-setup"'), modal.indexOf('id="i-written"'));
+  const setup = modal.slice(modal.indexOf('id="i-setup"'), modal.indexOf('aria-label="Due date"'));
   for (const id of ['i-policy', 'i-switch', 'i-islug', 'i-iurl', 'i-ititle', 'i-idesc', 'i-swap'])
     check(`#${id} is in the setup section, in view and not under More options`, setup.includes(`id="${id}"`) && !more.includes(`id="${id}"`));
   check('the "Also offer an interactive tutor" checkbox is gone', !/i-withtutor|Also offer an interactive tutor/.test(html));
   check('More options starts closed', /<details[^>]*id="i-more"(?![^>]*\bopen\b)/.test(modal));
-  check('the setup section starts hidden and sits above More options', /id="i-setup" style="display:none/.test(modal) && modal.indexOf('id="i-setup"') < modal.indexOf('<details class="more-options" id="i-more"'));
+  check('the setup section starts hidden and sits above More options', /id="i-setup" style="display:none/.test(modal) && modal.indexOf('id="i-setup"') < modal.indexOf('<details class="more-options af-adv" id="i-more"'));
   check('the tutor controls start hidden', /id="i-twopath"[^>]*display:none/.test(setup) && /id="i-interactive"[^>]*display:none/.test(setup));
   check('the release boxes start hidden', /id="i-opens-wrap" style="display:none/.test(more) && /id="i-openst-wrap" style="display:none/.test(more));
 }
@@ -95,10 +95,10 @@ section('the rules the page keeps');
   check('the page never writes a literal publish true', !/is_published:\s*true/.test(script));
   {
     const modal = markup.slice(markup.indexOf('id="item-modal"'), markup.indexOf('id="dest-modal"'));
-    const before = modal.slice(0, modal.indexOf('<details class="more-options" id="i-more"'));
-    const after = modal.slice(modal.indexOf('</details>', modal.indexOf('<details class="more-options" id="i-more"')));
+    const before = modal.slice(0, modal.indexOf('<details class="more-options af-adv" id="i-more"'));
+    const after = modal.slice(modal.indexOf('</details>', modal.indexOf('<details class="more-options af-adv" id="i-more"')));
     check('the publish control is a checkbox outside More options, so it is always in view',
-      /<input type="checkbox" id="i-publish">/.test(modal) && !modal.slice(modal.indexOf('<details class="more-options" id="i-more"'), modal.indexOf('</details>', modal.indexOf('<details class="more-options" id="i-more"'))).includes('id="i-publish"')
+      /<input type="checkbox" id="i-publish" class="opt-input" role="switch">/.test(modal) && !modal.slice(modal.indexOf('<details class="more-options af-adv" id="i-more"'), modal.indexOf('</details>', modal.indexOf('<details class="more-options af-adv" id="i-more"'))).includes('id="i-publish"')
       && (before.includes('id="i-publish"') || after.includes('id="i-publish"')));
     check('it sits before the Save button', modal.indexOf('id="i-publish"') < modal.indexOf('id="im-save"'));
     check('the old line saying saving keeps it unpublished is gone', !/Saving keeps the assignment unpublished/.test(markup));

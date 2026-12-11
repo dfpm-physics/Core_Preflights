@@ -27,9 +27,9 @@
 
 import { NEW_PAGE_COLUMN, publishRefusalMessage } from './new-page-guard.js';
 import { dueRowsFor, defaultDueFrom, dueByDayRow, toEditorDue, pointsChanged, retroactivelyUpdateGrades } from './faculty-lessons.js';
-import { contentFromEditor, checkEditor, missingGuidance, REMOVAL_LOCKED_NOTE } from './free-response.js';
+import { contentFromEditor, checkEditor, missingGuidance, REMOVAL_LOCKED_NOTE, emptyEditor } from './free-response.js';
 import { rolesFor, policyFromRoles, POLICIES } from './lesson-link.js';
-import { LOOKAHEAD_DAYS } from './schema.js';
+import { LOOKAHEAD_DAYS, ACCESS_OPEN, ACCESS_BY_PERMISSION } from './schema.js';
 
 /* ══════════════════════════════════════════════════════════════════════════════
  * Delivery and grading
@@ -282,7 +282,7 @@ export function aiGuidanceGap(setting, editor) {
   if (!setting || setting.delivery !== 'typed_response' || setting.grading !== 'ai_drafted' || !editor) return '';
   const n = missingGuidance(editor).length;
   if (!n) return '';
-  return `AI-graded questions need a description of a good answer on each question worth points, because the AI draft is checked against it. ${n === 1 ? '1 question has' : `${n} questions have`} none yet. Add them in the questions box below.`;
+  return `AI-graded questions need a description of a good answer on each question worth points, because the AI draft is checked against it. ${n === 1 ? '1 question has' : `${n} questions have`} none yet. Add them in each question below.`;
 }
 
 /** What choosing a card sets: { delivery, grading, withTutor }. */
@@ -521,6 +521,13 @@ export function meetingDays(sections) {
  */
 export const isTwoTrack = (sections) => { const d = meetingDays(sections); return d.includes('M') && d.includes('T'); };
 
+/** True when a schedule gives the tracks different dates (or dates some tracks and not others): the form then shows the track dates open. */
+export function tracksDiffer(sched, sections) {
+  if (!sched || !isTwoTrack(sections)) return false;
+  const given = meetingDays(sections).map(d => sched.dayDates?.[d] || '');
+  return given.some(Boolean) && new Set(given).size > 1;
+}
+
 /**
  * The date for each meeting day of a two-track course, as typed. When some days have a date and others do not,
  * the missing days take the typed date ONLY if the person ticked that both tracks get the same date; otherwise
@@ -758,7 +765,7 @@ export function checkForm(form, { kinds = [], sections = [], slugFrozen = false,
   if (String(form.description || '').length > 2000) out.push('Keep the description under 2000 characters.');
   if (!kinds.some(k => k.id === form.kindId)) out.push('Choose a kind.');
   if (!lockedPath) {
-    if (!pairAllowed(form.delivery, form.grading)) out.push('That delivery and grading do not go together.');
+    if (!pairAllowed(form.delivery, form.grading)) out.push('That delivery and grading do not go together. Pick one of the cards under "How cadets do this work".');
     if ((form.delivery === 'interactive_tutor' || wantsTwoPaths(form)) && !slugFrozen) {
       if (!/^[a-z0-9-]+$/.test(String(form.interactiveSlug || '').trim())) {
         out.push('The interactive tutor needs its id: lowercase letters, numbers and hyphens, the same id the lesson posts to.');
@@ -858,55 +865,33 @@ export function checkForm(form, { kinds = [], sections = [], slugFrozen = false,
  * ════════════════════════════════════════════════════════════════════════════ */
 
 /**
- * The form shows title, kind, points and one due date. Everything else sits behind a closed "More options" control:
- * the description, how the work is done and graded, the tutor id and link, late work, bonus, Counts at Prog, the
- * deadline time, a date for each track, and a date for one section.
+ * The form shows the basics, how cadets do the work, the due date (with a date for each track) and the grading options
+ * (late work, extra credit, Counts at Prog). The settings most assignments never need sit behind a closed "Advanced
+ * settings" control: the description, the assignment number, a limit on attempts, the deadline time, when cadets can see
+ * it, and a date for one section. How the work is done and graded is chosen on the cards; the questions, with the reading
+ * link and the reference file of a typed response, are written on the Questions page.
  *
  * A saved assignment opens with the control already open when ANY of those holds something other than its default,
- * so a value that is set is never hidden from the person editing it. The defaults are: no description, the delivery and
- * grading the kind fills in, late work accepted, not bonus, not counted at Prog, 23:59, and no date that differs
- * between tracks or sections. Pure.
+ * so a value that is set is never hidden from the person editing it. The defaults are: no description, no number, no
+ * limit on attempts, the rolling release, 23:59, and no date of its own for a section. Pure.
  *
  * @param {object|null} item     the saved assignment, or null for a new one (a new form is closed)
- * @param {object} ctx           { prefill: prefillFromKind(its kind), kind: its kind row (optional; the cards then show delivery and grading), sections, sched: scheduleToForm(...) }
+ * @param {object} ctx           { sections, sched: scheduleToForm(...) } (prefill and kind are accepted and no longer used)
  */
-/** Whether a stored typed-response set holds a value in the reading fields, or has a standard question turned off.
- *  A value that is set is never hidden, and a switch that is off is a setting too. */
-function typedFieldsSet(content) {
-  const c = content || {};
-  if (['reference_pdf', 'reference_pages', 'reading_link'].some(k => String(c[k] ?? '').trim())) return true;
-  const roles = new Set((Array.isArray(c.questions) ? c.questions : []).map(q => q?.role));
-  return !(roles.has('reading_time') && roles.has('reading_reflection'));
-}
-
-export function needsMoreOptions(item, { prefill = null, kind = null, sections = [], sched = null } = {}) {
+export function needsMoreOptions(item, { sched = null } = {}) {
   if (!item) return false;
   if (String(item.description || '').trim()) return true;
-  if (item.lateAllowed === false || item.isBonus || item.progIncluded) return true;
-  const paths = item.paths || [];
-  // A tutor and a two-path setup are shown on the cards, so they do not open this by themselves. Any other shape does: the note says so.
-  const tutors = paths.filter(x => x.modality === 'interactive');
-  if (!(paths.length === 1 || (paths.length === 2 && tutors.length === 1))) return true;
   if (item.attemptLimit != null) return true;                 // a limit on attempts lives in there
   if (item.position != null || item.opensAt) return true;   // an assignment number or a fixed opening date lives in there
-  const p = paths.find(x => x.modality !== 'interactive');   // the typed side; a tutor alone has none
-  if (p && p.delivery === 'typed_response' && p.modality === 'written' && typedFieldsSet(p.content)) return true;   // reading fields, or a switch turned off
-  // With the kind known, the cards show the setting (a setting that is none of them is named there), so it does not open this.
-  if (!kind && p && prefill && (p.delivery !== prefill.delivery || p.grading !== prefill.grading)) return true;
   if (sched) {
     if (sched.time && sched.time !== DEFAULT_TIME) return true;
     if (Object.values(sched.sectionDates || {}).some(Boolean)) return true;
-    if (isTwoTrack(sections)) {
-      const days = meetingDays(sections);
-      const given = days.map(d => sched.dayDates?.[d]).filter(Boolean);
-      if (given.length && (given.length < days.length || new Set(given).size > 1)) return true;
-    }
   }
   return false;
 }
 
 /**
- * Which hidden field a problem sentence from checkForm() is about: an element id inside "More options", or '' when
+ * Which hidden field a problem sentence from checkForm() is about: an element id inside "Advanced settings", or '' when
  * the sentence is about a field that is always shown. The page opens the control and points at that field.
  */
 export function moreOptionsTarget(problem) {
@@ -915,14 +900,12 @@ export function moreOptionsTarget(problem) {
   if (/tutor link/i.test(t)) return 'i-iurl';
   if (/time must look like|does not exist in Mountain time/i.test(t)) return 'i-time';
   if (/description/i.test(t)) return 'i-desc';
-  if (/delivery and grading/i.test(t)) return 'i-delivery';
   if (/section date/i.test(t)) return 'i-sections';
   if (/assignment number/i.test(t)) return 'i-num';
   if (/number of attempts/i.test(t)) return 'i-attempts';
   if (/it opens|time to open|to open\./i.test(t)) return 'i-opens';
   if (/earns credit|only practice|which path/i.test(t)) return 'i-policy';
   if (/once a cadet commits/i.test(t)) return 'i-switch';
-  if (/reading link|reference file/i.test(t)) return 'i-written-more';
   if (/-day date|due on different days|Both tracks get the same date/i.test(t)) return 'i-daybox';
   return '';
 }
@@ -1099,8 +1082,17 @@ function newPathContent(form) {
   if (form.delivery === 'interactive_tutor') {
     return { artifact_url: String(form.interactiveUrl || '').trim() || null, description: String(form.interactiveDesc || '').trim() || null };
   }
-  if (isTypedResponse(form.delivery) && form.freeResponse) return contentFromEditor(form.freeResponse, { keepKeys: true });
+  // A typed response made on the Assignments page starts from the usual set (the two reading questions). Its questions are
+  // written afterwards on the Questions page; a form that carries an editor (a test, or an older route) is used as it is.
+  if (isTypedResponse(form.delivery)) return contentFromEditor(form.freeResponse || starterEditor(form), { keepKeys: true });
   return {};
+}
+
+/** The question set a new typed response starts with, holding the form's access setting. */
+export function starterEditor(form = {}) {
+  const ed = emptyEditor();
+  ed.access = form.access === ACCESS_BY_PERMISSION ? ACCESS_BY_PERMISSION : ACCESS_OPEN;
+  return ed;
 }
 
 /**
@@ -1309,6 +1301,82 @@ export function opensUnchanged(item, form) {
  * roles and trim fields on a set the person never touched.
  */
 export const contentSnapshot = (editor) => JSON.stringify(contentFromEditor(editor, { keepKeys: false }));
+
+/**
+ * The settings of a typed response that the Assignments page still holds, saved by themselves: its access (open, or by
+ * the instructor's permission) and its title, which follows the assignment's. The questions are written on the Questions
+ * page, so only these fields change. The stored content is read again just before the write, so questions saved meanwhile
+ * on the Questions page are kept. Returns an error or null. `access` undefined means the form did not say; it is then kept.
+ */
+export async function saveAccess(db, path, access, title) {
+  const patch = {};
+  const t = title == null ? null : String(title).trim();
+  if (t && (path.title || '') !== t) patch.title = t;
+  if (access !== undefined && access !== null) {
+    const want = access === ACCESS_BY_PERMISSION ? ACCESS_BY_PERMISSION : ACCESS_OPEN;
+    const had = path.content?.access === ACCESS_BY_PERMISSION ? ACCESS_BY_PERMISSION : ACCESS_OPEN;
+    if (want !== had) {
+      const r = await db.from('activities').select('content,updated_at').eq('id', path.activityId).maybeSingle();
+      if (r.error) return r.error;
+      if (!r.data) return { message: 'The typed response of this assignment no longer exists. Reload the page.' };
+      patch.content = { ...(r.data.content || {}), access: want };
+      // The write is guarded on the row as read, so questions saved on the Questions page in between are never overwritten.
+      const u = await db.from('activities').update(patch).eq('id', path.activityId).eq('updated_at', r.data.updated_at).select('id');
+      if (u.error) return u.error;
+      if (!u.data || u.data.length !== 1) return { message: 'The questions of this assignment were saved by someone else while this saved. The access setting was not changed. Reload the page and save again.' };
+      return null;
+    }
+  }
+  if (!Object.keys(patch).length) return null;
+  const u = await db.from('activities').update(patch).eq('id', path.activityId);
+  return u.error || null;
+}
+
+/**
+ * Save the questions of a typed response from the Questions page. `target` is { offeringId, activityId, updatedAt, points,
+ * questions } as the page read it (questions: the stored list); `editor` is the question editor.
+ *
+ * The same rules as a save from the Assignments page: every check first; a stored question cannot be dropped once the
+ * assignment has work; a change to question points on graded work is asked first ({ needsPointsConfirm }), and then the
+ * grades already given are rewritten. The write is guarded on the activity's `updated_at`, so a save over a newer one is
+ * refused ({ error: CHANGED_ERROR }) and nothing is written.
+ * @returns {Promise<{ error: object|null, problems?: string[], needsPointsConfirm?: object, rescored?: number, unchanged?: boolean }>}
+ */
+export async function saveWrittenQuestions(db, target, editor, ack = null) {
+  const problems = checkEditor(editor);
+  if (problems.length) return { error: null, problems };
+  if (editor.baseline && editor.baseline === contentSnapshot(editor)) return { error: null, unchanged: true };
+  // Without the time the row was read at, a save could overwrite a newer one unseen. Refuse instead.
+  if (!target.updatedAt) return { error: CHANGED_ERROR };
+  const content = contentFromEditor(editor, { keepKeys: false });
+  const prevQs = target.questions || [];
+  const kept = new Set(content.questions.map(q => q.id));
+  const dropped = prevQs.filter(q => q?.id && !kept.has(q.id));
+  const qPointsMove = pointsChanged(prevQs, content.questions);
+  if (dropped.length || (qPointsMove && !ack?.points)) {
+    const w = await countWork(db, target.offeringId);
+    if (w.error) return { error: w.error };
+    if (dropped.length && (w.submissions || w.grades)) {
+      return { error: { message: `${REMOVAL_LOCKED_NOTE} (${dropped.length === 1 ? 'One question' : dropped.length + ' questions'} would have gone; ${w.submissions} submission${w.submissions === 1 ? '' : 's'} and ${w.grades} grade${w.grades === 1 ? '' : 's'} exist.) Nothing was changed.` } };
+    }
+    if (qPointsMove && !ack?.points && w.grades) {
+      return { error: null, needsPointsConfirm: { grades: w.grades, submissions: w.submissions, from: Number(target.points), to: Number(target.points), assignmentPoints: false, questionPoints: true } };
+    }
+  }
+  const u = await db.from('activities').update({ content }).eq('id', target.activityId).eq('updated_at', target.updatedAt).select('id,updated_at');
+  if (u.error) return { error: u.error };
+  if (!u.data || u.data.length !== 1) return { error: CHANGED_ERROR };
+  let rescored = 0;
+  if (qPointsMove) {
+    try {
+      rescored = await retroactivelyUpdateGrades(target.offeringId, content.questions, Number(target.points));
+    } catch (e) {
+      return { error: { message: 'The questions were saved, but the grades already given could not be updated to the new question points ('
+        + (e?.message || 'unknown error') + '). Some grades still hold the old values.' }, saved: true, updatedAt: u.data[0].updated_at };
+    }
+  }
+  return { error: null, rescored, updatedAt: u.data[0].updated_at };
+}
 
 /**
  * Of the active cadets in the given sections, how many have committed this assignment and how many have not.
@@ -1684,6 +1752,9 @@ export async function updateItem(db, ctx, item, form, ack = null) {
     if (isTypedResponse(form.delivery) && single.modality === 'written' && form.freeResponse) {
       const e = await saveQuestions(single);
       if (e) return partial(e);
+    } else if (isTypedResponse(form.delivery) && single.modality === 'written') {
+      const e = await saveAccess(db, single, form.access, form.title);
+      if (e) return partial(e);
     }
     if (wantTwo && single.modality === 'written') {
       const e = await addTutorPath(db, item, form, single);
@@ -1718,6 +1789,9 @@ export async function updateItem(db, ctx, item, form, ack = null) {
     }
     if (form.freeResponse) {
       const e = await saveQuestions(typed);
+      if (e) return partial(e);
+    } else {
+      const e = await saveAccess(db, typed, form.access, form.title);
       if (e) return partial(e);
     }
     if (wantTwo) {

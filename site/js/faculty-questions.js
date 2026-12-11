@@ -630,7 +630,7 @@ export function questionError(error) {
 
 const ITEM_SELECT =
   `id,points_possible,is_published,${NEW_PAGE_COLUMN},course_offering_id,assignments(title,slug),` +
-  'offering_activities(position,delivery,grading,activities(id,slug,modality))';
+  'offering_activities(position,delivery,grading,activities(id,slug,modality,title,content,updated_at))';
 
 /**
  * Load one item and what the page needs to decide whether questions can be entered on it.
@@ -643,9 +643,25 @@ export async function loadItem(db, offeringId) {
   if (!r.data) return { item: null };
   const d = r.data;
   const paths = [...(d.offering_activities || [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-    .map(p => ({ delivery: p.delivery, grading: p.grading, activityId: p.activities?.id, slug: p.activities?.slug, modality: p.activities?.modality }));
+    .map(p => ({ delivery: p.delivery, grading: p.grading, activityId: p.activities?.id, slug: p.activities?.slug, modality: p.activities?.modality,
+      content: p.activities?.content || null, activityUpdatedAt: p.activities?.updated_at || null }));
   const isNew = d[NEW_PAGE_COLUMN] === true;
   const path = paths.length === 1 ? paths[0] : null;
+  // A typed response (a preflight) keeps its questions in its activity's content, and they are written here too. It may stand
+  // alone, or sit beside a tutor. Unlike questions answered on the site, they can still be changed once it is published.
+  const typedPaths = paths.filter(p => p.delivery === 'typed_response' && p.modality === 'written');
+  const typed = typedPaths.length === 1 && (paths.length === 1 || (paths.length === 2 && paths.some(p => p.modality === 'interactive'))) ? typedPaths[0] : null;
+  if (typed) {
+    return {
+      item: {
+        mode: 'written', offeringId: d.id, title: d.assignments?.title || '', slug: d.assignments?.slug || '',
+        points: Number(d.points_possible), isNew, isPublished: d.is_published === true,
+        courseOfferingId: d.course_offering_id, paths, path: typed,
+        activityId: typed.activityId, activityUpdatedAt: typed.activityUpdatedAt, content: typed.content || {},
+        grading: typed.grading, withTutor: paths.length === 2, reason: null,
+      },
+    };
+  }
   let reason = null;
   // Which page first entered the item is not a reason to refuse: questions and answer keys live in their own tables, which
   // the older page never wrote, and no database rule looks at the marker any more. `isNew` is still reported.
@@ -654,7 +670,7 @@ export async function loadItem(db, offeringId) {
   else if (path.delivery !== 'online_questions') reason = 'This assignment is not delivered as questions on the site, so it has no questions to enter.';
   return {
     item: {
-      offeringId: d.id, title: d.assignments?.title || '', slug: d.assignments?.slug || '',
+      mode: 'questions', offeringId: d.id, title: d.assignments?.title || '', slug: d.assignments?.slug || '',
       points: Number(d.points_possible), isNew, isPublished: d.is_published === true,
       courseOfferingId: d.course_offering_id, paths, path,
       activityId: path?.activityId || null, grading: path?.grading || null, reason,

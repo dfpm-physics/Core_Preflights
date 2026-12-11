@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-H/j87O8F4k/ryOPzXnNN33i/fee8rqODREp9LnRnqwo=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-8hd6gSHpWJDOzVcCqgsaGXj94yYNrq/aUEI3ethcR7U=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Questions · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -235,6 +235,11 @@
     import { mathHtml, typesetMath } from '../js/math-text.js';
     import * as SA from '../js/symbolic-answer.js';
     import * as SV from '../js/symbolic-view.js';
+    import * as I from '../js/faculty-items.js';
+    import { mountFreeResponse, loadManifest } from '../js/free-response-ui.js';
+    import { editorFromContent, applyKeys, contentFromEditor, questionPoints } from '../js/free-response.js';
+    import { loadQuestionKeys } from '../js/faculty-lessons.js';
+    import { previewHtml as typedPreviewHtml } from '../js/question-preview.js';
 
     const ctx = await bootstrap({ require: 'faculty' });
     runPage(ctx, init);
@@ -282,6 +287,7 @@
         return;
       }
       item = r.item;
+      if (item.mode === 'written') return loadWritten();
       if (item.reason) {
         root.innerHTML = head(back, esc(item.title)) + `<div class="alert alert-warn" id="no-questions">${esc(item.reason)}</div>`;
         return;
@@ -386,6 +392,123 @@
         (live.length ? live.map((q, i) => Q.previewHtml(q, i + 1)).join('<hr>') : '<p class="muted">No questions yet.</p>');
       box.style.display = 'block';
       typesetMath(box);
+    }
+
+    /* ── Typed questions (a preflight) ─────────────────────────────────────
+     * A typed response keeps its questions in its activity's content. They are written here with the same editor the
+     * Assignments page used to hold, and saved by faculty-items.js saveWrittenQuestions: the same checks, the same rule that
+     * a saved question stays once there is work, the same question on points already graded. Unlike questions answered on
+     * the site, these can still be changed once the assignment is published. */
+    let fr = null;                 // the typed-question editor
+    let writtenSeq = 0;            // a key read that returns after the page was drawn again is ignored
+    const writtenDirty = () => !!(fr && fr.get() && fr.get().baseline && fr.get().baseline !== I.contentSnapshot(fr.get()));
+    window.addEventListener('beforeunload', (e) => { if (writtenDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+    async function loadWritten(notice = '') {
+      const root = $('main');
+      const seq = ++writtenSeq;
+      const sub = `${esc(item.title)} · cadets type their answers`;
+      const actions = `<div class="row" style="gap:8px;flex-wrap:wrap">${back}
+        <button class="btn btn-ghost" id="pv-btn" type="button">Preview as a student</button>
+        <button class="btn btn-primary" id="w-save-top" type="button">Save questions</button></div>`;
+      const aiGraded = item.grading === 'ai_drafted';
+      root.innerHTML = head(actions, sub)
+        + `<div class="alert alert-info" id="points-note"></div>`
+        + (item.isPublished ? `<div class="alert alert-warn" id="published-note">This assignment is published. Cadets see a saved change to these questions straight away.</div>` : '')
+        + `<div class="alert alert-success" id="w-notice" style="display:${notice ? 'block' : 'none'}">${esc(notice)}</div>`
+        + `<div class="alert alert-error" id="w-error" style="display:none"></div>`
+        + `<div class="alert alert-info" id="w-ai-gap" role="status" style="display:none"></div>`
+        + `<div class="q-written card" id="w-editor"></div>`
+        + `<details class="more-options" id="w-more-box" style="margin-top:14px"><summary>Reading and reference file${aiGraded ? ' (the AI grader reads these)' : ''}</summary><div id="w-more"></div></details>`
+        + `<div class="row" style="justify-content:flex-end;gap:10px;margin:14px 0 4px"><span class="muted" id="w-state" style="margin-right:auto;align-self:center"></span>
+            <button class="btn btn-primary" id="w-save" type="button">Save questions</button></div>`
+        + `<div id="pv-all" style="display:none;margin-top:18px"></div>`;
+      root.dataset.drawn = String((Number(root.dataset.drawn) || 0) + 1);   // a test waits on this changing
+      fr = mountFreeResponse($('w-editor'), { moreHost: $('w-more'), aiDrafted: () => aiGraded, onChange: syncWritten });
+      loadManifest().then(list => fr && fr.setManifest(list));
+      const ed = editorFromContent(item.content || {}, null);
+      ed.baseline = I.contentSnapshot(ed);
+      ed.keyState = 'pending'; ed.idsState = 'pending';
+      fr.set(ed);
+      $('w-more-box').open = !!(ed.reading_link || ed.reference_pdf);
+      $('w-save').addEventListener('click', saveWritten);
+      $('w-save-top').addEventListener('click', saveWritten);
+      $('pv-btn').addEventListener('click', toggleWrittenPreview);
+      $('w-editor').addEventListener('input', syncWritten);
+      $('w-editor').addEventListener('change', syncWritten);
+      syncWritten();
+      // Work on the item locks the saved questions (none may be removed); the save checks again.
+      I.countWork(db, item.offeringId).then(w => {
+        if (seq !== writtenSeq || fr.get() !== ed || w.error || !(w.submissions || w.grades)) return;
+        ed.workLocked = true; fr.redraw();
+      });
+      // The answer guidance lives in the staff-only key table and arrives after the editor is usable, exactly as it did on the
+      // Assignments page: a box typed in before it arrives is named, a failed read blanks the boxes and refuses a save that touches them.
+      const settle = (r, ids) => {
+        if (seq !== writtenSeq || fr.get() !== ed) return;
+        if (ids.error) ed.idsState = 'failed'; else ed.idsState = 'ok';
+        if (r.error) {
+          ed.keyState = 'failed'; applyKeys(ed, {}, ids.qids);
+          showWrittenError('The saved answer guidance could not be read, so those boxes are blank. A save that changes guidance in a saved question is refused until the page is reloaded; everything else still saves.');
+        } else {
+          ed.keyState = 'ok'; applyKeys(ed, r.keys, ids.qids);
+          if (ed.keyConflicts?.length) showWrittenError('You typed in the guidance of ' + ed.keyConflicts.map(c => 'question ' + c.n).join(', ') + ' before the saved guidance loaded. Saving replaces the saved guidance there with what you typed.');
+        }
+        if (ids.error) showWrittenError('The ids of the saved questions could not be read, so no question can be added until the page is reloaded.');
+        fr.redraw(); syncWritten();
+      };
+      Promise.all([loadQuestionKeys(item.activityId), I.loadQuestionIds(db, item.activityId)]).then(([r, ids]) => settle(r, ids))
+        .catch((e) => settle({ error: e || { message: 'read failed' } }, { error: e || { message: 'read failed' }, qids: [] }));
+    }
+    function showWrittenError(t) { const e = $('w-error'); if (!e) return; e.textContent = t; e.style.display = t ? 'block' : 'none'; }
+    function syncWritten() {
+      const ed = fr && fr.get(); if (!ed || !$('points-note')) return;
+      const sum = questionPoints(ed);
+      $('points-note').innerHTML = `This assignment is worth <strong id="item-points">${esc(String(item.points))}</strong> points, set on the Assignments page.
+        Its questions add up to <strong id="w-sum">${esc(String(Math.round(sum * 100) / 100))}</strong>.${sum !== Number(item.points) ? ' The two need not be equal: a cadet earns the question points, up to the assignment\'s points.' : ''}`;
+      const gap = I.aiGuidanceGap({ delivery: 'typed_response', grading: item.grading }, ed);
+      $('w-ai-gap').textContent = gap; $('w-ai-gap').style.display = gap ? 'block' : 'none';
+      $('w-state').textContent = writtenDirty() ? 'You have changes that are not saved.' : 'Everything is saved.';
+    }
+    function toggleWrittenPreview() {
+      const box = $('pv-all');
+      if (box.style.display !== 'none') { box.style.display = 'none'; return; }
+      const qs = contentFromEditor(fr.get(), { keepKeys: false }).questions;
+      box.innerHTML = `<h3>How the questions read to a cadet</h3><div class="field-hint">No answer guidance is shown in this view.</div>` + typedPreviewHtml(item.title, qs);
+      box.style.display = 'block';
+      typesetMath(box);
+    }
+    async function saveWritten() {
+      if (busy || !fr || !fr.get()) return;
+      showWrittenError(''); $('w-notice').style.display = 'none';
+      busy = true; $('w-save').disabled = true; $('w-save-top').disabled = true;
+      try {
+        const target = { offeringId: item.offeringId, activityId: item.activityId, updatedAt: item.activityUpdatedAt, points: item.points, questions: item.content?.questions || [] };
+        let res = await I.saveWrittenQuestions(db, target, fr.get());
+        if (res.needsPointsConfirm) {
+          if (!window.confirm(I.pointsChangeWarning(item.title, res.needsPointsConfirm))) { showWrittenError('Nothing was changed.'); return; }
+          res = await I.saveWrittenQuestions(db, target, fr.get(), { points: true });
+          if (res.needsPointsConfirm) { showWrittenError('The numbers on this assignment changed while you were deciding. Nothing was changed. Save again to see the new numbers.'); return; }
+        }
+        if (res.problems?.length) { showWrittenError(res.problems.join(' ')); return; }
+        if (res.unchanged) { $('w-notice').textContent = 'Nothing to save: the questions are as they were.'; $('w-notice').style.display = 'block'; return; }
+        if (res.error && !res.saved) {
+          console.error('typed questions save failed', res.error);
+          showWrittenError(I.plainError(res.error) + (res.error === I.CHANGED_ERROR ? ' Copy anything you typed, then reload the page.' : ''));
+          return;
+        }
+        // The questions were written even when the grades could not all be updated: read the item again first, so the next
+        // save starts from what is stored, then say what is left.
+        const partial = res.error ? I.plainError(res.error) : '';
+        const again = await Q.loadItem(db, item.offeringId);
+        if (!again.error && again.item && again.item.mode === 'written') item = again.item;
+        else { item.content = contentFromEditor(fr.get(), { keepKeys: false }); item.activityUpdatedAt = res.updatedAt || item.activityUpdatedAt; }
+        await loadWritten('Saved.' + (res.rescored ? ` ${res.rescored} grade${res.rescored === 1 ? ' was' : 's were'} updated to the new question points.` : ''));
+        if (partial) showWrittenError(partial);
+      } finally {
+        busy = false;
+        if ($('w-save')) { $('w-save').disabled = false; $('w-save-top').disabled = false; }
+      }
     }
 
     /* ── The question form ──────────────────────────────────────────────── */

@@ -519,7 +519,21 @@ section('database: reading');
   check('a published item from the older page is still refused, for being published', /published/.test((await Q.loadItem(db, 'o1')).item.reason));
   reset({ 'assignment_offerings.select': mk({ is_published: true }) });
   check('a published item is refused with a reason', /published/.test((await Q.loadItem(db, 'o1')).item.reason));
-  reset({ 'assignment_offerings.select': mk({ offering_activities: [{ position: 0, delivery: 'typed_response', grading: 'human_graded', activities: { id: 'a2', modality: 'written' } }] }) });
+  // A typed response (a preflight) is written here too, in its own mode, and published or not.
+  reset({ 'assignment_offerings.select': mk({ is_published: true, offering_activities: [{ position: 0, delivery: 'typed_response', grading: 'human_graded', activities: { id: 'a2', modality: 'written', content: { questions: [{ id: 'q1' }] }, updated_at: 't1' } }] }) });
+  {
+    const w = (await Q.loadItem(db, 'o1')).item;
+    eq('a typed response loads in the written mode, with its content and its activity time, even when published',
+      [w.mode, w.reason, w.activityId, w.activityUpdatedAt, w.content.questions.length, w.withTutor, w.isPublished], ['written', null, 'a2', 't1', 1, false, true]);
+  }
+  reset({ 'assignment_offerings.select': mk({ offering_activities: [
+    { position: 0, delivery: 'typed_response', grading: 'ai_drafted', activities: { id: 'a2', modality: 'written', content: {} } },
+    { position: 1, delivery: 'interactive_tutor', grading: 'effort', activities: { id: 'a3', modality: 'interactive' } }] }) });
+  {
+    const w = (await Q.loadItem(db, 'o1')).item;
+    eq('a typed response beside a tutor loads its typed path', [w.mode, w.activityId, w.withTutor], ['written', 'a2', true]);
+  }
+  reset({ 'assignment_offerings.select': mk({ offering_activities: [{ position: 0, delivery: 'in_person', grading: 'human_graded', activities: { id: 'a2', modality: 'external' } }] }) });
   check('an item not delivered as questions is refused', /not delivered as questions/.test((await Q.loadItem(db, 'o1')).item.reason));
   reset({ 'assignment_offerings.select': mk({ offering_activities: [] }) });
   check('an item with no path is refused', /exactly one path/.test((await Q.loadItem(db, 'o1')).item.reason));
@@ -536,7 +550,8 @@ section('the page: no publish control, no key on the student side, no kind branc
   const html = read('site/faculty/questions.html');
   const mod = read('site/js/faculty-questions.js');
   check('the page has no publish control', !/>\s*Publish\s*</i.test(html) && !/is_published\s*:\s*true/.test(html + mod));
-  check('the module never writes activities.content', !/from\('activities'\)/.test(mod) && !/\.content\b/.test(mod.replace(/\/\/.*$/gm, '')));
+  // It reads a typed response's content (to hand it to the editor); the typed save itself lives in faculty-items.js.
+  check('the module never writes activities.content', !/from\('activities'\)/.test(mod) && !/update\(\s*\{\s*content/.test(mod));
   check('the module never names checked_by in a write', !/checked_by\s*:/.test(mod));
   check('the page is director only', /isDirectorForCurrent\(\)/.test(html));
   check('the page sanitizes with esc and sets no raw HTML from data', (html.match(/\$\{esc\(/g) || []).length > 20);
