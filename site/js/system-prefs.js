@@ -123,6 +123,8 @@ export const CURATED_COLUMNS = {
                           'est_cost_usd'],
   tutor_bundles:         ['activity_slug', 'lesson', 'bundle_sha256', 'uploaded_at'],
   tutor_caches:          ['course_offering_id', 'model', 'expire_time', 'is_dead'],
+  // Migration 098: a tutor lesson's study file. Never its text: it holds the worked answers.
+  study_files:           ['activity_id', 'filename', 'stored_at', 'stored_by'],
   tutor_sessions:        ['activity_slug', 'student_id', 'caller_role', 'status', 'tutor_turns', 'active_sec',
                           'started_at', 'reported_at'],
   // Work and grades
@@ -233,6 +235,8 @@ export const DEFAULT_HIDDEN_TABLES = new Set([
   'tutor_bundles',
   'tutor_caches',
   'tutor_sessions',
+  // Migration 098: no browser session may read it at all; a cadet gets the file only through get_study_file.
+  'study_files',
 ]);
 
 /* ══════════════════════════════════════════════════════════════════════════════

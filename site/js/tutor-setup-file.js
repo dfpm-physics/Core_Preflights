@@ -14,12 +14,17 @@
 // that runs on the PREP server with the course's own AI key. Its course, title and lesson number are optional, because the
 // director sets them on the Assignments page. The checks here say what is wrong before a save; the database function that stores
 // the lesson (put_tutor_bundle, migration 097) checks it again, because a browser can send anything.
+//
+// A lesson file can also hold a STUDY FILE (Markdown with the worked answers). It is stored with put_study_file (migration 098),
+// and a cadet can download it only after submitting the assignment (get_study_file checks that on the server).
 
 export const SETUP_FORMAT = 'prep-tutor';
 export const SETUP_VERSIONS = [1, 2];
 export const MAX_FILE_BYTES = 2000000;          // a lesson file (version 2)
 export const MAX_V1_BYTES = 100 * 1024;         // version 1 holds a few short fields
 export const MAX_OBJECTIVES = 20;
+export const MAX_STUDY_BYTES = 500000;          // the limit put_study_file (migration 098) enforces
+export const STUDY_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}\.md$/;
 
 const SLUG_RE = /^[a-z0-9-]+$/;
 const KEY_RE = /^[a-z0-9][a-z0-9_-]*$/i;
@@ -95,7 +100,16 @@ export function parseTutorSetup(text, page = {}) {
   const bad = lessonProblem(doc, objectives);
   if (bad) return refuse(bad);
   // A lesson runs on this site, so a link in the file is never used.
-  return { ok: true, setup: { ...setup, url: '', bundle: doc.tutor_bundle, hasStudyFile: !!doc.study_file } };
+  // The builder's topic name (source.study_title) names a lesson that has no title, for display only: it fills no box.
+  const studyTitle = str(doc.source?.study_title).slice(0, 200);
+  return { ok: true, setup: { ...setup, url: '', bundle: doc.tutor_bundle, studyFile: studyFileOf(doc), studyTitle } };
+}
+
+/** The study file a version 2 file asks PREP to keep, or null. Only when its settings say so: a file without one removes the old one. */
+function studyFileOf(doc) {
+  if (!isObject(doc.settings) || doc.settings.study_file !== true || !isObject(doc.study_file)) return null;
+  const f = doc.study_file;
+  return { filename: typeof f.filename === 'string' ? f.filename : '', markdown: typeof f.markdown === 'string' ? f.markdown : '' };
 }
 
 /* ── Version 2: the lesson ─────────────────────────────────────────────────── */
@@ -115,6 +129,11 @@ function lessonProblem(doc, objectives) {
   const kind = isObject(doc.settings) ? doc.settings.assignment_type : null;
   if (kind != null && kind !== 'preflight') return 'This lesson file is not for a preflight, and this page can only use a preflight lesson.';
   if (isObject(doc.settings) && doc.settings.study_file === true && !isObject(doc.study_file)) return `The file says it has a study file, but none is in it. ${REBUILD}`;
+  // A study file the settings do not ask for would be dropped, and the old one removed, with nobody told. So it is refused.
+  if (doc.study_file != null && !(isObject(doc.settings) && doc.settings.study_file === true)) return `The file holds a study file, but its settings do not say so. ${REBUILD}`;
+  const study = studyFileOf(doc);
+  if (study && !STUDY_NAME_RE.test(study.filename)) return `The study file in this file has a name PREP cannot use. ${REBUILD}`;
+  if (study && (!study.markdown || new TextEncoder().encode(study.markdown).length > MAX_STUDY_BYTES)) return `The study file in this file is empty or larger than 500 KB. ${REBUILD}`;
   for (const k of BUNDLE_TEXT) if (typeof b[k] !== 'string' || !b[k]) return `${BROKEN} ("${k}"). ${REBUILD}`;
   if (b.lesson.length > 100) return `${BROKEN} ("lesson"). ${REBUILD}`;
   if (b.cache_text.length < 1000 || b.cache_text.includes('${')) return `${BROKEN} ("cache_text"). ${REBUILD}`;
@@ -153,7 +172,7 @@ export function summaryLines(setup) {
       'PREP tutor lesson read.',
       ...(setup.title ? [`Title: ${setup.title}`] : []),
       `Objectives: ${n}`,
-      ...(setup.hasStudyFile ? ['The file also holds a study file. PREP does not show it to cadets yet.'] : []),
+      ...(setup.studyFile ? ['The file also holds a study file. A cadet can download it after submitting this assignment.'] : []),
     ];
   }
   return [

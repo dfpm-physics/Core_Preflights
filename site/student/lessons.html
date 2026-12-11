@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-b8kocoA04BWzeRuBXSqWZgtsk0FFTuK27LHJlHh9jrk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-lAldOMtLdXkb8/KGMyE2cbmyjWdVKN3y22t0XIRtvNU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignments · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -64,6 +64,8 @@
     import { loadLessonStatuses, STATE } from '../js/student-lessons.js';
     import { releaseNote } from '../js/schema.js';
     import { tutorOpenUrl } from '../js/tutor-launch.js';
+    import { db } from '../js/supabase.js';
+    import { loadStudyFile, downloadStudyFile } from '../js/study-file.js';
     import { pointsText, scoreText, gradingNote, modeLabel as sharedModeLabel } from '../js/student-view.js';
     import { esc, deadlineClass, relativeDue, fmtDateTime, iconHTML, runPage, brandMark, guarded } from '../js/util.js';
 
@@ -454,9 +456,26 @@
       // cases and handed a graded student an "Edit your answers" button.
       const written = showWritten ? writtenBlock(l) : '';
 
-      root.innerHTML = header + bannerFor(l) + graded + written + studyBlock(l);
+      // The study file is asked for only after a submission, by either path. The database gives it only then, so this is not
+      // the gate; it only saves a request. A tutor that is hidden now still has its study file.
+      const askStudy = l.submitted;
+      root.innerHTML = header + bannerFor(l) + graded + written + studyBlock(l) + (askStudy ? '<div id="study-file-slot"></div>' : '');
       wire(l);
       window.scrollTo(0, 0);
+      if (askStudy) showStudyFile(l);
+    }
+
+    /** The study file card, when this lesson has one. Nothing is shown when it has none or the request fails. */
+    async function showStudyFile(l) {
+      const file = await loadStudyFile(db, l.offeringId);
+      const slot = document.getElementById('study-file-slot');
+      if (!file || current !== l || !slot) return;
+      slot.innerHTML = `<div class="card">
+        <div class="card-title">Study file</div>
+        <div class="study-note">The worked answers for this lesson, as a Markdown file. Give it to any AI to study with.</div>
+        <div class="row" style="margin-top:10px"><button type="button" class="btn btn-secondary" id="study-file-dl">Download ${esc(file.filename)}</button></div>
+      </div>`;
+      document.getElementById('study-file-dl').addEventListener('click', () => downloadStudyFile(file));
     }
 
     /**

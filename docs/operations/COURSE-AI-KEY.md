@@ -1,7 +1,7 @@
 # Course AI key and the server-held tutor (staging)
 
 *Written 2026-12-09, updated 2026-12-10. Everything here is built for the STAGING project (`wkibeptktbnaddfynrwr`).
-Nothing is on production. On staging, 095 and 096 are applied, the function is deployed, and two paid test runs are
+Nothing is on production. On staging, 095, 096, 097 and 098 are applied, the function is deployed, and two paid test runs are
 done (§8).*
 
 **Who this is for:** the course director or an operator who runs the staging tools. **The question it answers:** how
@@ -35,7 +35,7 @@ parsed, not the copy in the page's URL, so a cadet who edits the URL changes not
 | The key box | `site/js/faculty-ai-key.js`, on **Course Admin → AI key** (`site/faculty/admin.html`) | Write-only. A text box masked with dots and marked so browsers and password managers do not fill it (a password-type box filled itself with a saved password). It is cleared after Save. Shows the last 4 only |
 | The function | `supabase/functions/gemini-course-proxy/` (`index.ts`, `handler.js`, `tutor.js`) | Routes `/status`, `/start`, `/turn`. Holds the conversation on the server, one open session per person and lesson. Staff and global admins of the offering may use it too |
 | The lesson behind a slug | `app.tutor_bundles`, filled from the Assignments page (`put_tutor_bundle`, next row) or by `scripts/staging/upload_tutor_bundle.py` | The tutor rules and the lesson text. Readable by the service role only, because this repository is public. Never committed |
-| Store a lesson | `supabase/migrations/app/097_put_tutor_bundle.sql`, `site/js/tutor-lesson.js`, `site/js/tutor-setup-file.js` | A director drops a lesson file (`docs/contracts/TUTOR-SETUP-FILE.md`, version 2) on **Assignments** and saves. Only a director of that course (or a global admin) may; the database repeats the upload script's checks, and asks before a new lesson ends open conversations. Run as `prep_app_owner`. **097 is not applied anywhere yet**; until it is, the page saves the assignment and says the database has not been upgraded |
+| Store a lesson | `supabase/migrations/app/097_put_tutor_bundle.sql`, `site/js/tutor-lesson.js`, `site/js/tutor-setup-file.js` | A director drops a lesson file (`docs/contracts/TUTOR-SETUP-FILE.md`, version 2) on **Assignments** and saves. Only a director of that course (or a global admin) may; the database repeats the upload script's checks, and asks before a new lesson ends open conversations. Run as `prep_app_owner`. Applied on staging 2026-12-11. On a database without 097, the page saves the assignment and says the database has not been upgraded |
 | The page | `scripts/artifacts/course_key_page.py` (through `to_gemini.py --transport course-key`, `--course-label` for the header), `site/js/course-tutor.js`, `site/css/course-tutor.css` | `site/gemini-course/<course>/<slug>.html` for one lesson, or the shared page `site/gemini-course/lesson/tutor.html?slug=<tutor id>` that every lesson stored from the Assignments page uses (`course_key_page.py --shared`). Graded mode only. No key box. It looks like every other iPREP tutor: PART 1 of `course-tutor.css` is the builder's theme, copied unchanged |
 | The launch button | `site/js/tutor-launch.js`, used by `site/js/student-lessons.js` and `site/student/lessons.html` | Decides, in one place, which tutor a lesson's button opens. A lesson whose address is a `/gemini-course/` page gets one **PREP tutor** button, never a Claude or cadet-key Gemini button, and the page opens from the site the cadet is signed in to |
 | Deploy | `scripts/staging/deploy_functions.py --only gemini-course-proxy` | Opt-in: a plain run of that tool never deploys this function |
@@ -202,7 +202,8 @@ What that rests on:
 - **No page per lesson.** The page is a thin shell over `course-tutor.js`, which takes the tutor id from the address and
   the title from the assignment. The lesson lives in `app.tutor_bundles`, keyed by the activity slug.
 - **A lesson is made outside this repository**, by the lesson builder. Its file is checked in the browser, then in the
-  database. Its study file, when it has one, is not stored or shown yet.
+  database. Its study file, when it has one, is stored with it (`put_study_file`, migration 098), and a cadet can
+  download it only after submitting (`get_study_file`). 098 is applied on staging (2026-12-11), not on production.
 - **A lesson is refused** for a tutor whose link is not a PREP tutor page, and a first lesson is refused for a tutor
   cadets have already worked on: a row in `tutor_bundles` makes the server's report the only gradable one (the trigger
   in §2), which would stop such a tutor from being graded.

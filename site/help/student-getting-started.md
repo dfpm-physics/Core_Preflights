@@ -129,6 +129,10 @@ optional, it is the lesson, and it works the same way.
 and no Claude account. Stay signed in to PREP in the same browser and press **PREP tutor**; the lesson opens in a new
 tab.
 
+**Some lessons have a study file.** It holds the lesson's worked answers, so you get it only after you
+submit the assignment, by the written preflight or by the tutor. Open the assignment again and select
+**Download** to save it as a Markdown file you can give to any AI to study with.
+
 *(Lessons used to run on Claude, with Gemini beside it as a backup. Free Claude accounts were
 turning cadets away mid-lesson, so from 2026-08-21 Gemini became the lesson and the Claude button
 was taken away. It came back on 2026-08-27 as the optional route described above.)*

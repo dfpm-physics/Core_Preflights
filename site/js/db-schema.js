@@ -10,7 +10,7 @@
 //
 // tests/app-schema/test-db-schema.mjs fails when this file drifts from staging.
 //
-// Source: scripts/app/gen_db_schema.py · schema `app` · 55 tables
+// Source: scripts/app/gen_db_schema.py · schema `app` · 56 tables
 // Shape per table: { name, comment, rls, primaryKey[], labelColumn, columns[], foreignKeys[],
 //                    enums{col:[values]}, policyCommands[], writable }
 //
@@ -6906,6 +6906,88 @@ export const DB_SCHEMA = {
       ],
       "writable": true
     },
+    "study_files": {
+      "name": "study_files",
+      "comment": "The study file of a tutor lesson: Markdown with the worked answers, from the lesson file. No policy and no grant: written by put_study_file (directors), read by get_study_file (a cadet who has submitted). Migration 098.",
+      "rls": true,
+      "primaryKey": [
+        "activity_id"
+      ],
+      "labelColumn": "activity_id",
+      "columns": [
+        {
+          "name": "activity_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "filename",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "markdown",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "stored_by",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": "The instructor id (auth user) who stored it. No foreign key: a removed account keeps the row.",
+          "pk": false
+        },
+        {
+          "name": "stored_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "study_files_activity_id_fkey",
+          "columns": [
+            "activity_id"
+          ],
+          "refTable": "activities",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "enums": {},
+      "policyCommands": [],
+      "writable": false
+    },
     "submission_activities": {
       "name": "submission_activities",
       "comment": "The actual work, one row per activity the student engaged with — including practice ones. BOTH are kept when a student does both, which is the revealed-preference research signal, while only the chosen activity is graded.",
@@ -7486,7 +7568,7 @@ export const DB_SCHEMA = {
     },
     "tutor_bundles": {
       "name": "tutor_bundles",
-      "comment": "The lesson bundle (tutor rules and lesson text) behind each server-held tutor slug. Service role only: the repository is public, so bundles are uploaded by script and never committed. Migration 095.",
+      "comment": "The lesson bundle (tutor rules and lesson text) behind each server-held tutor slug. Readable by service role only: the repository is public, so bundles are never committed. Written by put_tutor_bundle (097) or the upload script. Migration 095.",
       "rls": true,
       "primaryKey": [
         "activity_slug"

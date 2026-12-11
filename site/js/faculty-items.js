@@ -414,6 +414,14 @@ export function positionFor(form) {
 export const pointsOwnedByQuestions = (grading) => grading === 'auto_checked';
 
 /**
+ * Whether a kind takes a lesson file from the lesson builder: a kind whose own default is typed work (a typed response or the
+ * tutor), the kinds a tutor lesson is built for. Read from the kind's stored default, never its id, like the cards.
+ */
+export function takesLessonFile(kind) {
+  return !!kind && ['typed_response', 'interactive_tutor'].includes(prefillFromKind(kind).delivery);
+}
+
+/**
  * The delivery and grading to start a form on, from a kind row's own columns. If the stored pair is
  * missing or not one the database accepts, the first allowed grading for the delivery is used, and
  * with no usable delivery the first allowed pair.

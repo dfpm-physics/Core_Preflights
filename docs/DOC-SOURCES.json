@@ -34,7 +34,7 @@
       "doc": "site/help/student-all-classes.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-10",
+      "reviewed": "2026-12-11",
       "sources": [
         "site/js/student-summary.js",
         "site/student/summary.html",

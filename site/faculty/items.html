@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-WtdNdpBR1NPWPdvFPM37GzjBZmzpjYk/46EDiz7DRII='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-6xyPWk+Y2KV7QpnR/6NGXCCKFrXZdQMhE91I6NcVi0c=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignments · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -60,6 +60,9 @@
           <button type="button" class="btn btn-secondary btn-sm" id="i-drop-pick">Choose file</button>
           <input type="file" id="i-drop-file" accept=".json,application/json" hidden>
         </div>
+        <div class="field-hint" id="i-builder-wrap" style="display:none;margin-top:6px">No lesson file yet?
+          <a id="i-builder" href="https://claude.ai/artifact/1zMvEGoDiBsg5fFaCvx8UT" target="_blank" rel="noopener">Open the lesson builder</a>
+          in a new tab. It needs a Claude account the course director has shared the builder with.</div>
         <div class="alert alert-error" id="i-drop-err" style="display:none;margin-top:8px"></div>
         <div class="alert alert-info" id="i-drop-sum" style="display:none;margin-top:8px"></div>
       </div>
@@ -211,9 +214,14 @@
     import { loadBackups, backupFor } from '../js/faculty-artifacts.js';
     import { artifactUrlOf, isArtifactLaunchable } from '../js/schema.js';
     import { parseTutorSetup, summaryLines, lessonIntact, MAX_FILE_BYTES } from '../js/tutor-setup-file.js';
-    import { newTutorId, storeLesson } from '../js/tutor-lesson.js';
+    import { newTutorId, storeLesson, storeStudyFile } from '../js/tutor-lesson.js';
     import { typesetMath } from '../js/math-text.js';
+    import * as LT from '../js/lesson-transfer.js';
 
+    // A lesson sent by the lesson builder rides in the address's #fragment. It is taken off the address and kept for this tab
+    // BEFORE sign-in is checked, because the sign-in page brings the person back without the fragment.
+    const transferTaken = LT.takeFragment();
+    let sentValue = LT.pendingTransfer(location.search);   // read now: a prefill link clears the query once it is followed
     const ctx = await bootstrap({ require: 'faculty' });
     runPage(ctx, init);
 
@@ -225,12 +233,15 @@
     let fr = null;               // the free-response question editor (shown when the work is a typed response)
     let pathMode = 'questions';  // the tutor flag of the chosen card: 'both' puts a tutor beside the typed response, 'tutor' is the tutor alone
     let pendingObjectives = null; // [{key,label}] read from a tutor setup file; written with the next Save, null leaves the objectives alone
-    let pendingLesson = null;    // { slug, bundle, objectives } from a lesson file (version 2); stored right after the next Save, under that tutor id
+    let pendingLesson = null;    // { slug, bundle, objectives, studyFile } from a lesson file (version 2); stored right after the next Save, under that tutor id
     let dropSeq = 0;             // a file that finishes reading after another was dropped, or after a form opened, is ignored
     let countSeq = 0;            // a question count that arrives after the card changed is ignored
     let swapOn = false;          // the person chose to replace the saved tutor with a different id
     let formSlug = '';           // the assignment id a prefill link names, used when a new assignment is first saved
     let pendingOverlay = null;   // a link's tutor, carried into the form for an existing assignment
+    let transferText = null;     // a lesson file sent in a link, unpacked and waiting for the form the person chose
+    /* Put down a lesson sent in a link: it was read into a form, the chooser was closed, or nobody here may use it. */
+    function dropSent() { transferText = null; sentValue = ''; LT.dropTransfer(); }
 
     let formOffering = null;     // the course offering the open form was opened on; a save on any other is refused
 
@@ -247,7 +258,15 @@
       fr = mountFreeResponse($('i-written'), { moreHost: $('i-written-more'), aiDrafted: () => $('i-grading').value === 'ai_drafted', onChange: () => renderAiGap() });
       loadManifest().then(list => fr.setManifest(list));
       wireForm();
-      return load().then(handleQuery);
+      return load().then(() => { noteTransfer(); return handleQuery(); });
+    }
+    /* A lesson sent in a link that could not be kept is said once, in a plain line. Only a director can use one, so anybody
+     * else's copy is put down. */
+    function noteTransfer() {
+      if (transferTaken === 'too-large') showPageNotice('The lesson in that link is too large to send this way. Download the lesson file in the builder and drop it on the assignment.');
+      if (transferTaken === 'not-kept') showPageNotice('This browser would not keep the lesson sent in that link. Download the lesson file in the builder and drop it on the assignment.');
+      // Only a director can use it. Somebody who directs another course keeps it: the link waits for them to choose that one.
+      if (!authorable().length) dropSent();
     }
 
     /* Which paths an item holds, and the two the form edits: the typed (or only) path, and the tutor. */
@@ -439,7 +458,7 @@
       $('i-policy').innerHTML = LK.POLICIES.map(p => `<option value="${esc(p)}">${esc(I.POLICY_LABEL[p])}</option>`).join('');
       $('i-switch').innerHTML = I.SWITCH_POLICIES.map(p => `<option value="${esc(p)}">${esc(I.SWITCH_LABEL[p])}</option>`).join('');
       $('i-release').innerHTML = I.RELEASE_CHOICES.map(r => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join('');
-      wireModalDismiss(document.getElementById('dest-modal'), () => $('dest-modal').classList.remove('open'));
+      wireModalDismiss(document.getElementById('dest-modal'), () => { $('dest-modal').classList.remove('open'); dropSent(); });
       wireModalDismiss(document.getElementById('rm-modal'), () => closeRm());
       $('rm-modal').querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeRm()));
       // One Due date on top. On a course with M-day and T-day sections it sets both tracks, which the dates under
@@ -587,6 +606,8 @@
       const tutorOn = $('i-delivery').value === 'interactive_tutor' || two;
       $('i-interactive').style.display = tutorOn ? 'grid' : 'none';
       $('i-tutor-setup').style.display = tutorOn && !locked ? 'block' : 'none';
+      // The lesson builder makes lessons for typed work (a preflight), so its link is offered on a kind that is typed work.
+      $('i-builder-wrap').style.display = tutorOn && !locked && I.takesLessonFile(currentKind()) ? 'block' : 'none';
       $('i-hand').style.display = tutorOn ? 'block' : 'none';
       $('i-swap-wrap').style.display = tutorOf(editing) ? 'block' : 'none';
       const showWritten = typed && !locked;
@@ -717,7 +738,8 @@
 
       const kindOpts = vm.kinds.map(k => `<option value="${esc(k.id)}">${esc(k.label)}</option>`).join('');
       $('i-kind').innerHTML = kindOpts;
-      const kind0 = vm.kinds.find(k => k.id === (item?.kindId)) || vm.kinds[0];
+      // A lesson file is a lesson for typed work, so a new assignment made for one starts on the first kind that is typed work.
+      const kind0 = vm.kinds.find(k => k.id === (item?.kindId)) || (lay?.importFile && vm.kinds.find(I.takesLessonFile)) || vm.kinds[0];
       const form = item ? null : I.emptyForm(kind0, vm.sections);
 
       $('i-kind').value = item ? item.kindId : form.kindId;
@@ -886,8 +908,16 @@
      * fills the boxes (and keeps the objectives for the next Save); nothing is written until the director clicks Save. The rules
      * the file must meet are the form's own (tutor-setup-file.js). Format: docs/contracts/TUTOR-SETUP-FILE.md. */
     function askForLessonFile() {
-      showNote('Drop the lesson file you downloaded into the box below, or click Choose file.');
       $('i-drop').scrollIntoView({ block: 'center' });
+      // A lesson sent in the link is read here, exactly as a dropped file is. It is read once.
+      if (transferText) {
+        const text = transferText;
+        dropSent();
+        clearTutorFile();
+        readTutorText(text, dropSeq);
+        return;
+      }
+      showNote('Drop the lesson file you downloaded into the box below, or click Choose file.');
     }
     function showFileNote(lines) {
       const sum = $('i-drop-sum');
@@ -923,6 +953,10 @@
       if (file.size > MAX_FILE_BYTES) { showFileError('That file is too large to be a tutor setup file.'); return; }
       let text;
       try { text = await file.text(); } catch { showFileError('That file could not be read. Try again, or enter the details by hand.'); return; }
+      return readTutorText(text, seq);
+    }
+    /* The text of a tutor setup file or lesson file, from a drop or from a link. */
+    function readTutorText(text, seq) {
       const r = parseTutorSetup(text, { course: ctx.currentCourseCode });
       if (!r.ok) { showFileError(r.problem); return; }
       const t = r.setup;
@@ -965,11 +999,12 @@
       // The replaced tutor's own title and description do not belong to the new one.
       if (swapOn) { $('i-ititle').value = ''; $('i-idesc').value = ''; }
       pendingObjectives = t.objectives;
-      const lesson = { slug, bundle: t.bundle, objectives: t.objectives };
+      const lesson = { slug, bundle: t.bundle, objectives: t.objectives, studyFile: t.studyFile || null };
       pendingLesson = lesson;
       $('i-hand').open = false;
       const lines = [...summaryLines(t),
         ...(swapOn ? ['This replaces the tutor this assignment has now, and its reports with it. Save asks you first.'] : []),
+        ...(keepPage ? ['This replaces the lesson (and any study file) of the tutor this assignment has now. Its reports stay.'] : []),
         'Nothing is saved until you click Save.'];
       showFileNote(lines);
       if (await courseHasNoKey() && pendingLesson === lesson) {
@@ -1134,14 +1169,25 @@
             return;
           }
           pendingLesson = null;
+          let studyNote = '', studyFailed = false;
           if (stored.status !== 'kept') {
             const objErr = await I.saveObjectives(db, res.assignmentId, lesson.objectives);
             if (objErr) {
               console.error('lesson objectives not saved', objErr);
               window.alert('The lesson was saved, but its objectives were not: ' + I.plainError(objErr) + ' Drop the lesson file again and save.');
             }
+            // The study file belongs to the lesson, so it follows it: a new one is stored, and a lesson without one removes the old.
+            const study = await storeStudyFile(db, lesson.slug, lesson.studyFile);
+            if (study.error) {
+              console.error('study file not saved', study.error);
+              window.alert('The lesson was saved, but its study file was not: ' + I.plainError(study.error) + ' Drop the lesson file again and save.');
+              studyFailed = true;
+            } else if (lesson.studyFile) {
+              studyNote = ' Cadets can download its study file after they submit.';
+            }
           }
-          lessonNote = stored.status === 'kept' ? 'Saved. The tutor keeps its old lesson.' : 'Saved, with its tutor lesson.';
+          lessonNote = stored.status === 'kept' ? 'Saved. The tutor keeps its old lesson.'
+            : studyFailed ? 'Saved, with its tutor lesson, but not its study file.' : 'Saved, with its tutor lesson.' + studyNote;
           if (publishAfter) {
             const pubErr = await I.publishStep(db, res.offeringId, true);
             if (pubErr) res.publishError = pubErr;
@@ -1306,6 +1352,7 @@
       $('dest-sub').textContent = (prefill.ititle || prefill.title || prefill.iid || prefill.id || 'This tutor') +
         ' needs a home. Choose the course and term first, then whether it starts a new assignment or joins one you have.' +
         (known ? ` An assignment in this term already uses the id “${prefill.id}” (“${known.title}”): “Create new” would make a second one with a different ending, so pick “Modify or add to” if you mean that one.` : '');
+      if (prefill.importFile) await showSentLesson();
       renderDestOffering(prefill);
       modal.querySelectorAll('[data-dest]').forEach(b => { b.onclick = () => {
         modal.querySelectorAll('.dest-box').forEach(x => x.classList.toggle('active', x === b));
@@ -1313,6 +1360,32 @@
         else { renderDestLessons(prefill); pick.style.display = 'block'; }
       }; });
       modal.classList.add('open');
+    }
+
+    /* A lesson the builder sent in the link: unpacked once, its objectives shown in the chooser, then read into the form the
+     * person picks (askForLessonFile). It leaves this tab's storage as soon as it is unpacked. */
+    async function showSentLesson() {
+      if (!transferText && !sentValue) {
+        $('dest-sub').textContent = 'Choose the course and term, then whether this lesson starts a new preflight or joins one you have. Then drop the lesson file you downloaded.';
+        return;
+      }
+      if (!transferText) {
+        const u = await LT.unpackTransfer(sentValue);
+        if (!u.ok) { $('dest-sub').textContent = u.problem; dropSent(); return; }
+        transferText = u.text;
+      }
+      // Read against the course on screen every time the chooser opens: a lesson for another course is said, and kept, so
+      // choosing that course above reads it again.
+      const r = parseTutorSetup(transferText, { course: ctx.currentCourseCode });
+      if (!r.ok) { $('dest-sub').textContent = r.problem; return; }
+      const sub = $('dest-sub');
+      const name = r.setup.title || r.setup.studyTitle;      // a builder file has no title; its topic name stands in
+      sub.textContent = `The lesson builder sent a lesson${name ? `, “${name}”` : ''}. Check that it is the one you built. ` +
+        'Choose the course and term, then whether it starts a new preflight or joins one you have. Nothing is saved until you click Save.';
+      const list = document.createElement('ul');
+      list.style.margin = '6px 0 0';
+      for (const o of r.setup.objectives) { const li = document.createElement('li'); li.textContent = o.label; list.append(li); }
+      sub.append(document.createElement('br'), 'Objectives:', list);
     }
 
     /* The list of assignments below belongs to the course and term above, so changing the term reloads the page's data
@@ -1345,7 +1418,9 @@
 
     function renderDestLessons(prefill) {
       const iid = prefill.iid || prefill.id;
-      const items = vm.items;
+      // A lesson file is a lesson for typed work, so only an assignment of a kind that is typed work is offered for it.
+      const lessonKind = (it) => I.takesLessonFile(vm.kinds.find(k => k.id === it.kindId));
+      const items = prefill.importFile ? vm.items.filter(lessonKind) : vm.items;
       const known = LK.sameIdItem(vm.items, prefill);
       $('dest-pick-note').textContent = prefill.importFile ? 'Pick the assignment to add it to.'
         : 'Pick the assignment to add it to. Red cards already have a tutor: a different id would replace it, and its reports with it.';
@@ -1355,7 +1430,7 @@
           carriesTutor: I.canCarryTutor(it), tutorRefusal: I.tutorRefusal(it) }, iid, { sameId: known === it, importFile: prefill.importFile });
         return `<div class="lb-orphan les${c.swap ? ' swap' : ''}" data-lid="${esc(it.offeringId)}" title="${esc(it.title)}"${c.selectable ? '' : ' style="opacity:.55;cursor:not-allowed"'}>
           <span class="lb-orphan-badge">${esc(c.badge)}</span><span class="lb-orphan-title">${esc(it.title)}</span><span class="lb-orphan-meta">${esc(c.meta)}</span></div>`;
-      }).join('') : '<div class="muted">No assignments in this course and term yet. Choose “Create new assignment”.</div>';
+      }).join('') : `<div class="muted">No ${prefill.importFile ? 'preflights' : 'assignments'} in this course and term yet. Choose “Create new assignment”.</div>`;
       $('dest-lessons').querySelectorAll('[data-lid]').forEach(el => el.addEventListener('click', () => {
         const it = vm.items.find(x => x.offeringId === el.dataset.lid);
         if (!it) return;
