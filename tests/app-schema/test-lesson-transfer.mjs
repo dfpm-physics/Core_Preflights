@@ -134,7 +134,12 @@ section('which kinds take a lesson file: by their stored default, never their id
   const I = await import('../../site/js/faculty-items.js');
   const seeded = [...text('supabase/migrations/app/026_assignment_kinds_seed.sql').matchAll(/\('([a-z_]+)',\s*'[^']*',\s*\d+,\s*'[A-Z]+',\s*'([a-z_]+)',\s*'([a-z_]+)'\)/g)]
     .map(m => ({ id: m[1], default_delivery: m[2], default_grading: m[3] }));
-  eq('of the seven seeded kinds, the two that are typed work', seeded.filter(I.takesLessonFile).map(k => k.id), ['preflight', 'case_study']);
+  eq('of the seven kinds as 026 seeded them, two were typed work', seeded.filter(I.takesLessonFile).map(k => k.id), ['preflight', 'case_study']);
+  // 094 (on staging since 2026-12-09) makes a case study work done elsewhere, like a group project. Applied here as it applies.
+  const m094 = text('supabase/migrations/app/094_case_study_done_elsewhere.sql');
+  check('094 moves the case study to done elsewhere', /SET default_delivery = 'elsewhere', default_grading = 'imported'\s+WHERE id = 'case_study'/.test(m094));
+  const after094 = seeded.map(k => (k.id === 'case_study' ? { ...k, default_delivery: 'elsewhere', default_grading: 'imported' } : k));
+  eq('after 094, the preflight alone takes a lesson file', after094.filter(I.takesLessonFile).map(k => k.id), ['preflight']);
   check('a kind whose default is the tutor', I.takesLessonFile({ default_delivery: 'interactive_tutor', default_grading: 'effort' }));
   check('no kind', !I.takesLessonFile(null));
 }

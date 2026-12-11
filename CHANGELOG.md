@@ -9,7 +9,7 @@ Newest entries first. Dates are `YYYY-MM-DD`.
 ## 2026-12-11 — Matthew Recker via Claude (the lesson builder sends a lesson to the Assignments page in a link)
 
 - **What.** Two things on the Assignments page (`site/faculty/items.html`).
-  - On the tutor card of typed work (a preflight or a case study), a link **Open the lesson builder** opens the builder in a
+  - On the tutor card of typed work (a preflight), a link **Open the lesson builder** opens the builder in a
     new tab (`target="_blank" rel="noopener"`).
   - **Send to iPREP.** The builder opens `items.html?import=1&policy=interaction&id=<slug>#prep-tutor=gz1.<data>`, with the
     whole lesson file gzipped and base64url-encoded in the fragment. `site/js/lesson-transfer.js` (new) takes the fragment off
@@ -23,7 +23,9 @@ Newest entries first. Dates are `YYYY-MM-DD`.
   - A lesson file (dropped or sent) for an assignment whose tutor is already a PREP lesson now says that it replaces that
     lesson and its study file, and that the reports stay.
   - `takesLessonFile(kind)` in `site/js/faculty-items.js` decides "typed work" from the kind's stored default, never its id,
-    the same rule the form's cards follow. So Case study is offered as well as Preflight.
+    the same rule the form's cards follow. Since migration 094 (on staging) a case study is work done elsewhere, so that is
+    the preflight alone. *(This line said until later the same day that Case study was offered too: its test read the kinds
+    as 026 seeded them and missed 094. The code was right; the test now applies 094.)*
   - Format: `docs/contracts/TUTOR-SETUP-FILE.md`, "Sent in a link". Help: `site/help/director-assignment-setup.md`.
 - **Why.** The course director asked for it: building a lesson and putting it on an assignment becomes one click, with no
   download and drop.
