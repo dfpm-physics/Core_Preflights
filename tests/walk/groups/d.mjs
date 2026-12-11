@@ -17,12 +17,19 @@ export async function runD(W) {
     await d.set('#i-title', title);
     await d.set('#i-points', '2');
     await d.set('#i-alldate', L.fmtDate(L.inDays(5)));
+    await d.click('#i-cards [data-mode="ai"]');
     await d.click('#im-save');
-    await d.until(/Next: choose how cadets do this work/, { sel: '#im-note' });
-    await d.page.$eval('#i-more', e => { e.open = true; });
-    await d.select('#i-grading', 'ai_drafted');
-    // each free-response question needs a description of a good answer for the AI draft to be checked against
-    await d.page.$$eval('#i-written textarea[data-f="expected_response"], #i-written-more textarea[data-f="expected_response"]', els => els.forEach(e => { if (!e.value) { e.value = 'ZZ walk: any clear statement of the main idea.'; e.dispatchEvent(new Event('input', { bubbles: true })); } }));
+    // A new typed response goes to the Questions page (2026-12-11). Each free-response question needs a description of a good
+    // answer for the AI draft to be checked against; the starting questions are filled there and saved.
+    await d.page.waitForFunction(() => /questions\.html/.test(location.pathname), { timeout: 30000 });
+    await d.untilSel('#w-save');
+    await L.wait(1500);   // the saved guidance arrives after the editor is drawn
+    await d.page.$$eval('#w-editor textarea[data-f="expected_response"], #w-more textarea[data-f="expected_response"]', els => els.forEach(e => { if (!e.value) { e.value = 'ZZ walk: any clear statement of the main idea.'; e.dispatchEvent(new Event('input', { bubbles: true })); } }));
+    await d.click('#w-save');
+    await d.until(/Saved\.|Nothing to save/, { sel: '#w-notice' });
+    await d.go('faculty/items.html'); await d.untilSel('#items-table');
+    await d.page.evaluate((t) => { const tr = [...document.querySelectorAll('#items-table tbody tr')].find(r => r.innerText.includes(t)); tr.querySelector('[data-edit]').click(); }, title);
+    await d.untilSel('#item-modal.open'); await L.wait(500);
     await d.tick('#i-publish', true);
     await d.click('#im-save');
     await d.page.waitForFunction(() => !document.getElementById('item-modal').classList.contains('open') || getComputedStyle(document.getElementById('im-error')).display !== 'none', { timeout: 30000 });

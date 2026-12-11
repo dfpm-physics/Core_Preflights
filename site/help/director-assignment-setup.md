@@ -1,12 +1,21 @@
 ## Choose how cadets do the work
 
-On **Assignments** in the top navigation, select **+ New assignment** or open one that is already saved. Under the title, kind and points the form shows **How cadets do this work**. The choices depend on the kind of assignment. The ⓘ beside the heading explains each one.
+On **Assignments** in the top navigation, select **+ New assignment** or open one that is already saved. The form has four parts, from top to bottom:
+
+1. **The basics**: the title, the kind and the points.
+2. **How cadets do this work**: one card to pick. The choices depend on the kind of assignment. The ⓘ beside the heading explains each one.
+3. **Due date**: one date for everyone. On a course with M-day and T-day sections, open **Different dates for M-day and T-day** to give each track its own date.
+4. **Grading options**: three tiles, **Accept late work**, **Extra credit** and **Counts at Prog**. Select a tile to turn it on or off. A tile that is on has a green edge and says **On**.
+
+Under them is **Advanced settings**, which most assignments do not need: the description, the assignment number, a limit on attempts, the deadline time, when cadets can see it, and a date for one section. It opens by itself when one of these is set.
+
+At the bottom, the **Published** switch says **Published** or **Draft**. Then select **Save assignment**.
 
 ### Preflights
 
 Pick one of four cards:
 
-- **AI-graded questions.** Cadets answer in writing. The AI drafts the marks overnight and you review them. You write the questions in the box on the same form.
+- **AI-graded questions.** Cadets answer in writing. The AI drafts the marks overnight and you review them. You write the questions on the Questions page, as for homework.
 - **Instructor-graded questions.** The same typed answers, marked by an instructor.
 - **Interactive tutor.** Cadets work through the material in a guided conversation with an AI tutor, and are graded on effort.
 - **Both (cadets choose).** The assignment has AI-graded questions and the tutor. Each cadet picks one. **What earns credit** says whether both count or only one. When both count, **Once a cadet commits** says whether the cadet may change their mind.
@@ -23,31 +32,42 @@ A new assignment starts on the card that suits its kind. Changing the kind of a 
 
 ### An assignment you saved earlier
 
-It opens showing the setting it has. If that setting is not one of the cards for its kind, a card called **Current setting** is shown and a line says it is an older setting. Opening it changes nothing. Only selecting a card changes it. Any other combination is under **How the work is done** and **How it is graded** in **More options**.
+It opens showing the setting it has. If that setting is not one of the cards for its kind, a card called **Current setting** is shown and a line says it is an older setting. Opening it changes nothing. Only selecting a card changes it.
 
 A saved assignment cannot switch to or from **Auto-graded questions**. On such an assignment the cards that would do that are grayed out, and hovering over one says: "A saved assignment cannot switch to or from auto-graded questions. Make a new assignment instead." Make a new assignment with the setting you want, and remove the old one if you no longer need it.
 
 ### A link from a tutor builder
 
-A link that carries a tutor opens a new assignment already on a card. A link that asks for the tutor alone opens on **Interactive tutor**. Any other link with a tutor opens on **Both**, which is AI-graded questions plus the tutor. If the card is AI-graded, a note under the cards tells you when a question worth points has no description of a good answer yet: add one to each, because the AI draft is checked against it. A link never changes an assignment you already saved this way.
+A link that carries a tutor opens a new assignment already on a card. A link that asks for the tutor alone opens on **Interactive tutor**. Any other link with a tutor opens on **Both**, which is AI-graded questions plus the tutor. If the card is AI-graded, the Questions page tells you when a question worth points has no description of a good answer yet: add one to each, because the AI draft is checked against it. A link never changes an assignment you already saved this way.
 
 ### Set up a tutor from a file
 
 When the card is **Interactive tutor** or **Both**, a box says **Drop the tutor setup file here**. Drop the file your AI tutor builder gave you, or select **Choose file**. The page fills in the tutor id, link, title and description, lists what it read, and keeps the tutor's objectives for the next save. A **lesson file** from the lesson builder goes in the same box: PREP makes the id and the link itself, and stores the lesson when you save. If the lesson file holds a study file (the lesson's worked answers), PREP keeps it with the lesson, and a cadet can download it only after submitting the assignment; a new lesson file without a study file removes the old one. To change the lesson later, drop its new file on the same assignment; the reports stay. If cadets have a conversation open on the old lesson, Save asks you first, because replacing it ends those conversations. A lesson tutor needs an AI key for the course (Course Admin, **AI key** tab). Nothing is saved until you select **Save assignment**. If the file is wrong, the page says what is wrong and changes nothing: for example a file for a different course, or one that is not a tutor setup file.
 
-No lesson file yet? On a preflight, the tutor card has a link, **Open the lesson builder**. It opens the builder in a new tab, and it needs a Claude account the course director has shared the builder with. The builder can also send the lesson to PREP for you: it opens the Assignments page in a new tab, and PREP asks whether the lesson starts a new preflight or joins one you have. Choose, check the form, and select **Save assignment**. Nothing is saved before that. The lesson rides in that page's address, so it stays in the browser's history: send it only from your own computer.
+No lesson file yet? On a preflight, when the card is **Interactive tutor** or **Both**, a button under the drop box says **Open the iPREP lesson builder**. It opens the builder in a new tab, and it needs a Claude account the course director has shared the builder with. The builder can also send the lesson to PREP for you: it opens the Assignments page in a new tab, and PREP asks whether the lesson starts a new preflight or joins one you have. Choose, check the form, and select **Save assignment**. Nothing is saved before that. The lesson rides in that page's address, so it stays in the browser's history: send it only from your own computer.
 
 To type the details yourself, open **Enter the details by hand**. Enter the **Tutor id** (lowercase letters, numbers and hyphens) and, when you have it, the **Tutor link**. The id cannot be changed once a link is saved. To use a different tutor, select **Replace this tutor…**.
 
-Add the questions before you publish. The page does not let you publish an assignment that has none.
+Add the questions before you publish. The page does not let you publish an assignment with questions answered on the site that has none.
+
+## Write the questions of a preflight
+
+The typed questions of a preflight are written on the Questions page, the same page as homework questions.
+
+- When you save a new preflight with **AI-graded questions**, **Instructor-graded questions** or **Both**, the Questions page opens. It starts with the two reading questions: the reading-time question and the reading-reflection question.
+- To come back later, edit the assignment and select **Open the questions page**, or select **Questions** on its row in the list.
+- Select **Save questions** to save. **Preview as a student** shows how the questions read, without the answer guidance.
+- **Reading and reference file** holds the reading link, the reference file and its pages. On an AI-graded preflight, the AI grader reads these.
+- You can change the questions after the preflight is published. Cadets see a saved change straight away. When cadets have started, a saved question cannot be removed. A change to the points of a question asks you first if grades exist, and then updates those grades.
+- If somebody else saved the questions after you opened the page, your save is refused and nothing is written. Copy what you typed, then reload the page.
 
 ## Fill the due dates from the academy calendar
 
-Next to **Due date** is **Due before lesson**. Type a lesson number and select **Fill dates**. The page fills each track's date from the academy calendar: the M-day sections are due the night before that lesson's M-day, and the T-day sections the night before its T-day. The time is the deadline time in **More options** (23:59 unless you change it). A line under the field says which dates it filled.
+Next to **Due date** is **Due before lesson**. Type a lesson number and select **Fill dates**. The page fills each track's date from the academy calendar: the M-day sections are due the night before that lesson's M-day, and the T-day sections the night before its T-day. The time is the deadline time in **Advanced settings** (23:59 unless you change it). A line under the field says which dates it filled.
 
 Check the number. It is the academy's lesson number (M14, T14), which is not always your course's own lesson number. Every date can still be changed by hand, and nothing is saved until you select **Save assignment**.
 
-The page does not fill a lesson the calendar does not have, such as a cancelled one, and says so. It fills only M-day and T-day sections. A section that meets on another day keeps an empty date: enter it by hand before you save. A section that has a date of its own under **More options** keeps that date, and the line under the field says so. Clear it there to use the filled date. If the term's calendar days are not loaded yet, the field is grayed out and says so. A site administrator loads them for the term.
+The page does not fill a lesson the calendar does not have, such as a cancelled one, and says so. It fills only M-day and T-day sections. A section that meets on another day keeps an empty date: enter it by hand before you save. A section that has a date of its own under **Advanced settings** keeps that date, and the line under the field says so. Clear it there to use the filled date. If the term's calendar days are not loaded yet, the field is grayed out and says so. A site administrator loads them for the term.
 
 ## Write an expression question
 

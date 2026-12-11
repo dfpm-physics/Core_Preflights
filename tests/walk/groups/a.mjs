@@ -41,7 +41,11 @@ export async function runA(W) {
     L.eq(await s.page.$$eval('#i-cards [data-mode]', els => els.map(e => e.dataset.mode)), ['ai', 'human', 'tutor', 'both'], 'the cards on a new preflight');
     L.eq(await selected(), 'human', 'the card a new preflight starts on');
     await s.click('#im-save');
-    await s.until(/Next: choose how cadets do this work/, { sel: '#im-note' });
+    // 2026-12-11: a new typed response opens the Questions page, where its questions are written, as homework's are.
+    await s.page.waitForFunction(() => /questions\.html/.test(location.pathname), { timeout: 30000 });
+    await s.untilSel('#w-editor');
+    L.assert(await s.visible('#w-save'), 'the Questions page has no Save questions button for a typed response');
+    await openRow();
     L.eq(await s.text('#im-title'), 'Edit assignment', 'form title after the first save');
     L.assert(await s.visible('#i-setup'), 'the setup section is not shown after the first save');
     L.assert((await s.text('#i-setup')).includes('How cadets do this work'), 'section heading missing');
@@ -119,12 +123,16 @@ export async function runA(W) {
   }, { needs: ['A3'] });
 
   const q = `${W.run} What moves the charge?`;
-  await L.check('A5', 'add a question: it is saved into the written path', async () => {
-    await s.click('#i-written [data-add="free_response"]');
-    const idx = await s.page.$$eval('#i-written textarea[data-f="text"]', els => els.length - 1);
-    await s.set(`#i-written textarea[data-q="${idx}"][data-f="text"]`, q);
-    await s.set(`#i-written [data-q="${idx}"][data-f="points"]`, '1');
-    await saveForm();
+  await L.check('A5', 'add a question on the Questions page: it is saved into the written path', async () => {
+    // Typed questions are written on the Questions page since 2026-12-11, as homework's are.
+    await s.go('faculty/questions.html?a=' + encodeURIComponent(item().id));
+    await s.untilSel('#w-editor [data-add="free_response"]');
+    await s.click('#w-editor [data-add="free_response"]');
+    const idx = await s.page.$$eval('#w-editor textarea[data-f="text"]', els => els.length - 1);
+    await s.set(`#w-editor textarea[data-q="${idx}"][data-f="text"]`, q);
+    await s.set(`#w-editor [data-q="${idx}"][data-f="points"]`, '1');
+    await s.click('#w-save');
+    await s.until(/Saved\./, { sel: '#w-notice' });
     const written = dbPaths().find(x => x.modality === 'written');
     L.assert(written && written.qtexts.includes(q), 'the question is not in the written path');
   }, { needs: ['A4b'] });

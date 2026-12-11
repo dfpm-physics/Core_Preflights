@@ -287,7 +287,8 @@ section('saving the questions of an existing item');
 
   reset({ 'assignment_offerings.select': fresh });
   r = await I.updateItem(db, ctx, item(), form({ freeResponse: undefined }));
-  eq('a form with no question set leaves the activity alone', writesTo('activities', 'update').length, 0);
+  // Since 2026-12-11 the questions are saved on the Questions page; a form without them only keeps the typed path's title in step.
+  check('a form with no question set leaves the questions alone', writesTo('activities', 'update').every(w => !('content' in w.payload)));
 }
 
 /* ───────────────────────────────────────────────────────────────────────────────────────── */
@@ -441,20 +442,21 @@ section('a key read that is late, failed or contested never blanks or silently r
   const ui = read('site/js/free-response-ui.js');
   check('the box no longer overwrites the key marker with a flag', !/_keyShown = true/.test(ui) && /noteTyped\(q\)/.test(ui));
   check('Add and the two toggles ask additionBlocked first', (ui.match(/additionBlocked\(editor\)/g) || []).length >= 2);
-  const pg = read('site/faculty/items.html');
+  // The questions are written on the Questions page since 2026-12-11, so the key and id reads live there.
+  const pg = read('site/faculty/questions.html');
   check('the page marks the key and id reads as pending, then ok or failed', /keyState = 'pending'/.test(pg) && /idsState = 'pending'/.test(pg) && /keyState = 'failed'/.test(pg) && /idsState = 'failed'/.test(pg) && /keyState = 'ok'/.test(pg) && /idsState = 'ok'/.test(pg));
-  check('a failed read is an error banner, not an information note', /showError\('The saved answer keys could not be read/.test(pg));
-  check('a read that throws is treated as failed', /\.catch\(/.test(pg.slice(pg.indexOf('loadQuestionKeys(path.activityId)'), pg.indexOf('} else if (item) fr.set(null)'))));
+  check('a failed read is an error banner, not an information note', /showWrittenError\('The saved answer guidance could not be read/.test(pg));
+  check('a read that throws is treated as failed', /\.catch\(/.test(pg.slice(pg.indexOf('loadQuestionKeys(item.activityId)'), pg.indexOf('function showWrittenError'))));
 }
 
-section('review fixes: the page places the reading fields under More options and offers no Remove on pinned cards');
+section('review fixes: the Questions page places the reading fields in their own box and offers no Remove on pinned cards');
 {
   const ui = read('site/js/free-response-ui.js');
-  const pg = read('site/faculty/items.html');
+  const pg = read('site/faculty/questions.html');
   check('the editor takes a second place for the reading fields', /moreHost/.test(ui));
-  check('the page gives it a place inside the More options form', /id="i-more"[\s\S]*id="i-written-more"[\s\S]*<\/details>/.test(pg));
+  check('the page gives it a place inside its own disclosure', /id="w-more-box"[\s\S]*id="w-more"[\s\S]*<\/details>/.test(pg) && /moreHost: \$\('w-more'\)/.test(pg));
   check('Remove is not drawn on a pinned card', /pinned \? '' : `<button[^>]*data-act="remove"/.test(ui));
-  check('a refusal about the reading link opens More options', I.moreOptionsTarget('The reading link must start with http://') === 'i-written-more');
+  check('a refusal about the reading link is not about the Assignments form', I.moreOptionsTarget('The reading link must start with http://') === '');
 }
 
 

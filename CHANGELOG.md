@@ -6,6 +6,55 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-11 — Matthew Recker via Claude (a simpler assignment form; preflight questions move to the Questions page)
+
+- **What.** The assignment form on the Assignments page (`site/faculty/items.html`) is rebuilt in four parts, and the
+  questions of a typed response (a preflight) are now written on the Questions page, as homework questions are.
+  - **The form.** The basics (title, kind, points); **How cadets do this work** (the cards); **Due date** (one date, and
+    **Different dates for M-day and T-day** as a small disclosure under it); **Grading options**. Below them,
+    **Advanced settings** (it was **More options**) holds only the rare settings: the description, the assignment number,
+    a limit on attempts, the deadline time, when cadets can see it, and a date for one section. A footer holds a
+    **Published / Draft** switch beside Cancel and Save. New styles are at the end of `site/css/styles.css` (`.af-*`,
+    `.opt-tile`, `.pub-switch`), in the existing color variables, for light and dark.
+  - **One control for how the work is done.** The **How the work is done** and **How it is graded** boxes are gone from
+    view. The cards set them. The two boxes stay in the page, hidden, because the save reads them. A saved setting that is
+    none of the cards still shows as **Current setting** and is kept until a card is picked.
+  - **Late work, extra credit, Counts at Prog** are tiles in view. Each says **On** or **Off**, and a tile that is on has a
+    green edge. **Bonus** is now called **Extra credit**. The stored field (`is_bonus`) is unchanged.
+  - **Preflight questions.** `loadItem` in `site/js/faculty-questions.js` gives a typed response a `written` mode (alone, or
+    beside a tutor). `site/faculty/questions.html` mounts the same editor the form used (`free-response-ui.js`) with its key
+    and id reads, a **Reading and reference file** box, a cadet preview, the AI-guidance note, and **Save questions**. The
+    save is the new `saveWrittenQuestions` in `site/js/faculty-items.js`: the same checks as before, no saved question
+    removed once there is work, a question first when new question points would change grades given, and then those
+    grades updated. The write is guarded on the activity's `updated_at`, so a save over a newer one is refused. Unlike
+    questions answered on the site, these can still be changed after publishing; the page says so.
+  - **The form's side of it.** A saved typed response shows **Open the questions page** with its count, and the row offers
+    **Questions**. A new typed response is created with the two reading questions (`starterEditor`) and the page then opens
+    the Questions page, as a new homework does. The form still sets the access rule (**Typed response needs your
+    permission**); `saveAccess` writes that one field, guarded on the row as it read it (a Questions-page save in between is not overwritten), and keeps the typed path's title in step with the assignment's.
+  - **The iPREP lesson builder link** is now a button, **Open the iPREP lesson builder**, under the tutor drop box. It
+    shows when the card is **Interactive tutor** or **Both** on typed work, as before, and opens in a new tab.
+  - **Advanced settings opens by itself** only for its own settings (`needsMoreOptions`). The track dates open by
+    themselves when the tracks differ (`tracksDiffer`).
+  - **Tutorial.** The **Add an assignment** guide (`site/js/tutorials-catalog.js`, now version 2) shows the grading tiles
+    and the switch, and ends at **Save assignment**, because a save may now open the Questions page.
+  - **Help.** `site/help/director-assignment-setup.md` describes the four parts, **Advanced settings**, and a new section,
+    **Write the questions of a preflight**.
+- **Why.** The course director asked for a simpler assignment screen: one control for how work is done and graded, late
+  work, extra credit and Prog easy to see, rare settings out of the way, and preflight questions written the same way as
+  homework questions, off the crowded form.
+- **Verified.** 91 of 91 offline suites clean, with new checks for the starter questions, the access and title save, the
+  question save (unchanged, changed, refused as stale, a dropped question with and without work, new points on graded
+  work, a problem in the set) and the new layout. `scripts/checks/csp_pages.py` regenerated, 0 problems. Both changed
+  page scripts pass `node --check`. The new form was looked at in a browser, from a static copy of its markup with the
+  real stylesheet: light, dark, and phone width, with the tiles and the switch turned on and off.
+  **Not verified:** no signed-in page was run. Staging has no test logins, so neither the form's save nor the Questions
+  page's typed mode was run against a database. The walk scripts (`tests/walk/groups/a.mjs`, `d.mjs`, `h.mjs`, `k.mjs`)
+  were changed for the new flow and were not run.
+- **Deliberately not done.** No migration and no database or Storage write. The older page's question editor
+  (`free-response-ui.js`) is reused, not changed. The inner question save in `updateItem` is kept for a caller that still
+  sends an editor.
+
 ## 2026-12-11 — Matthew Recker via Claude (cutover plan: point the lesson builder's button at the live site)
 
 - **What.** `docs/operations/V2-PAID-PROJECT-CUTOVER.md`, Phase 4, gains one checklist line: the lesson builder's

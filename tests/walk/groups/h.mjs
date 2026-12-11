@@ -35,7 +35,9 @@ export async function runH(W) {
   await L.check('H0', 'a new assignment starts on the Instructor-graded questions card', async () => {
     await s.go('faculty/items.html'); await s.click('#new-btn'); await s.untilSel('#item-modal.open');
     await s.set('#i-title', title); await s.set('#i-points', '2'); await s.set('#i-alldate', L.fmtDate(L.inDays(6)));
-    await s.click('#im-save'); await s.until(/Next: choose how cadets do this work/, { sel: '#im-note' });
+    await s.click('#im-save');
+    await s.page.waitForFunction(() => /questions\.html/.test(location.pathname), { timeout: 30000 });   // a new typed response opens the Questions page
+    await openRow();
     L.eq(await s.page.$eval('#i-cards .selected', e => e.dataset.mode), 'human', 'the card a new preflight starts on');
     await s.click('#i-cards [data-mode="human"]'); await save();
     L.eq(kinds(), ['typed_response'], 'paths');

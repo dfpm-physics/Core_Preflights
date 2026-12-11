@@ -656,23 +656,38 @@ section('database refusals read as the rule that was hit (review B S7)');
 }
 
 /* ───────────────────────────────────────────────────────────────────────────────────────── */
-section('the first-time form shows only what most assignments need');
+section('the form shows what most assignments need, and the rare settings under Advanced settings');
 {
   const html = read('site/faculty/items.html');
   const more = html.indexOf('id="i-more"');
   const moreEnd = html.indexOf('</details>', more);
   const inMore = (id) => { const at = html.indexOf(`id="${id}"`); return at > more && at < moreEnd; };
-  check('the control is closed in the markup (no open attribute)', !/<details[^>]*id="i-more"[^>]*open/.test(html));
-  for (const id of ['i-kind', 'i-title', 'i-points', 'i-alldate']) check(`${id} is shown at once`, html.indexOf(`id="${id}"`) > -1 && !inMore(id));
-  for (const id of ['i-desc', 'i-delivery', 'i-grading', 'i-late', 'i-bonus', 'i-prog', 'i-time', 'i-same', 'i-sections', 'i-daybox'])
-    check(`${id} is behind More options`, inMore(id));
+  check('the control is closed in the markup (no open attribute)', !/<details[^>]*id="i-more"[^>]*open/.test(html));
+  check('the control is called Advanced settings', /id="i-more-sum">Advanced settings/.test(html));
+  for (const id of ['i-kind', 'i-title', 'i-points', 'i-alldate', 'i-late', 'i-bonus', 'i-prog', 'i-publish', 'i-same', 'i-daybox'])
+    check(`${id} is shown at once`, html.indexOf(`id="${id}"`) > -1 && !inMore(id));
+  for (const id of ['i-desc', 'i-time', 'i-sections', 'i-num', 'i-attempts', 'i-release'])
+    check(`${id} is under Advanced settings`, inMore(id));
+  // The cards are the one control for how the work is done and graded. The two boxes that hold the choice are not shown.
+  const raw = html.indexOf('id="i-path-raw" hidden');
+  const rawEnd = html.indexOf('</div>', html.indexOf('id="i-ai-gap"', raw));
+  check('the delivery and grading boxes are in a hidden holder, out of Advanced settings', raw > -1 && ['i-delivery', 'i-grading'].every(id => {
+    const at = html.indexOf(`id="${id}"`); return at > raw && at < rawEnd && !inMore(id); }));
+  // Late work, extra credit and Counts at Prog are tiles that say On or Off; the label says Extra credit, not Bonus.
+  for (const id of ['i-late', 'i-bonus', 'i-prog'])
+    check(`${id} is a tile with an On and Off state`, new RegExp(`<label class="opt-tile" for="${id}"><input type="checkbox" id="${id}" class="opt-input">`).test(html));
+  check('the bonus tile is called Extra credit', /opt-title">Extra credit</.test(html) && !/>Bonus/.test(html));
+  check('Published is a switch that says Published or Draft', /<label class="pub-switch" for="i-publish"><input type="checkbox" id="i-publish" class="opt-input" role="switch">/.test(html) && /pub-on">Published</.test(html) && /pub-off">Draft</.test(html));
+  // The questions are written on the Questions page. The form no longer holds the question editor.
+  check('the form holds no question editor', !/id="i-written"/.test(html) && !/id="i-written-more"/.test(html) && !/mountFreeResponse/.test(html));
   // 2026-11-06: the tutor id and link sit in the visible "How cadets do this work" section, not behind the control.
   for (const id of ['i-islug', 'i-iurl']) check(`${id} is in the setup section, in view`, html.indexOf(`id="${id}"`) > html.indexOf('id="i-setup"') && !inMore(id));
   check('the save opens the control for a refusal about a hidden field', /revealHidden\(problems\)/.test(html) && /\$\('i-more'\)\.open = true/.test(html));
   check('an edit opens the control by the rule in faculty-items.js', /I\.needsMoreOptions\(/.test(html));
+  check('the track dates open on their own when the tracks differ', /\$\('i-daywrap'\)\.open = two && I\.tracksDiffer\(/.test(html));
 }
 
-section('More options opens on its own when a hidden field is not at its default');
+section('Advanced settings opens on its own when a setting in it is not at its default');
 {
   const kind = { id: 'homework', default_delivery: 'online_questions', default_grading: 'auto_checked' };
   const pre = I.prefillFromKind(kind);
@@ -685,30 +700,28 @@ section('More options opens on its own when a hidden field is not at its default
   check('a new assignment is closed', I.needsMoreOptions(null, { prefill: pre, sections: one, sched }) === false);
   check('a saved one with only defaults stays closed', opens({}) === false);
   check('a description opens it', opens({ description: 'Read chapter 3' }));
-  check('late work turned off opens it', opens({ lateAllowed: false }));
-  check('bonus opens it', opens({ isBonus: true }));
-  check('Counts at Prog opens it', opens({ progIncluded: true }));
-  check('a delivery other than the kind fills in opens it', opens({ paths: [{ ...path, grading: 'human_graded' }] }));
-  check('a tutor alone stays closed (its fields are on the cards)', opens({ paths: [{ ...path, modality: 'interactive', delivery: 'interactive_tutor', grading: 'effort' }] }) === false);
-  check('questions and a tutor stay closed (both are on the cards)', opens({ paths: [path, { ...path, modality: 'interactive', delivery: 'interactive_tutor', grading: 'effort' }] }) === false);
-  check('questions and a tutor open it when the questions side is not the default', opens({ paths: [{ ...path, grading: 'human_graded' }, { ...path, modality: 'interactive', delivery: 'interactive_tutor', grading: 'effort' }] }));
-  check('two typed paths open it (this page does not edit that shape)', opens({ paths: [path, path] }));
-  check('a path that cannot be changed here opens it', opens({ paths: [] }));
+  check('an assignment number opens it', opens({ position: 4 }));
+  check('a fixed opening date opens it', opens({ opensAt: '2026-12-01T07:00:00Z' }));
+  check('a limit on attempts opens it', opens({ attemptLimit: 3 }));
+  // Shown in view now, so they no longer open it.
+  check('late work turned off stays closed (its tile is in view)', opens({ lateAllowed: false }) === false);
+  check('extra credit stays closed (its tile is in view)', opens({ isBonus: true }) === false);
+  check('Counts at Prog stays closed (its tile is in view)', opens({ progIncluded: true }) === false);
+  check('a delivery other than the kind fills in stays closed (the cards name it)', opens({ paths: [{ ...path, grading: 'human_graded' }] }) === false);
+  check('a path that cannot be changed here stays closed (the setup section says so)', opens({ paths: [] }) === false);
   check('a deadline time other than 23:59 opens it', opens({}, { ...sched, time: '17:59' }));
   check('a date for one section opens it', opens({}, { ...sched, sectionDates: { s1: '2026-12-10' } }));
-  check('two tracks with the same date stay closed', opens({}, { ...sched, dayDates: { M: '2026-12-10', T: '2026-12-10' } }, mt) === false);
-  check('two tracks with different dates open it', opens({}, { ...sched, dayDates: { M: '2026-12-10', T: '2026-12-14' } }, mt));
-  check('a date for only one track opens it', opens({}, { ...sched, dayDates: { M: '2026-12-10' } }, mt));
-  const both = [{ id: 'q1', role: 'reading_time' }, { id: 'q2', role: 'reading_reflection' }];
+  check('two tracks with different dates stay closed (the track dates sit under the due date)', opens({}, { ...sched, dayDates: { M: '2026-12-10', T: '2026-12-14' } }, mt) === false);
   const typed = (content) => [{ modality: 'written', delivery: 'typed_response', grading: 'human_graded', content }];
-  const preT = I.prefillFromKind({ id: 'p', default_delivery: 'typed_response', default_grading: 'human_graded' });
-  const opensT = (content) => I.needsMoreOptions({ ...plain, paths: typed(content) }, { prefill: preT, sections: one, sched });
-  check('a typed set with both standard questions and no reading fields stays closed', opensT({ questions: both }) === false);
-  check('a stored reference file opens it', opensT({ questions: both, reference_pdf: 'Text_Book_PDFs/x.pdf' }));
-  check('stored pages open it', opensT({ questions: both, reference_pages: '1-2' }));
-  check('a stored reading link opens it', opensT({ questions: both, reading_link: 'https://example.test' }));
-  check('a missing reading-time question opens it', opensT({ questions: [both[1]] }));
-  check('a missing reading reflection opens it', opensT({ questions: [both[0]] }));
+  check('a typed set with reading fields stays closed (they are on the Questions page)',
+    opens({ paths: typed({ questions: [], reference_pdf: 'Text_Book_PDFs/x.pdf', reading_link: 'https://example.test' }) }) === false);
+
+  const tD = I.tracksDiffer;
+  check('tracks: the same date is not different', tD({ dayDates: { M: '2026-12-10', T: '2026-12-10' } }, mt) === false);
+  check('tracks: different dates are different', tD({ dayDates: { M: '2026-12-10', T: '2026-12-14' } }, mt));
+  check('tracks: a date for one track only is different', tD({ dayDates: { M: '2026-12-10' } }, mt));
+  check('tracks: no dates is not different', tD({ dayDates: {} }, mt) === false);
+  check('tracks: a one-track course is never different', tD({ dayDates: { M: '2026-12-10', T: '2026-12-14' } }, one) === false);
 }
 
 section('a refusal about a hidden field is pointed at that field');
@@ -718,7 +731,7 @@ section('a refusal about a hidden field is pointed at that field');
   eq('the time', t('The time must look like 23:59.'), 'i-time');
   eq('a section date', t('A section date is not a real date (x).'), 'i-sections');
   eq('a track date', t('This course has M and T sections, which are due on different days. Enter a date for each (M, T), or tick "Both tracks get the same date" if that is what you mean.'), 'i-daybox');
-  eq('the reference file', t('The reference file must be a file name ending in .pdf. Pick one from the list, or leave it empty.'), 'i-written-more');
+  eq('the reference file is on the Questions page now, not this form', t('The reference file must be a file name ending in .pdf. Pick one from the list, or leave it empty.'), '');
   eq('the title is always shown', t('Give the assignment a title.'), '');
   eq('the points are always shown', t('Enter the points (0 or more).'), '');
 }
@@ -980,11 +993,120 @@ section('one editor: an item the older page made opens and saves unchanged, and 
   check('the page holds the removal behind a 5 second press and shows the counts first', /wireHoldButton/.test(html) && /ms: 5000/.test(html) && /id="rm-modal"/.test(html));
   check('the page passes the shown counts to the delete and shows new ones if they moved', /shown: \{ submissions: pre\.work\.submissions/.test(html) && /res\.needsWorkConfirm/.test(html));
   check('a person who only reads is told so when an address asks to add or open an assignment', /Only directors add or change assignments\. Ask your course director\./.test(html));
-  check('the page has the access control and the cadet preview', /id="i-access"/.test(html) && /id="i-preview"/.test(html) && /id="preview-modal"/.test(html));
+  check('the page has the access control and the cadet preview', /id="i-access"/.test(html) && /id="preview-modal"/.test(html));
   const fwd = read('site/faculty/lessons.html');
   check('lessons.html forwards with its script file only', /lessons-forward\.js/.test(fwd) && !/<script>/.test(fwd));
   check('the forwarder keeps the query string and the hash', /location\.replace\('items\.html' \+ location\.search \+ location\.hash\)/.test(read('site/js/lessons-forward.js')));
   check('the page opens any assignment from a ?a= link, whichever page made it', !/entered on the older page, so it is read-only/.test(html));
+}
+
+/* ─────────────────────────────────────────────────────────────────
+ * 2026-12-11: typed questions (a preflight's) are written on the Questions page, like homework's.
+ * ───────────────────────────────────────────────────────────────── */
+section('a new typed response starts with the two reading questions, and its access setting');
+{
+  const FR = await import('../../site/js/free-response.js');
+  const typedForm = (o = {}) => form({ kindId: 'preflight', delivery: 'typed_response', grading: 'human_graded', points: '2', ...o });
+  reset({ 'assignments.select': [] });
+  await I.createItem(db, ctx, typedForm());
+  const content = writesTo('activities', 'insert')[0].payload.content;
+  eq('the content holds the reading-time and reading-reflection questions', (content.questions || []).map(q => q.role), ['reading_time', 'reading_reflection']);
+  eq('open is the default access', content.access, 'open');
+  reset({ 'assignments.select': [] });
+  await I.createItem(db, ctx, typedForm({ access: 'by_permission' }));
+  eq('the access setting from the form is kept', writesTo('activities', 'insert')[0].payload.content.access, 'by_permission');
+  reset({ 'assignments.select': [] });
+  await I.createItem(db, ctx, typedForm({ freeResponse: FR.emptyEditor() }));
+  eq('a form that brings an editor still uses it', writesTo('activities', 'insert')[0].payload.content.questions.length, 2);
+  reset({ 'assignments.select': [] });
+  await I.createItem(db, ctx, form());
+  eq('questions answered on the site still start with no content', writesTo('activities', 'insert')[0].payload.content, {});
+}
+
+section('the access setting is saved by itself, keeping questions saved meanwhile');
+{
+  const path = { activityId: 'act-1', content: { access: 'open', questions: [{ id: 'q1' }] } };
+  reset({ 'activities.select': { content: { access: 'open', questions: [{ id: 'q1' }, { id: 'q2' }] } } });
+  eq('the same value writes nothing', [await I.saveAccess(db, path, 'open'), writesTo('activities', 'update').length], [null, 0]);
+  eq('no value from the form writes nothing', [await I.saveAccess(db, path, undefined), writesTo('activities', 'update').length], [null, 0]);
+  eq('a change is written', await I.saveAccess(db, path, 'by_permission'), null);
+  const w = writesTo('activities', 'update');
+  eq('one write, of the content read just before, with only the access changed', [w.length, w[0].payload.content.access, w[0].payload.content.questions.length, w[0].filters.id], [1, 'by_permission', 2, 'act-1']);
+  reset();
+  eq('a new title alone is written, without reading the content', [await I.saveAccess(db, { ...path, title: 'Old' }, 'open', 'New'), writesTo('activities', 'update')[0]?.payload, writesTo('activities', 'select').length], [null, { title: 'New' }, 0]);
+  reset();
+  eq('the same title writes nothing', [await I.saveAccess(db, { ...path, title: 'Same' }, 'open', 'Same'), CALLS.length], [null, 0]);
+  reset({ 'activities.select': { content: { access: 'open' }, updated_at: 'tA' }, 'activities.update': [] });
+  const clash = await I.saveAccess(db, path, 'by_permission');
+  check('the access write is guarded on the row as read, and a row changed in between is refused, not overwritten',
+    /saved by someone else/.test(clash?.message || '') && writesTo('activities', 'update')[0].filters.updated_at === 'tA');
+  reset({ 'activities.select': null });
+  check('a missing activity is an error, not a silent write', /no longer exists/.test((await I.saveAccess(db, path, 'by_permission'))?.message || '') && writesTo('activities', 'update').length === 0);
+}
+
+section('saveWrittenQuestions: the Questions page save of typed questions');
+{
+  const FR = await import('../../site/js/free-response.js');
+  const stored = FR.contentFromEditor(FR.emptyEditor(), { keepKeys: true });
+  stored.questions.push({ id: 'q3', type: 'free_response', text: 'Why?', points: 1 });
+  const target = (o = {}) => ({ offeringId: 'off-1', activityId: 'act-1', updatedAt: 't0', points: 2, questions: stored.questions, ...o });
+  const editor = () => { const e = FR.editorFromContent(stored, null); e.baseline = I.contentSnapshot(e); e.keyState = 'ok'; e.idsState = 'ok'; return e; };
+
+  reset();
+  let e = editor();
+  eq('nothing changed: nothing is written', [(await I.saveWrittenQuestions(db, target(), e)).unchanged, CALLS.length], [true, 0]);
+
+  reset();
+  e = editor(); e.questions[2].text = 'Why does it attract?';
+  let r = await I.saveWrittenQuestions(db, target(), e);
+  const up = writesTo('activities', 'update');
+  eq('a text change writes the content once, guarded on the time read', [r.error, up.length, up[0].filters.updated_at, up[0].filters.id], [null, 1, 't0', 'act-1']);
+  check('the written content holds the new text and no answer guidance', up[0].payload.content.questions[2].text === 'Why does it attract?' && !('expected_response' in up[0].payload.content.questions[2]));
+
+  reset({ 'activities.update': [] });
+  e = editor(); e.questions[2].text = 'Changed again';
+  r = await I.saveWrittenQuestions(db, target(), e);
+  check('a save over a newer one is refused, as changed by someone else', r.error === I.CHANGED_ERROR);
+
+  reset();
+  e = editor(); e.questions.splice(2, 1);
+  reset({ 'submissions.select': { __count: 3 }, 'grades.select': { __count: 0 } });
+  r = await I.saveWrittenQuestions(db, target(), e);
+  check('a saved question cannot be dropped once there is work', /Nothing was changed/.test(r.error?.message || '') && writesTo('activities', 'update').length === 0);
+
+  reset({ 'submissions.select': { __count: 0 }, 'grades.select': { __count: 0 } });
+  e = editor(); e.questions.splice(2, 1);
+  r = await I.saveWrittenQuestions(db, target(), e);
+  eq('with no work it can be dropped', [r.error, writesTo('activities', 'update').length], [null, 1]);
+
+  reset({ 'submissions.select': { __count: 4 }, 'grades.select': { __count: 4 } });
+  e = editor(); e.questions[2].points = 2;
+  r = await I.saveWrittenQuestions(db, target(), e);
+  check('new question points on graded work are asked first, and nothing is written', r.needsPointsConfirm?.grades === 4 && r.needsPointsConfirm.questionPoints === true && writesTo('activities', 'update').length === 0);
+
+  reset();
+  e = editor(); e.questions[2].text = 'No time known';
+  r = await I.saveWrittenQuestions(db, target({ updatedAt: null }), e);
+  check('a save with no time read is refused, not written unguarded', r.error === I.CHANGED_ERROR && CALLS.length === 0);
+
+  reset();
+  e = editor(); e.questions[2].text = '';
+  r = await I.saveWrittenQuestions(db, target(), e);
+  check('a problem with the set is returned as sentences, and nothing is written', r.problems?.length > 0 && CALLS.length === 0);
+}
+
+section('the Questions page holds typed questions; the form only links to them');
+{
+  const q = read('site/faculty/questions.html');
+  const html = read('site/faculty/items.html');
+  check('the Questions page mounts the editor and saves through saveWrittenQuestions', /mountFreeResponse\(\$\('w-editor'\)/.test(q) && /I\.saveWrittenQuestions\(db, target, fr\.get\(\)\)/.test(q));
+  check('it asks before new points change grades, then saves with the answer', /I\.pointsChangeWarning\(item\.title, res\.needsPointsConfirm\)/.test(q) && /saveWrittenQuestions\(db, target, fr\.get\(\), \{ points: true \}\)/.test(q));
+  check('it warns before leaving with changes not saved', /beforeunload/.test(q) && /writtenDirty\(\)/.test(q));
+  check('a save whose grades could not all be updated reloads first, then says so', /if \(res\.error && !res\.saved\)/.test(q) && /if \(partial\) showWrittenError\(partial\)/.test(q));
+  check('the form shows an "Open the questions page" link for a saved typed response', /typedSaved\s*\n?\s*\? `<a class="btn btn-primary" id="i-q-link"/.test(html));
+  check('a new typed response goes to the Questions page after its first save', /form\.delivery === 'typed_response' && !lessonNote/.test(html));
+  check('the list row offers Questions for a typed response too', /const hasTyped = /.test(html));
+  check('the form sends the access setting, not an editor', /access: \$\('i-access'\)\.checked \? 'by_permission' : 'open'/.test(html) && !/freeResponse:/.test(html));
 }
 
 process.exit(summary() ? 0 : 1);

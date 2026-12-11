@@ -126,6 +126,7 @@ section('the Assignments page');
   check('a file dropped by hand still goes the same way', /return readTutorText\(text, seq\);/.test(script));
   const link = page.match(/<a id="i-builder"[^>]*>/)?.[0] || '';
   check('the builder link opens in a new tab', /href="https:\/\/claude\.ai\/artifact\/1zMvEGoDiBsg5fFaCvx8UT"/.test(link) && /target="_blank"/.test(link) && /rel="noopener"/.test(link));
+  check('the link is a button named for the iPREP lesson builder', /class="btn btn-secondary btn-sm"/.test(link) && /Open the iPREP lesson builder/.test(page));
   check('it is offered on the tutor of typed work only', /\$\('i-builder-wrap'\)\.style\.display = tutorOn && !locked && I\.takesLessonFile\(currentKind\(\)\)/.test(script));
 }
 

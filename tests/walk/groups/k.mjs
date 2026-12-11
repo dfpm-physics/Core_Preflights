@@ -186,9 +186,8 @@ export async function runK(W) {
     await open(`&id=zz-walk-k7-${tag}&iid=zz-walk-k7i-${tag}${base}`);
     L.eq(await selected(), 'both', 'a link with a tutor should select Both');
     L.eq(await s.page.$$eval('#i-delivery,#i-grading', els => els.map(e => e.value)), ['typed_response', 'ai_drafted'], 'the typed side it would save');
-    L.assert(!(await s.visible('#i-ai-gap')), 'the note shows although every starting question has its guidance');
-    await s.page.$eval('#i-written [data-add="free_response"]', e => e.click()); await L.wait(400);
-    L.assert(await s.visible('#i-ai-gap') && /description of a good answer/.test(await s.text('#i-ai-gap')), 'no plain note about what an AI-graded question still needs');
+    // The questions are written on the Questions page after the first save (2026-12-11); the form only says so.
+    L.assert(!(await s.visible('#i-written')) && await s.visible('#i-q-panel') && /questions page opens/.test(await s.text('#i-q-panel')), 'the form does not say the questions are written on the Questions page');
     await s.page.$eval('#item-modal [data-close]', e => e.click());
     await open(`&id=zz-walk-k7b-${tag}&iid=zz-walk-k7bi-${tag}&policy=interaction${base}`);
     L.eq(await selected(), 'tutor', 'a tutor-only link should select Interactive tutor');

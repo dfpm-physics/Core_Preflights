@@ -2709,3 +2709,79 @@ button.choice-card { font: inherit; color: inherit; text-align: left; cursor: po
 .tut-group-title { margin: 0 0 2px; font-size: 1em; }
 .tut-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tut-item-body { min-width: 0; }
+
+/* ============================================================= *
+ *  The assignment form (faculty/items.html)                     *
+ * ============================================================= */
+/* Four parts in view, each with a quiet heading and a line between them, then "Advanced settings" and a footer that
+   holds the Published switch beside the buttons. */
+.af-modal { max-width: 780px; }
+.af-sec { padding: 16px 0 6px; border-top: 1px solid var(--border); }
+.af-sec:first-of-type { border-top: none; padding-top: 4px; }
+.af-h { font-size: 0.78em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+  margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
+.af-title input { font-size: 1.12em; font-weight: 600; padding: 11px 13px; }
+/* The cards in the form: four typed-work cards sit two by two, three other cards sit in one row; both stack on a phone. */
+.af-modal .choice-grid { gap: 10px; }
+.af-modal .choice-card { padding: 14px; gap: 8px; }
+#i-cards[data-chooser="typed"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#i-cards[data-chooser="other"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { #i-cards[data-chooser] { grid-template-columns: 1fr; } }
+.af-qpanel { margin: 4px 0 14px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface-sunken);
+  border: 1px dashed var(--border); }
+/* The M-day and T-day dates: a small disclosure under the one due date. */
+/* The link to the iPREP lesson builder, under the tutor drop box: a button, so it is easy to find. */
+.af-builder { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.af-builder .field-hint { margin: 0; }
+details.af-inline { margin: 2px 0 10px; }
+details.af-inline > summary { cursor: pointer; font-size: 0.88em; font-weight: 600; color: var(--blue-lt); padding: 4px 0; }
+details.af-inline[open] > summary { margin-bottom: 4px; }
+
+/* Grading options: a tile per setting, plainly On or Off. The checkbox stays in the tile (focusable, read by a screen
+   reader); the tile shows its state with a green edge and an "On" pill, so a setting that is on is seen at a glance. */
+.opt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 0 0 10px; }
+.opt-tile { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; cursor: pointer; color: var(--text);
+  font-size: 0.93rem; margin: 0;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--card);
+  transition: border-color .15s, box-shadow .15s, background .15s; }
+.opt-tile:hover { border-color: var(--blue-lt); }
+.opt-input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.opt-ic { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; font-size: 1.05em;
+  background: var(--mc-sel-bg); border: 1px solid var(--border); color: var(--text-soft); }
+.opt-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.opt-title { font-weight: 700; font-size: 0.95em; }
+.opt-desc { font-size: 0.8em; color: var(--text-soft); line-height: 1.4; }
+.opt-state { flex: none; font-size: 0.72em; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); align-self: flex-start; }
+.opt-on { display: none; }
+.opt-input:checked ~ .opt-state { background: var(--alert-ok-bg); color: var(--alert-ok-fg); border-color: var(--alert-ok-bd); }
+.opt-input:checked ~ .opt-state .opt-on { display: inline; }
+.opt-input:checked ~ .opt-state .opt-off { display: none; }
+.opt-input:checked ~ .opt-ic { background: var(--alert-ok-bg); color: var(--alert-ok-fg); border-color: var(--alert-ok-bd); }
+.opt-tile:has(.opt-input:checked) { border-color: var(--alert-ok-bd); box-shadow: 0 0 0 1px var(--alert-ok-bd); }
+.opt-tile:has(.opt-input:focus-visible) { outline: 2px solid var(--blue-lt); outline-offset: 2px; }
+
+/* Advanced settings: closed by default, opened on its own when a value in it is set. */
+details.af-adv { margin-top: 14px; }
+.af-adv-sub { font-weight: 500; color: var(--muted); font-size: 0.92em; margin-left: 6px; }
+
+/* Footer: the Published switch on the left, Cancel and Save on the right. */
+.af-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.af-buttons { display: flex; gap: 10px; margin-left: auto; }
+.pub-switch { position: relative; display: flex; align-items: center; gap: 12px; cursor: pointer; min-width: 0; color: var(--text); font-size: 1rem; margin: 0; }
+.pub-track { width: 44px; height: 24px; border-radius: 999px; flex: none; background: var(--action-off-bg);
+  border: 1px solid var(--border); position: relative; transition: background .15s, border-color .15s; }
+.pub-knob { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--on-action);
+  box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+.pub-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pub-title { font-weight: 700; font-size: 0.95em; }
+.pub-sub { font-size: 0.8em; color: var(--text-soft); }
+.pub-on { display: none; }
+.pub-switch .opt-input:checked ~ .pub-track { background: var(--action-green); border-color: var(--action-green); }
+.pub-switch .opt-input:checked ~ .pub-track .pub-knob { transform: translateX(20px); }
+.pub-switch .opt-input:checked ~ .pub-text .pub-on { display: inline; }
+.pub-switch .opt-input:checked ~ .pub-text .pub-off { display: none; }
+.pub-switch .opt-input:checked ~ .pub-text .pub-title { color: var(--green); }
+.pub-switch:has(.opt-input:focus-visible) .pub-track { outline: 2px solid var(--blue-lt); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pub-knob, .pub-track, .opt-tile { transition: none; } }
