@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-zpddInI+7JOONFu1nLzItZoaMbAqWHTDiUjZTkdDYVE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-+i+Jh441YhD3a+52wP6OUTFnIQDy0nCU0mt0RfrJ0Wk=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>System · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -10,27 +10,117 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
   <script src="../js/config.js"></script>
   <style>
-    /* Sort controls live inside <th>, which is white-on-blue (styles.css:742). A .btn there
-       paints its own surface and dark text, so the header reads as empty boxes. These inherit
-       instead — the header stays a header and the whole row remains one visual band. */
-    .sy-sort {
-      background: none; border: 0; padding: 0; margin: 0;
-      color: inherit; font: inherit; text-align: left;
-      cursor: pointer; white-space: nowrap;
-    }
-    .sy-sort:hover { text-decoration: underline; }
-    .sy-sort .sy-arrow { opacity: 0.75; font-size: 0.8em; }
+    /* ── System > Data: a Django-style admin over schema `app` ─────────────────────────────── */
+    .sy-crumbs { font-size: 0.85em; color: var(--muted); margin-bottom: 6px; }
+    .sy-crumbs a { color: var(--blue-lt); text-decoration: none; }
+    .sy-crumbs a:hover { text-decoration: underline; }
+    .sy-crumbs .sep { margin: 0 6px; opacity: 0.6; }
     .sy-raw { opacity: 0.65; font-size: 0.78em; font-weight: 400; }
+    .sy-desc { color: var(--muted); font-size: 0.9em; margin-top: 4px; max-width: 70em; }
 
-    /* A uuid is 36 characters of noise in a list. Cells stay on one line and elide; the full
-       value is in the title attribute and in the row editor. */
+    /* Layout: a table menu on the left on the list and row views. */
+    .sy-shell { display: grid; grid-template-columns: minmax(180px, 220px) 1fr; gap: 18px; align-items: start; }
+    .sy-side { padding: 10px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+    .sy-side h3 { font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+                  margin: 10px 4px 4px; font-weight: 700; }
+    .sy-side h3:first-of-type { margin-top: 2px; }
+    .sy-side a { display: block; padding: 4px 8px; border-radius: 6px; color: inherit; text-decoration: none;
+                 font-size: 0.88em; }
+    .sy-side a:hover { background: var(--surface-2); }
+    .sy-side a.active { background: var(--surface-2); font-weight: 650; color: var(--blue-lt); }
+    @media (max-width: 820px) { .sy-shell { grid-template-columns: 1fr; } .sy-side { position: static; max-height: none; } }
+
+    /* Home */
+    .sy-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+    .sy-group .card-title { font-size: 1.02em; }
+    .sy-tlist { margin-top: 8px; }
+    .sy-trow { display: flex; align-items: center; gap: 8px; padding: 6px 2px; border-top: 1px solid var(--border); }
+    .sy-trow a.name { flex: 1; color: inherit; text-decoration: none; font-weight: 550; }
+    .sy-trow a.name:hover { color: var(--blue-lt); text-decoration: underline; }
+    .sy-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.86em; min-width: 4.5em; text-align: right; }
+    .sy-tag { font-size: 0.72em; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; }
+    .sy-add { font-size: 0.82em; color: var(--blue-lt); text-decoration: none; }
+    .sy-add:hover { text-decoration: underline; }
+    .sy-more > summary { cursor: pointer; font-size: 0.82em; color: var(--muted); padding: 6px 2px; }
+    .sy-find { display: flex; gap: 8px; }
+    .sy-find input { flex: 1; font-size: 1em; padding: 9px 12px; }
+    .sy-hits { margin-top: 10px; }
+    .sy-hit { display: flex; gap: 10px; align-items: baseline; padding: 5px 2px; border-top: 1px solid var(--border); }
+    .sy-hit a { color: var(--blue-lt); text-decoration: none; font-weight: 600; }
+    .sy-hit .what { font-size: 0.78em; color: var(--muted); min-width: 8.5em; }
+
+    /* Change list */
+    .sy-listgrid { display: grid; grid-template-columns: 1fr 210px; gap: 14px; align-items: start; }
+    @media (max-width: 1050px) { .sy-listgrid { grid-template-columns: 1fr; } }
+    .sy-filters { padding: 12px; }
+    .sy-filters .field { margin-bottom: 10px; }
+    .sy-filters label { font-size: 0.8em; }
+    .sy-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .sy-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8em; border: 1px solid var(--border);
+               border-radius: 999px; padding: 2px 4px 2px 10px; background: var(--surface-2); }
+    .sy-chip button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 1.05em; padding: 0 4px; }
+    .sy-sort { background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left;
+               cursor: pointer; white-space: nowrap; }
+    .sy-sort:hover { text-decoration: underline; }
+    .sy-arrow { opacity: 0.75; font-size: 0.8em; }
     .sy-cell { max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #sy-rows td { vertical-align: middle; }
+    #sy-rows tr.sel { background: color-mix(in srgb, var(--blue-lt) 9%, transparent); }
+    .sy-open { color: var(--blue-lt); font-weight: 600; text-decoration: none; }
+    .sy-open:hover { text-decoration: underline; }
+    a.sy-fk { text-decoration: none; }
+    a.sy-fk:hover .score-badge { text-decoration: underline; }
+    .sy-check { width: 28px; }
+    .sy-check input { width: auto; margin: 0; }
+    .sy-bulk { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-top: 10px; border-radius: 8px;
+               background: color-mix(in srgb, var(--blue-lt) 10%, transparent); }
+    .sy-searchhint { font-size: 0.75em; color: var(--muted); margin-top: 4px; }
 
+    /* Change form */
+    .sy-fs { margin-bottom: 14px; }
+    .sy-fs > summary { cursor: pointer; list-style: none; }
+    .sy-fs > summary::-webkit-details-marker { display: none; }
+    .sy-fs > summary .card-title::before { content: '▸ '; opacity: 0.6; }
+    .sy-fs[open] > summary .card-title::before { content: '▾ '; }
+    .sy-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 18px; margin-top: 10px; }
+    .sy-fields .wide { grid-column: 1 / -1; }
+    .sy-f label { display: flex; gap: 6px; align-items: baseline; }
+    .sy-f input, .sy-f select, .sy-f textarea { width: 100%; box-sizing: border-box; }
+    .sy-f .sy-linkrow select, .sy-f .sy-linkrow input { width: auto; min-width: 0; }
+    #sy-dirty { white-space: nowrap; }
+    .sy-f .raw { font-weight: 400; font-size: 0.76em; opacity: 0.6; font-family: monospace; }
+    .sy-f.changed input, .sy-f.changed select, .sy-f.changed textarea {
+      border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 25%, transparent); }
+    .sy-f.changed label::after { content: 'changed'; font-size: 0.7em; color: var(--gold); font-weight: 700;
+                                 text-transform: uppercase; letter-spacing: 0.05em; }
+    .sy-f textarea { font-family: ui-monospace, Consolas, 'Courier New', monospace; font-size: 0.9em; }
+    .sy-f .sy-json-state { font-size: 0.75em; margin-top: 3px; }
+    .sy-linkrow { display: flex; gap: 6px; align-items: center; }
+    .sy-linkrow select, .sy-linkrow input { flex: 1; }
+    .sy-linkrow a { font-size: 0.82em; white-space: nowrap; color: var(--blue-lt); text-decoration: none; }
+    .sy-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+                  padding: 12px 14px; margin-top: 6px; border: 1px solid var(--border); border-radius: 10px;
+                  background: var(--surface); box-shadow: 0 -4px 14px rgba(0,0,0,0.08); }
+    .sy-savebar .grow { flex: 1; }
+    .sy-rel a { color: var(--blue-lt); text-decoration: none; }
+    .sy-rel a:hover { text-decoration: underline; }
+    .sy-rel td { padding: 6px 8px; }
+    /* A bare "monospace" font is drawn smaller by browsers; a named list is not. */
+    .sy-diff { width: auto; font-size: 1em; }
+    .sy-diff td { padding: 6px 10px; vertical-align: top; }
+    .sy-diff code, .sy-diff pre { font-family: ui-monospace, Consolas, 'Courier New', monospace; font-size: 0.95em; }
+    .sy-diff .before { color: var(--muted); text-decoration: line-through; }
+    .sy-diff .after { font-weight: 600; }
+    .sy-diff code, .sy-diff pre { white-space: pre-wrap; word-break: break-word; margin: 0; }
+
+    .sy-toast { position: fixed; right: 18px; bottom: 18px; z-index: 50; padding: 10px 14px; border-radius: 8px;
+                background: var(--green); color: #fff; font-weight: 600; box-shadow: var(--shadow-md);
+                opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
+    .sy-toast.show { opacity: 1; transform: none; }
     .sy-pick { display: block; padding: 5px 2px; border-bottom: 1px solid var(--border); }
     .sy-pick:last-child { border-bottom: 0; }
     .sy-pick input { width: auto; margin-right: 8px; vertical-align: middle; }
-    .sy-gear { padding: 2px 8px; line-height: 1.6; }
+    kbd { font-size: 0.8em; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
   </style>
 </head>
 <body>
@@ -38,11 +128,11 @@
   <main class="page-wide" id="main">
     <div class="center-load"><span class="spinner"></span><span>Loading…</span></div>
   </main>
+  <div class="sy-toast" id="sy-toast" role="status" aria-live="polite"></div>
 
-  <!-- Generic modal — body swapped per action, following the established pattern (there is no
-       shared UI module; admin.html and grade.html both do the same). -->
+  <!-- One modal, body swapped per action (the pattern admin.html and grade.html use). -->
   <div class="modal-backdrop" id="sy-modal">
-    <div class="modal" style="max-width:680px">
+    <div class="modal" style="max-width:720px">
       <div class="modal-head"><h2 id="sy-title"></h2><button class="modal-close" data-close>×</button></div>
       <div id="sy-body"></div>
       <div class="error-msg" id="sy-error" style="min-height:1em"></div>
@@ -58,511 +148,1011 @@
     import { bootstrap } from '../js/auth.js';
     import { renderNav } from '../js/nav.js';
     import { initTheme } from '../js/theme.js';
-    import { esc, runPage, showFatal, fmtDateTime, wireModalDismiss } from '../js/util.js';
+    import { esc, runPage, showFatal, fmtDateTime, wireModalDismiss, triggerDownload } from '../js/util.js';
     import * as S from '../js/system-admin.js';
+    import * as V from '../js/system-view.js';
     import * as P from '../js/system-prefs.js';
 
     /* ── What this page is ──────────────────────────────────────────────────────────────────
-     * A generic browser over every table in schema `app` — the Django-admin surface for the
-     * system tier. It has no per-table code: the column list, types, foreign keys and CHECK
-     * value sets all come from js/db-schema.js, which scripts/app/gen_db_schema.py generates
-     * from information_schema. Adding a table to a migration and re-running the generator makes
-     * it appear here; nothing in this file needs to change.
+     * A Django-style admin over every table in schema `app`, for system administrators.
      *
-     * It also delivers what nav.js:42-44 originally scoped this destination for. Creating an
-     * offering and appointing its director is now just editing `course_offerings` and
-     * `staff_assignments` — the same permission boundary, reached generically.
+     *   Home        tables in groups, with row counts, a search across people, courses and
+     *               assignments, and your recent changes.
+     *   Change list one table: search, filters, sort, pages, columns you choose, select rows to
+     *               export or delete. Each link cell opens the linked row.
+     *   Change form one row: fields in boxes, each with the right control and the column's own
+     *               description, the rows that link to it, and a review of every change before
+     *               it is saved. Only changed fields are sent.
      *
-     * WHAT IS SHOWN vs WHAT EXISTS: js/system-prefs.js decides which tables appear in the picker
-     * and which columns appear in the list, defaulting to a curated set per table the way a
-     * Django ModelAdmin declares list_display. Both are changed from the gear buttons and
-     * remembered per browser. Hiding is presentational only — the row editor always shows every
-     * column, and nothing here changes what is read, written, or permitted.
+     * It has no per-table code. Columns, types, links and allowed values come from js/db-schema.js
+     * (generated from the database). The rules are in js/system-view.js, which is tested offline.
      *
-     * SECURITY: every query runs as the signed-in administrator through the ordinary anon-key
-     * client, so RLS applies unchanged. The is_global_admin check below is a UX boundary — it
-     * decides what to render, not what the database will permit. Four tables are read-only or
-     * partly so by design; S.WRITE_NOTES explains each in the banner rather than letting the
-     * administrator discover it as an opaque refusal at save time.
+     * Every view has an address (V.parseRoute), so Back and bookmarks work. A search is never in
+     * the address, because a search is often a name.
+     *
+     * SECURITY: every query runs as the signed-in administrator through the ordinary client, so
+     * row-level security applies unchanged. The is_global_admin check below decides what to show,
+     * not what the database permits.
      */
-
-    let table = P.visibleTables()[0] || S.TABLE_NAMES[0];
-    let page = 0, sort = null, dir = 'asc', search = '';
-    let view = null;                        // last listRows result + fk label maps
-    let onConfirm = null;                   // active modal's confirm handler
 
     const ctx = await bootstrap({ require: 'faculty' });
     const isAdmin = () => !!ctx?.instructorRow?.is_global_admin;
+
+    // The search box text, per table. Held in memory only (see the header).
+    const searches = {};
+    let route = V.parseRoute(location.hash);
+    let current = null;          // the view on screen: { rows, labels, ... } for a list; form state for a row
+    let dirty = false;           // a change form has unsaved edits
+    let lastHash = location.hash;
+    let onConfirm = null;
+    let renderSeq = 0;           // a slow render that finishes after a newer one must not paint
 
     runPage(ctx, init);
 
     function init() {
       initTheme();
-      renderNav(ctx, { active: 'system', onCourseChange: () => render().catch(showFatal) });
+      // The page does not depend on the chosen course; a course change only repaints the menu.
+      renderNav(ctx, { active: 'system', onCourseChange: () => { if (!dirty) render().catch(showFatal); } });
       wireModal();
+      window.addEventListener('hashchange', onHashChange);
+      window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+      document.addEventListener('keydown', onKey);
       return render();
+    }
+
+    function onHashChange() {
+      if (dirty && !confirm('You have changes that are not saved. Leave this row and lose them?')) {
+        history.replaceState(null, '', lastHash || '#/');
+        return;
+      }
+      dirty = false;
+      const before = route;
+      lastHash = location.hash;
+      route = V.parseRoute(location.hash);
+      // A search belongs to the list it was typed in. Arriving at a list from anywhere else (a
+      // related-rows link, a breadcrumb, the menu) starts with none, so the count you clicked on
+      // matches the list you see. Paging and sorting the same list keep it.
+      if (route.view === 'list' && !(before.view === 'list' && before.table === route.table)) {
+        delete searches[route.table];
+      }
+      render().catch(showFatal);
+    }
+
+    function go(r) { location.hash = V.buildRoute(r); }
+
+    /** "/" puts the cursor in the search box, as in many admin tools. */
+    function onKey(e) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      const box = document.getElementById('sy-search') || document.getElementById('sy-find');
+      if (box) { e.preventDefault(); box.focus(); box.select(); }
     }
 
     async function render() {
       const root = document.getElementById('main');
-
-      // The nav already hides this page from non-admins; this is the direct-URL case.
       if (!isAdmin()) {
         root.innerHTML = `<div class="page-head"><h1>System</h1></div>
-          <div class="alert alert-info">System administration is available to system
-          administrators. Course-level settings for your own course are under
-          <a href="admin.html">Admin</a>.</div>`;
+          <div class="alert alert-info">System administration is for system administrators.
+          Settings for your own course are under <a href="admin.html">Admin</a>.</div>`;
         return;
       }
+      const seq = ++renderSeq;
+      current = null;
+      if (route.view === 'home') return renderHome(seq);
+      if (route.view === 'missing') {
+        root.innerHTML = `${crumbs([])}<div class="alert alert-error">There is no table called
+          <code>${esc(route.table)}</code>. It may have been removed by a migration.
+          <a href="#/">Go to the System home page</a>.</div>`;
+        return;
+      }
+      root.innerHTML = `
+        <div id="sy-crumbbar"></div>
+        <div class="sy-shell">
+          <nav class="card sy-side" id="sy-side" aria-label="Tables"></nav>
+          <div id="panel"><div class="center-load"><span class="spinner"></span><span>Loading…</span></div></div>
+        </div>`;
+      renderSide();
+      if (route.view === 'list') return renderList(seq);
+      return renderForm(seq);
+    }
 
-      // A saved table choice can point at a table later hidden from the picker; fall back rather
-      // than render a list whose selected entry is invisible.
-      if (!P.visibleTables().includes(table)) table = P.visibleTables()[0] || S.TABLE_NAMES[0];
+    const stale = (seq) => seq !== renderSeq;
+
+    /* ───────────────────────────── Breadcrumbs and menu ───────────────────────────── */
+    function crumbs(items) {
+      const all = [{ label: 'System', href: '#/' }, ...items];
+      return `<div class="sy-crumbs">${all.map((c, i) => i === all.length - 1 && !c.href
+        ? `<span>${esc(c.label)}</span>`
+        : `<a href="${esc(c.href)}">${esc(c.label)}</a>`).join('<span class="sep">›</span>')}</div>`;
+    }
+
+    function setCrumbs(items) {
+      const bar = document.getElementById('sy-crumbbar');
+      if (bar) bar.innerHTML = crumbs(items);
+    }
+
+    function tableCrumbs(table, extra = []) {
+      const g = V.groupOf(table);
+      return [
+        ...(g ? [{ label: g.label, href: `#/#${g.key}` }] : []),
+        { label: P.humanizeTable(table), href: V.buildRoute({ view: 'list', table }) },
+        ...extra,
+      ];
+    }
+
+    function renderSide() {
+      const shown = new Set(P.visibleTables());
+      const active = route.table;
+      const html = V.groupedTables().map(g => {
+        const tables = g.tables.filter(t => shown.has(t) || t === active);
+        if (!tables.length) return '';
+        return `<h3>${esc(g.label)}</h3>${tables.map(t =>
+          `<a href="${esc(V.buildRoute({ view: 'list', table: t }))}" title="${esc(t)}"
+              class="${t === active ? 'active' : ''}">${esc(P.humanizeTable(t))}</a>`).join('')}`;
+      }).join('');
+      document.getElementById('sy-side').innerHTML = html + `
+        <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px">
+          <button class="btn btn-ghost btn-sm" id="sy-tables-gear" style="width:100%">Choose tables…</button>
+        </div>`;
+      document.getElementById('sy-tables-gear').addEventListener('click', openTablePicker);
+    }
+
+    /* ───────────────────────────── Home ───────────────────────────── */
+    async function renderHome(seq) {
+      const root = document.getElementById('main');
+      const shown = new Set(P.visibleTables());
+      const groups = V.groupedTables();
+
+      const tableRow = (t) => {
+        const p = S.permissions(t);
+        const ro = !p.insert && !p.update && !p.delete;
+        return `<div class="sy-trow">
+          <a class="name" href="${esc(V.buildRoute({ view: 'list', table: t }))}" title="${esc(t)}">${esc(P.humanizeTable(t))}</a>
+          ${ro ? '<span class="sy-tag" title="Your account cannot change rows here">read-only</span>' : ''}
+          ${p.insert ? `<a class="sy-add" href="${esc(V.buildRoute({ view: 'add', table: t }))}">+ Add</a>` : ''}
+          <span class="sy-count" data-count="${esc(t)}">…</span>
+        </div>`;
+      };
 
       root.innerHTML = `
+        ${crumbs([])}
         <div class="page-head"><h1>System</h1>
-          <div class="sub">Every table in schema <code>app</code>. Changes here are live and
-          immediate — this is the same database the site serves from.</div></div>
-        <div style="display:grid;grid-template-columns:minmax(190px,230px) 1fr;gap:18px;align-items:start">
-          <nav class="card" style="padding:10px">
-            <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-              <span class="card-title" style="font-size:0.9em">Tables</span>
-              <button class="btn btn-ghost btn-sm sy-gear" id="sy-tables-gear"
-                      title="Choose which tables appear here">⚙</button>
-            </div>
-            <div id="tablist"></div>
-          </nav>
-          <div id="panel"><div class="center-load"><span class="spinner"></span><span>Loading…</span></div></div>
+          <div class="sub">Every table in the live database, in groups. Changes here are live and
+          immediate. Your account's database permissions still apply to every change.</div></div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title">Find</div>
+          <div class="card-meta">A cadet ID, a name, an email, a course or section code, or an
+            assignment slug. Press <kbd>/</kbd> to jump here.</div>
+          <form class="sy-find" id="sy-find-form" style="margin-top:8px">
+            <input id="sy-find" placeholder="For example 3000123456, M1A, preflight-03" autocomplete="off">
+            <button class="btn btn-primary">Find</button>
+          </form>
+          <div class="sy-hits" id="sy-hits"></div>
+        </div>
+
+        <div id="sy-recent"></div>
+
+        <div class="sy-groups">
+          ${groups.map(g => {
+            const main = g.tables.filter(t => shown.has(t));
+            const more = g.tables.filter(t => !shown.has(t));
+            return `<div class="card sy-group" id="${esc(g.key)}">
+              <div class="card-title">${esc(g.label)}</div>
+              <div class="card-meta">${esc(g.blurb)}</div>
+              <div class="sy-tlist">${main.map(tableRow).join('')}</div>
+              ${more.length ? `<details class="sy-more"><summary>${more.length} more
+                table${more.length === 1 ? '' : 's'} (logs, links between tables, and server-only tables)</summary>
+                ${more.map(tableRow).join('')}</details>` : ''}
+            </div>`;
+          }).join('')}
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn btn-ghost btn-sm" id="sy-tables-gear">Choose which tables show first…</button>
         </div>`;
 
       document.getElementById('sy-tables-gear').addEventListener('click', openTablePicker);
-      renderTableList();
-      await renderPanel();
+      const form = document.getElementById('sy-find-form');
+      form.addEventListener('submit', (e) => { e.preventDefault(); runFind().catch(showFatal); });
+      renderRecent();
+
+      // A scroll target from a breadcrumb (#/#people) lands on its group.
+      const anchor = location.hash.split('#')[2];
+      if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: 'start' });
+
+      // Counts arrive one table at a time; the page is usable before they finish.
+      const all = groups.flatMap(g => g.tables);
+      await Promise.all(all.map(async (t) => {
+        const n = await S.countRows(t);
+        if (stale(seq)) return;
+        const el = document.querySelector(`[data-count="${CSS.escape(t)}"]`);
+        if (el) {
+          el.textContent = n == null ? 'no access' : n.toLocaleString();
+          if (n == null) el.title = 'Row-level security does not let a browser read this table. Only the server can.';
+        }
+      }));
     }
 
-    /* ───────────────────────────── Table picker ───────────────────────────── */
-    function renderTableList() {
-      const list = document.getElementById('tablist');
-      const shown = P.visibleTables();
-
-      list.innerHTML = shown.map(name => {
-        const p = S.permissions(name);
-        const ro = !p.insert && !p.update && !p.delete;
-        return `<button class="btn btn-ghost btn-sm" data-table="${esc(name)}"
-          title="${esc(name)}"
-          style="display:block;width:100%;text-align:left;${
-            name === table ? 'background:var(--surface-2);font-weight:600' : ''}">
-          ${esc(P.humanizeTable(name))}${
-            ro ? ' <span class="muted" style="font-size:0.72em">read-only</span>' : ''}
-        </button>`;
-      }).join('');
-
-      const hidden = S.TABLE_NAMES.length - shown.length;
-      if (hidden > 0) {
-        list.insertAdjacentHTML('beforeend',
-          `<div class="muted" style="font-size:0.75em;padding:8px 2px 2px">
-             ${hidden} table${hidden === 1 ? '' : 's'} hidden</div>`);
+    async function runFind() {
+      const box = document.getElementById('sy-find');
+      const out = document.getElementById('sy-hits');
+      const term = box.value.trim();
+      if (!term) { out.innerHTML = ''; return; }
+      out.innerHTML = `<div class="center-load"><span class="spinner"></span><span>Looking…</span></div>`;
+      const hits = await S.findEverywhere(term);
+      if (!hits.length) {
+        out.innerHTML = `<div class="muted" style="padding:6px 2px">Nothing matched. Open a table to
+          search all of its text.</div>`;
+        return;
       }
-
-      list.querySelectorAll('[data-table]').forEach(b =>
-        b.addEventListener('click', () => {
-          table = b.dataset.table; page = 0; sort = null; dir = 'asc'; search = '';
-          renderTableList();
-          renderPanel().catch(showFatal);
-        }));
+      out.innerHTML = hits.map(h => h.rows.map(r => {
+        const meta = S.tableMeta(h.table);
+        const pk = meta.primaryKey.length === 1 ? meta.primaryKey[0] : null;
+        const title = V.rowTitle(h.table, r, pk ? h.labels[r[pk]] : null);
+        const extra = h.table === 'students' ? `cadet ${r.student_id}` : '';
+        const href = V.rowRoute(h.table, r);
+        return `<div class="sy-hit"><span class="what">${esc(P.humanizeTable(h.table))}</span>
+          ${href ? `<a href="${esc(href)}">${esc(title)}</a>` : esc(title)}
+          <span class="muted" style="font-size:0.82em">${esc(extra)}</span></div>`;
+      }).join('')).join('');
     }
 
-    /* ───────────────────────────── Row list ───────────────────────────── */
-    async function renderPanel() {
+    function renderRecent() {
+      const box = document.getElementById('sy-recent');
+      const list = P.recentChanges();
+      if (!list.length) { box.innerHTML = ''; return; }
+      box.innerHTML = `<div class="card" style="margin-bottom:16px">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div><div class="card-title">Your recent changes</div>
+          <div class="card-meta">Kept in this browser only. The database keeps no log of edits made on this page.</div></div>
+          <button class="btn btn-ghost btn-sm" id="sy-recent-clear">Clear</button>
+        </div>
+        ${list.map(e => {
+          const key = Object.values(e.key).map(V.shortValue).join(' · ');
+          const href = e.action === 'deleted' ? null : V.buildRoute({ view: 'row', table: e.table, key: e.key });
+          const icon = { added: '＋', changed: '✎', deleted: '✕' }[e.action] || '•';
+          return `<div class="sy-hit"><span class="what">${icon} ${esc(e.action)}</span>
+            <span>${esc(P.humanizeTable(e.table))}</span>
+            ${href ? `<a href="${esc(href)}">${esc(key)}</a>` : `<span class="muted">${esc(key)}</span>`}
+            <span class="muted" style="font-size:0.8em;margin-left:auto">${esc(fmtDateTime(e.at))}</span></div>`;
+        }).join('')}
+      </div>`;
+      document.getElementById('sy-recent-clear').addEventListener('click', () => { P.clearRecent(); renderRecent(); });
+    }
+
+    /* ───────────────────────────── Change list ───────────────────────────── */
+    async function renderList(seq) {
+      const { table } = route;
       const panel = document.getElementById('panel');
       const meta = S.tableMeta(table);
       const perms = S.permissions(table);
-      const cols = P.visibleColumns(table)
-        .map(name => meta.columns.find(c => c.name === name))
-        .filter(Boolean);
+      const filters = V.cleanFilters(table, route.filters);
+      const search = searches[table] || '';
+      const cols = P.visibleColumns(table).map(n => meta.columns.find(c => c.name === n)).filter(Boolean);
+      setCrumbs(tableCrumbs(table));
 
       let result;
       try {
-        result = await S.listRows(table, { page, sort, dir, search });
+        result = await S.listRows(table, { page: route.page, sort: route.sort, dir: route.dir, search, filters });
       } catch (e) {
+        if (stale(seq)) return;
         panel.innerHTML = `<div class="alert alert-error">Could not read
           <code>${esc(table)}</code>: ${esc(S.rlsHint(e))}</div>`;
         return;
       }
-      const labels = await S.fkLabels(table, result.rows);
-      view = { ...result, labels };
+      const specs = V.filterSpecs(table);
+      const [labels, options] = await Promise.all([
+        S.fkLabels(table, result.rows),
+        Promise.all(specs.filter(s => s.kind === 'fk').map(async s => [s.column, await S.fkOptions(s.refTable)]))
+          .then(Object.fromEntries),
+      ]);
+      if (stale(seq)) return;
+      current = { ...result, labels, cols, selected: new Set() };
 
-      const fkByColumn = {};
-      meta.foreignKeys.forEach(fk => { if (fk.columns.length === 1) fkByColumn[fk.columns[0]] = fk; });
+      const fkByCol = {};
+      meta.foreignKeys.forEach(fk => { if (fk.columns.length === 1) fkByCol[fk.columns[0]] = fk; });
+      const sortCol = route.sort || meta.primaryKey[0];
 
       const head = cols.map(c => {
-        const active = (sort || meta.primaryKey[0]) === c.name;
-        const arrow = active
-          ? `<span class="sy-arrow">${dir === 'asc' ? ' ▲' : ' ▼'}</span>` : '';
+        const active = sortCol === c.name;
+        const arrow = active ? `<span class="sy-arrow">${route.dir === 'desc' ? ' ▼' : ' ▲'}</span>` : '';
         return `<th><button class="sy-sort" data-sort="${esc(c.name)}"
-          title="${esc(c.name)} · ${esc(c.type)}${c.nullable ? '' : ' · required'}"
-          style="font-weight:${active ? '700' : '600'}">${
-            esc(P.humanizeColumn(table, c.name))}${arrow}</button></th>`;
+          title="Sort by ${esc(c.name)} (${esc(c.type)})"
+          style="font-weight:${active ? '700' : '600'}">${esc(P.humanizeColumn(table, c.name))}${arrow}</button></th>`;
       }).join('');
 
       const body = result.rows.map((row, i) => {
-        const cells = cols.map(c => cell(row, c, fkByColumn, labels)).join('');
-        return `<tr>${cells}<td style="text-align:right;white-space:nowrap">
-          <button class="btn btn-ghost btn-sm" data-edit="${i}">${perms.update ? 'Edit' : 'View'}</button>
-          ${perms.delete ? `<button class="btn btn-ghost btn-sm" style="color:var(--red)"
-             data-del="${i}">Delete</button>` : ''}
-        </td></tr>`;
+        const href = V.rowRoute(table, row);
+        const cells = cols.map((c, ci) => cellHTML(row, c, fkByCol, labels, ci === 0 ? href : null)).join('');
+        return `<tr data-i="${i}"><td class="sy-check"><input type="checkbox" data-pick="${i}"
+            aria-label="Select this row"></td>${cells}
+          <td style="text-align:right;white-space:nowrap">${href
+            ? `<a class="btn btn-ghost btn-sm" href="${esc(href)}">${perms.update ? 'Edit' : 'View'}</a>` : ''}</td></tr>`;
       }).join('');
 
       const pages = Math.max(1, Math.ceil(result.count / result.pageSize));
-      const note = perms.note;
-      const customised = P.columnsCustomised(table);
+      const sc = V.searchedColumns(table);
+      const firstSentence = (meta.comment || '').split(/(?<=\.)\s/)[0];
+      const chips = Object.entries(filters).map(([col, val]) => {
+        const fk = fkByCol[col];
+        const lbl = fk ? (options[col]?.find(o => String(o.value) === val)?.label
+                          ?? labels[fk.refTable]?.[val] ?? V.shortValue(val)) : val;
+        return `<span class="sy-chip">${esc(P.humanizeColumn(table, col))}: <strong>${esc(String(lbl))}</strong>
+          <button data-unfilter="${esc(col)}" title="Remove this filter" aria-label="Remove this filter">×</button></span>`;
+      }).join('');
 
       panel.innerHTML = `
-        <div class="card">
-          <div class="row wrap" style="justify-content:space-between;gap:10px;align-items:flex-end">
-            <div>
-              <div class="card-title">${esc(P.humanizeTable(table))}
-                <span class="sy-raw"><code>${esc(table)}</code></span></div>
-              <div class="card-meta">${result.count.toLocaleString()} row${
-                result.count === 1 ? '' : 's'} · showing ${cols.length} of ${meta.columns.length}
-                columns${customised ? ' (customised)' : ''}${meta.rls ? ' · RLS enabled' : ''}</div>
+        <div class="row wrap" style="justify-content:space-between;gap:10px;align-items:flex-end;margin-bottom:10px">
+          <div>
+            <h1 style="font-family:var(--font-display);font-size:1.5em;font-weight:600;margin:0">${esc(P.humanizeTable(table))}
+              <span class="sy-raw"><code>${esc(table)}</code></span></h1>
+            ${firstSentence ? `<div class="sy-desc" title="${esc(meta.comment)}">${esc(firstSentence)}</div>` : ''}
+          </div>
+          <div class="row" style="gap:8px">
+            <button class="btn btn-secondary btn-sm" id="sy-export" title="Download every matching row as a CSV file">Export CSV</button>
+            ${perms.insert
+              ? `<a class="btn btn-primary btn-sm" href="${esc(V.buildRoute({ view: 'add', table, filters }))}">+ Add ${esc(singular(table))}</a>`
+              : `<button class="btn btn-primary btn-sm" disabled title="Your account cannot add rows here">+ Add</button>`}
+          </div>
+        </div>
+
+        ${perms.note ? `<div class="alert alert-info"><strong>Limited changes.</strong> ${esc(perms.note)}</div>` : ''}
+
+        <div class="sy-listgrid">
+          <div class="card">
+            <div class="row wrap" style="justify-content:space-between;gap:10px;align-items:flex-start">
+              <div style="flex:1;min-width:240px">
+                <form id="sy-search-form" class="sy-find">
+                  <input id="sy-search" placeholder="Search ${esc(P.humanizeTable(table).toLowerCase())}…"
+                         value="${esc(search)}" autocomplete="off">
+                  <button class="btn btn-secondary btn-sm">Search</button>
+                  ${search ? `<button type="button" class="btn btn-ghost btn-sm" id="sy-search-clear">Clear</button>` : ''}
+                </form>
+                <div class="sy-searchhint">Looks in ${sc.text.length ? esc(sc.text.join(', ')) : 'no text columns'}${
+                  sc.exact.length ? `; a whole number or an id also matches ${esc(sc.exact.join(', '))} exactly` : ''}.</div>
+              </div>
+              <div class="row" style="gap:8px;align-items:center">
+                <span class="muted" style="font-size:0.85em">${result.count.toLocaleString()} row${result.count === 1 ? '' : 's'}</span>
+                <button class="btn btn-ghost btn-sm" id="sy-cols-gear" title="Choose the columns in this list">Columns…</button>
+              </div>
             </div>
-            <div class="row" style="gap:8px">
-              <input id="sy-search" placeholder="Search text columns…" value="${esc(search)}"
-                     style="min-width:190px">
-              <button class="btn btn-ghost btn-sm sy-gear" id="sy-cols-gear"
-                      title="Choose which columns appear in this list">⚙</button>
-              ${perms.insert ? `<button class="btn btn-primary btn-sm" id="sy-add">Add row</button>`
-                             : `<button class="btn btn-primary btn-sm" disabled
-                                  title="No INSERT policy for your account">Add row</button>`}
+            ${chips ? `<div class="sy-chips">${chips}<button class="btn btn-ghost btn-sm" id="sy-unfilter-all">Clear filters</button></div>` : ''}
+
+            <div id="sy-bulk"></div>
+
+            <div class="table-wrap" style="margin-top:12px">
+              <table><thead><tr><th class="sy-check"><input type="checkbox" id="sy-pick-all"
+                  aria-label="Select every row on this page"></th>${head}<th></th></tr></thead>
+              <tbody id="sy-rows">${body || `<tr><td colspan="${cols.length + 2}">
+                <div class="empty-state">No rows${search || chips ? ' match this search and these filters' : ''}.</div>
+              </td></tr>`}</tbody></table>
+            </div>
+
+            <div class="row" style="justify-content:space-between;margin-top:10px;align-items:center">
+              <span class="muted" style="font-size:0.85em">Page ${route.page + 1} of ${pages}</span>
+              <div class="row" style="gap:6px">
+                <button class="btn btn-secondary btn-sm" id="sy-prev" ${route.page === 0 ? 'disabled' : ''}>← Previous</button>
+                <button class="btn btn-secondary btn-sm" id="sy-next" ${route.page + 1 >= pages ? 'disabled' : ''}>Next →</button>
+              </div>
             </div>
           </div>
 
-          ${note ? `<div class="alert alert-info" style="margin-top:10px">
-            <strong>Limited writes.</strong> ${esc(note)}</div>` : ''}
-
-          <div class="table-wrap" style="margin-top:12px">
-            <table><thead><tr>${head}<th></th></tr></thead>
-            <tbody id="sy-rows">${body || `<tr><td colspan="${cols.length + 1}">
-              <div class="empty-state">No rows${search ? ' match that search' : ''}.</div>
-            </td></tr>`}</tbody></table>
-          </div>
-
-          <div class="row" style="justify-content:space-between;margin-top:10px">
-            <span class="muted" style="font-size:0.85em">Page ${page + 1} of ${pages}</span>
-            <div class="row" style="gap:6px">
-              <button class="btn btn-secondary btn-sm" id="sy-prev" ${page === 0 ? 'disabled' : ''}>Previous</button>
-              <button class="btn btn-secondary btn-sm" id="sy-next" ${page + 1 >= pages ? 'disabled' : ''}>Next</button>
-            </div>
-          </div>
+          ${specs.length ? `<aside class="card sy-filters" aria-label="Filters">
+            <div class="card-title" style="font-size:0.92em;margin-bottom:8px">Filter</div>
+            ${specs.map(s => filterControl(table, s, filters[s.column], options[s.column])).join('')}
+          </aside>` : ''}
         </div>`;
 
-      wireList();
+      wireList(table, filters);
+      renderBulk();
     }
 
-    /** One cell — FK label, null, boolean, timestamp, JSON and long text each need treatment. */
-    function cell(row, col, fkByColumn, labels) {
-      const v = row[col.name];
-      if (v == null) return `<td><span class="muted">—</span></td>`;
+    function singular(table) {
+      const h = P.humanizeTable(table).toLowerCase();
+      if (h.endsWith('ies')) return h.slice(0, -3) + 'y';
+      if (h.endsWith('ses') || h.endsWith('xes')) return h.slice(0, -2);
+      return h.endsWith('s') ? h.slice(0, -1) : h;
+    }
 
-      const fk = fkByColumn[col.name];
+    function filterControl(table, spec, value, options) {
+      let opts;
+      if (spec.kind === 'bool') opts = [['true', 'Yes'], ['false', 'No']];
+      else if (spec.kind === 'enum') opts = spec.values.map(v => [v, v]);
+      else opts = (options || []).map(o => [String(o.value), String(o.label)]);
+      if (spec.kind === 'fk' && (options || []).length >= 500) {
+        return `<div class="field"><label>${esc(P.humanizeColumn(table, spec.column))}</label>
+          <div class="field-hint">Too many to list here. Open a row and use its Related rows.</div></div>`;
+      }
+      return `<div class="field"><label>${esc(P.humanizeColumn(table, spec.column))}</label>
+        <select data-filter="${esc(spec.column)}">
+          <option value="">All</option>
+          ${opts.map(([v, l]) => `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(l)}</option>`).join('')}
+        </select></div>`;
+    }
+
+    /** One list cell. The first column links to the row; a link column links to the linked row. */
+    function cellHTML(row, col, fkByCol, labels, href) {
+      const v = row[col.name];
+      const wrap = (inner, title = '') => href
+        ? `<td class="sy-cell" title="${esc(title)}"><a class="sy-open" href="${esc(href)}">${inner}</a></td>`
+        : `<td class="sy-cell" title="${esc(title)}">${inner}</td>`;
+      if (v == null) return wrap('<span class="muted">—</span>');
+
+      const fk = fkByCol[col.name];
       if (fk) {
         const label = labels[fk.refTable]?.[v];
-        return `<td title="${esc(String(v))}">${label
+        const target = V.buildRoute({ view: 'row', table: fk.refTable, key: { [fk.refColumns[0]]: v } });
+        const inner = label
           ? `<span class="score-badge pending">${esc(String(label))}</span>`
-          : `<code class="muted" style="font-size:0.78em">${esc(String(v).slice(0, 8))}…</code>`}</td>`;
+          : `<code class="muted" style="font-size:0.78em">${esc(V.shortValue(v))}</code>`;
+        if (href) return wrap(inner, String(v));
+        return `<td class="sy-cell" title="${esc(String(v))}"><a class="sy-fk" href="${esc(target)}">${inner}</a></td>`;
       }
       if (typeof v === 'boolean') {
-        return `<td>${v ? '<span style="color:var(--green)">✓</span>'
-                        : '<span class="muted">✗</span>'}</td>`;
+        return wrap(v ? '<span style="color:var(--green)">✓ Yes</span>' : '<span class="muted">✗ No</span>');
       }
       if (typeof v === 'object') {
         const s = JSON.stringify(v);
-        return `<td title="${esc(s.slice(0, 400))}"><code class="muted"
-          style="font-size:0.75em">${esc(s.length > 28 ? s.slice(0, 28) + '…' : s)}</code></td>`;
+        return wrap(`<code class="muted" style="font-size:0.75em">${esc(s.length > 28 ? s.slice(0, 28) + '…' : s)}</code>`,
+                    s.slice(0, 400));
       }
-      // Timestamps read as an ISO wall of text; the site already has a format for them.
-      if (['timestamptz', 'timestamp', 'date'].includes(col.udt)) {
-        return `<td title="${esc(String(v))}" style="white-space:nowrap">${
-          esc(fmtDateTime(v) || String(v))}</td>`;
+      if (['timestamptz', 'timestamp'].includes(col.udt)) {
+        return wrap(`<span style="white-space:nowrap">${esc(fmtDateTime(v) || String(v))}</span>`, String(v));
       }
-      const s = String(v);
-      // A bare uuid that is not a foreign key is still unreadable — elide it the same way.
-      if (col.udt === 'uuid') {
-        return `<td title="${esc(s)}"><code class="muted"
-          style="font-size:0.78em">${esc(s.slice(0, 8))}…</code></td>`;
-      }
-      return `<td class="sy-cell" title="${esc(s)}">${esc(s)}</td>`;
+      if (col.udt === 'uuid') return wrap(`<code class="muted" style="font-size:0.78em">${esc(V.shortValue(v))}</code>`, String(v));
+      return wrap(esc(String(v)), String(v));
     }
 
-    function wireList() {
+    function wireList(table, filters) {
       const panel = document.getElementById('panel');
+      const meta = S.tableMeta(table);
+      const listRoute = (patch) => ({ view: 'list', table, page: route.page, sort: route.sort, dir: route.dir,
+                                      filters, ...patch });
 
       panel.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => {
         const col = b.dataset.sort;
-        if ((sort || S.tableMeta(table).primaryKey[0]) === col) dir = dir === 'asc' ? 'desc' : 'asc';
-        else { sort = col; dir = 'asc'; }
-        page = 0;
-        renderPanel().catch(showFatal);
+        const now = route.sort || meta.primaryKey[0];
+        go(listRoute({ sort: col, dir: now === col && route.dir === 'asc' ? 'desc' : 'asc', page: 0 }));
       }));
+      panel.querySelector('#sy-prev')?.addEventListener('click', () => go(listRoute({ page: Math.max(0, route.page - 1) })));
+      panel.querySelector('#sy-next')?.addEventListener('click', () => go(listRoute({ page: route.page + 1 })));
 
-      panel.querySelector('#sy-prev')?.addEventListener('click', () => {
-        page = Math.max(0, page - 1); renderPanel().catch(showFatal);
+      panel.querySelector('#sy-search-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        searches[table] = document.getElementById('sy-search').value.trim();
+        if (route.page) go(listRoute({ page: 0 }));
+        else render().catch(showFatal);
       });
-      panel.querySelector('#sy-next')?.addEventListener('click', () => {
-        page += 1; renderPanel().catch(showFatal);
-      });
-
-      const box = panel.querySelector('#sy-search');
-      box?.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter') return;
-        search = box.value; page = 0; renderPanel().catch(showFatal);
+      panel.querySelector('#sy-search-clear')?.addEventListener('click', () => {
+        searches[table] = '';
+        render().catch(showFatal);
       });
 
-      panel.querySelector('#sy-cols-gear')?.addEventListener('click', openColumnPicker);
-      panel.querySelector('#sy-add')?.addEventListener('click', () => openEditor(null));
-      panel.querySelectorAll('[data-edit]').forEach(b =>
-        b.addEventListener('click', () => openEditor(view.rows[+b.dataset.edit])));
-      panel.querySelectorAll('[data-del]').forEach(b =>
-        b.addEventListener('click', () => openDelete(view.rows[+b.dataset.del])));
+      panel.querySelectorAll('[data-filter]').forEach(sel => sel.addEventListener('change', () => {
+        go(listRoute({ filters: { ...filters, [sel.dataset.filter]: sel.value }, page: 0 }));
+      }));
+      panel.querySelectorAll('[data-unfilter]').forEach(b => b.addEventListener('click', () => {
+        const next = { ...filters }; delete next[b.dataset.unfilter];
+        go(listRoute({ filters: next, page: 0 }));
+      }));
+      panel.querySelector('#sy-unfilter-all')?.addEventListener('click', () => go(listRoute({ filters: {}, page: 0 })));
+
+      panel.querySelector('#sy-cols-gear').addEventListener('click', openColumnPicker);
+      panel.querySelector('#sy-export').addEventListener('click', () => exportCsv(null).catch(showFatal));
+
+      const all = panel.querySelector('#sy-pick-all');
+      const boxes = [...panel.querySelectorAll('[data-pick]')];
+      boxes.forEach(b => b.addEventListener('change', () => {
+        const i = +b.dataset.pick;
+        if (b.checked) current.selected.add(i); else current.selected.delete(i);
+        b.closest('tr').classList.toggle('sel', b.checked);
+        all.checked = boxes.length > 0 && boxes.every(x => x.checked);
+        renderBulk();
+      }));
+      all.addEventListener('change', () => {
+        boxes.forEach(b => { b.checked = all.checked; b.dispatchEvent(new Event('change')); });
+      });
     }
 
-    /* ───────────────────────────── Column picker ─────────────────────────────
-     * Order follows the table definition, not the click order: a stable, predictable layout is
-     * worth more here than letting someone reorder columns, and it keeps the saved value a plain
-     * set rather than something that has to be reconciled against a migration. */
-    function openColumnPicker() {
+    function renderBulk() {
+      const box = document.getElementById('sy-bulk');
+      if (!box || !current) return;
+      const n = current.selected.size;
+      if (!n) { box.innerHTML = ''; return; }
+      const perms = S.permissions(route.table);
+      box.innerHTML = `<div class="sy-bulk"><strong>${n} selected</strong>
+        <button class="btn btn-secondary btn-sm" id="sy-bulk-export">Export selected</button>
+        ${perms.delete ? `<button class="btn btn-danger btn-sm" id="sy-bulk-delete">Delete selected…</button>
+        <span class="muted" style="font-size:0.8em">On this page only.</span>` : ''}
+        <button class="btn btn-ghost btn-sm" id="sy-bulk-none">Clear selection</button></div>`;
+      const rows = () => [...current.selected].sort((a, b) => a - b).map(i => current.rows[i]);
+      box.querySelector('#sy-bulk-export').addEventListener('click', () => exportCsv(rows()).catch(showFatal));
+      box.querySelector('#sy-bulk-delete')?.addEventListener('click', () => openDelete(route.table, rows()));
+      box.querySelector('#sy-bulk-none').addEventListener('click', () => {
+        document.querySelectorAll('[data-pick]').forEach(b => { b.checked = false; b.closest('tr').classList.remove('sel'); });
+        document.getElementById('sy-pick-all').checked = false;
+        current.selected.clear();
+        renderBulk();
+      });
+    }
+
+    async function exportCsv(onlyRows) {
+      const table = route.table;
+      const btn = document.getElementById(onlyRows ? 'sy-bulk-export' : 'sy-export');
+      const was = btn?.textContent;
+      if (btn) { btn.disabled = true; btn.textContent = 'Preparing…'; }
+      try {
+        const res = await S.exportRows(table, {
+          sort: route.sort, dir: route.dir, search: searches[table] || '',
+          filters: V.cleanFilters(table, route.filters), only: onlyRows,
+        }, (done, total) => { if (btn) btn.textContent = `Reading ${done} of ${total}…`; });
+        // The byte-order mark tells Excel the file is UTF-8, so a "·" or an accented name reads correctly.
+        triggerDownload('\uFEFF' + V.toCsv(res.headers, res.rows), V.exportName(table), 'text/csv;charset=utf-8');
+        if (res.truncated) {
+          openModal('Export stopped at the limit', `<p>The file holds the first
+            ${res.rows.length.toLocaleString()} matching rows, not all of them. Narrow the list with a
+            filter or a search, then export again.</p>`, null, null);
+        } else {
+          toast(`Exported ${res.rows.length.toLocaleString()} row${res.rows.length === 1 ? '' : 's'}.`);
+        }
+      } catch (e) {
+        alert(`Export failed: ${S.rlsHint(e)}`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = was; }
+      }
+    }
+
+    /* ───────────────────────────── Change form ─────────────────────────────
+     * Always every column, in boxes. Hiding a column is for scanning a list; a form that left
+     * fields out could create a row with surprising values. */
+    async function renderForm(seq) {
+      const { table } = route;
+      const creating = route.view === 'add';
+      const panel = document.getElementById('panel');
       const meta = S.tableMeta(table);
-      const current = new Set(P.visibleColumns(table));
+      const perms = S.permissions(table);
 
-      const rows = meta.columns.map(c => `
-        <label class="sy-pick">
-          <input type="checkbox" data-col="${esc(c.name)}"${current.has(c.name) ? ' checked' : ''}>
-          <strong>${esc(P.humanizeColumn(table, c.name))}</strong>
-          <span class="sy-raw"><code>${esc(c.name)}</code> · ${esc(c.type)}${
-            c.pk ? ' · primary key' : ''}${c.nullable ? '' : ' · required'}</span>
-        </label>`).join('');
+      let row = null;
+      if (!creating) {
+        try { row = await S.getRow(table, route.key); }
+        catch (e) {
+          if (stale(seq)) return;
+          panel.innerHTML = `<div class="alert alert-error">Could not read this row: ${esc(S.rlsHint(e))}</div>`;
+          return;
+        }
+        if (stale(seq)) return;
+        if (!row) {
+          setCrumbs(tableCrumbs(table, [{ label: 'Not found' }]));
+          panel.innerHTML = `<div class="alert alert-error">No row has this key, or your account cannot
+            read it. It may have been deleted.
+            <a href="${esc(V.buildRoute({ view: 'list', table }))}">Back to ${esc(P.humanizeTable(table))}</a>.</div>`;
+          return;
+        }
+      }
 
-      openModal(`Columns in ${P.humanizeTable(table)}`,
-        `<p class="muted" style="font-size:0.88em">Which columns appear in the list. This changes
-         the view only — the row editor always shows every column, and nothing here affects what
-         is stored or who may read it. Saved in this browser.</p>
-         <div style="max-height:52vh;overflow-y:auto;padding-right:6px">${rows}</div>`,
-        'Save', async () => {
-          const picked = [...document.querySelectorAll('#sy-body [data-col]')]
-            .filter(el => el.checked).map(el => el.dataset.col);
-          if (!picked.length) return 'Choose at least one column.';
-          P.setVisibleColumns(table, picked);
-          await renderPanel();
-          return null;
-        });
+      const readOnly = creating ? !perms.insert : !perms.update;
+      const single = meta.foreignKeys.filter(fk => fk.columns.length === 1);
+      const [optionPairs, ownLabel] = await Promise.all([
+        Promise.all(single.map(async fk => [fk.columns[0], { fk, options: await S.fkOptions(fk.refTable) }])),
+        row && meta.primaryKey.length === 1 && V.LABEL_READS[table]
+          ? S.labelsFor(table, [row[meta.primaryKey[0]]]).then(m => m[row[meta.primaryKey[0]]]) : null,
+      ]);
+      if (stale(seq)) return;
+      const optionSets = Object.fromEntries(optionPairs);
 
-      setAlt('Reset to default', async () => {
-        P.resetColumns(table);
-        await renderPanel();
-        return null;
-      });
-    }
+      // Starting strings: the stored row, or for a new row the filters it was opened from.
+      const start = {};
+      for (const c of meta.columns) {
+        if (row) start[c.name] = V.inputValue(table, c, row[c.name]);
+        else start[c.name] = route.filters?.[c.name] ?? '';
+      }
 
-    /* ───────────────────────────── Table picker ───────────────────────────── */
-    function openTablePicker() {
-      const current = new Set(P.visibleTables());
+      const title = creating ? `Add ${singular(table)}` : V.rowTitle(table, row, ownLabel);
+      setCrumbs(tableCrumbs(table, [{ label: creating ? 'Add' : title }]));
 
-      const rows = S.TABLE_NAMES.map(name => {
-        const meta = S.tableMeta(name);
-        const p = S.permissions(name);
-        const ro = !p.insert && !p.update && !p.delete;
-        return `<label class="sy-pick">
-          <input type="checkbox" data-tbl="${esc(name)}"${current.has(name) ? ' checked' : ''}>
-          <strong>${esc(P.humanizeTable(name))}</strong>
-          <span class="sy-raw"><code>${esc(name)}</code> · ${meta.columns.length} columns${
-            ro ? ' · read-only' : ''}</span>
-        </label>`;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time';
+      const fieldHTML = (col) => {
+        if (creating && col.generated) return '';
+        const kind = V.inputKind(table, col);
+        const val = start[col.name];
+        const locked = readOnly || col.generated || (!creating && col.pk);
+        const dis = locked ? ' disabled' : '';
+        const req = !col.nullable && !col.default && !col.generated ? ' <span style="color:var(--red)" title="Required">*</span>' : '';
+        const a = `data-col="${esc(col.name)}" id="f-${esc(col.name)}"${dis}`;
+        let control;
+        // A choice list always offers "none" when the field is empty, and always offers the stored
+        // value even if it is not in the list. Otherwise the browser selects the first option by
+        // itself, and the form reports a change nobody made.
+        const none = col.nullable || creating || val === '' ? '<option value="">— none —</option>' : '';
+        if (kind === 'enum') {
+          const vals = S.tableMeta(table).enums[col.name];
+          const extra = val && !vals.includes(val) ? `<option value="${esc(val)}" selected>${esc(val)}</option>` : '';
+          control = `<select ${a}>${none}${extra}
+            ${vals.map(v => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+        } else if (kind === 'bool') {
+          control = `<select ${a}>${none}
+            <option value="true"${val === 'true' ? ' selected' : ''}>Yes</option>
+            <option value="false"${val === 'false' ? ' selected' : ''}>No</option></select>`;
+        } else if (kind === 'fk') {
+          const set = optionSets[col.name];
+          const target = val ? V.buildRoute({ view: 'row', table: set.fk.refTable, key: { [set.fk.refColumns[0]]: val } }) : null;
+          const open = `<a href="${target ? esc(target) : '#'}" data-open-fk="${esc(col.name)}"
+              style="${target ? '' : 'visibility:hidden'}" title="Open the linked row">Open ↗</a>`;
+          if (set.options.length && set.options.length < 500) {
+            const has = set.options.some(o => String(o.value) === val);
+            control = `<div class="sy-linkrow"><select ${a}>
+              ${none}
+              ${!has && val ? `<option value="${esc(val)}" selected>${esc(V.shortValue(val))}</option>` : ''}
+              ${set.options.map(o => `<option value="${esc(String(o.value))}"${String(o.value) === val ? ' selected' : ''}>${esc(String(o.label))}</option>`).join('')}
+              </select>${open}</div>`;
+          } else {
+            control = `<div class="sy-linkrow"><input type="text" ${a} value="${esc(val)}" placeholder="Paste a ${esc(set.fk.refTable)} key">${open}</div>`;
+          }
+        } else if (kind === 'json') {
+          control = `<textarea ${a} rows="${Math.min(14, Math.max(4, val.split('\n').length + 1))}">${esc(val)}</textarea>
+            <div class="row" style="gap:8px;align-items:center">
+              <span class="sy-json-state muted" data-json-state="${esc(col.name)}"></span>
+              ${locked ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-json-format="${esc(col.name)}">Tidy</button>`}
+            </div>`;
+        } else if (kind === 'longtext') {
+          control = `<textarea ${a} rows="5" style="font-family:inherit">${esc(val)}</textarea>`;
+        } else if (kind === 'datetime') {
+          control = `<input type="datetime-local" step="1" ${a} value="${esc(val)}">`;
+        } else if (kind === 'date') {
+          control = `<input type="date" ${a} value="${esc(val)}">`;
+        } else if (kind === 'int' || kind === 'number') {
+          control = `<input type="text" inputmode="${kind === 'int' ? 'numeric' : 'decimal'}" ${a} value="${esc(val)}">`;
+        } else {
+          control = `<input type="text" ${a} value="${esc(val)}">`;
+        }
+        const hints = [];
+        if (col.comment) hints.push(esc(col.comment));
+        if (kind === 'datetime') hints.push(`Shown in your time zone (${esc(tz)}).`);
+        if (kind === 'array') hints.push('Separate values with commas.');
+        if (col.default && creating) hints.push(`Left empty, the database fills it in (${esc(col.default.replace(/::[\w ]+/g, ''))}).`);
+        if (!creating && col.pk) hints.push('This is the row\'s key. It cannot be changed here.');
+        const wide = kind === 'json' || kind === 'longtext' || (col.comment || '').length > 140;
+        return `<div class="field sy-f${wide ? ' wide' : ''}" data-field="${esc(col.name)}">
+          <label for="f-${esc(col.name)}">${esc(P.humanizeColumn(table, col.name))}${req}
+            <span class="raw">${esc(col.name)}</span></label>
+          ${control}
+          ${hints.length ? `<div class="field-hint">${hints.join(' ')}</div>` : ''}
+        </div>`;
+      };
+
+      const sets = V.fieldsets(table);
+      const boxes = sets.map(fs => {
+        const inner = fs.columns.map(n => fieldHTML(meta.columns.find(c => c.name === n))).join('');
+        if (!inner.trim()) return '';
+        return `<details class="card sy-fs" ${fs.open || creating ? 'open' : ''}>
+          <summary><span class="card-title">${esc(fs.title)}</span></summary>
+          <div class="sy-fields">${inner}</div></details>`;
       }).join('');
 
-      openModal('Tables shown in this view',
-        `<p class="muted" style="font-size:0.88em">Which tables appear in the sidebar. Everything
-         in schema <code>app</code> is listed here — the ones off by default are junction tables,
-         machine-written logs, and a lookup, which are rarely where you start. Saved in this
-         browser.</p>
+      const firstSentence = (meta.comment || '').split(/(?<=\.)\s/)[0];
+      panel.innerHTML = `
+        <div class="row wrap" style="justify-content:space-between;gap:10px;align-items:flex-end;margin-bottom:12px">
+          <div>
+            <h1 style="font-family:var(--font-display);font-size:1.5em;font-weight:600;margin:0">${esc(title)}</h1>
+            <div class="sy-desc">${esc(P.humanizeTable(table))} <span class="sy-raw"><code>${esc(table)}</code></span>${
+              firstSentence ? ` · ${esc(firstSentence)}` : ''}</div>
+          </div>
+          <div class="row" style="gap:8px">
+            ${!creating && perms.delete ? `<button class="btn btn-danger btn-sm" id="sy-del">Delete…</button>` : ''}
+          </div>
+        </div>
+        ${readOnly ? `<div class="alert alert-info">${esc(perms.note || 'Your account cannot change rows in this table.')}</div>` : ''}
+        <form id="sy-form" novalidate>${boxes}
+          ${readOnly ? '' : `<div class="sy-savebar">
+            <span class="grow muted" id="sy-dirty">No changes yet.</span>
+            <button type="submit" class="btn btn-primary" data-then="stay">${creating ? 'Add' : 'Save'}</button>
+            <button type="submit" class="btn btn-secondary" data-then="another">Save and add another</button>
+            <button type="submit" class="btn btn-secondary" data-then="list">Save and go to list</button>
+            ${creating ? '' : `<button type="button" class="btn btn-ghost" id="sy-revert">Undo changes</button>`}
+          </div>`}
+        </form>
+        ${creating ? '' : `<div class="card sy-rel" id="sy-related" style="margin-top:16px"></div>`}`;
+
+      current = { table, row, start, creating };
+      wireForm();
+      if (!creating) renderRelated(seq, table, row).catch(() => {});
+      document.querySelector('#sy-form [data-col]:not([disabled])')?.focus({ preventScroll: true });
+    }
+
+    function typedValues() {
+      const out = {};
+      document.querySelectorAll('#sy-form [data-col]').forEach(el => { if (!el.disabled) out[el.dataset.col] = el.value; });
+      return out;
+    }
+
+    function wireForm() {
+      const form = document.getElementById('sy-form');
+      const { table } = current;
+
+      const refresh = () => {
+        const typed = typedValues();
+        let n = 0;
+        document.querySelectorAll('#sy-form [data-field]').forEach(f => {
+          const col = f.dataset.field;
+          const meta = S.tableMeta(table).columns.find(x => x.name === col);
+          const changed = col in typed
+            && V.normalizeTyped(table, meta, typed[col]) !== V.normalizeTyped(table, meta, current.start[col]);
+          f.classList.toggle('changed', changed);
+          if (changed) n++;
+        });
+        dirty = n > 0;
+        const lab = document.getElementById('sy-dirty');
+        if (lab) lab.textContent = n ? `${n} field${n === 1 ? '' : 's'} changed.` : 'No changes yet.';
+        // JSON: say at once whether the text parses, rather than at save time.
+        document.querySelectorAll('[data-json-state]').forEach(s => {
+          const el = document.getElementById(`f-${s.dataset.jsonState}`);
+          if (!el.value.trim()) { s.textContent = ''; return; }
+          try { JSON.parse(el.value); s.textContent = '✓ valid JSON'; s.style.color = 'var(--green)'; }
+          catch (e) { s.textContent = `✗ ${e.message}`; s.style.color = 'var(--red)'; }
+        });
+        // A link control's "Open" follows the chosen row.
+        document.querySelectorAll('[data-open-fk]').forEach(a => {
+          const col = a.dataset.openFk;
+          const fk = S.tableMeta(table).foreignKeys.find(f => f.columns.length === 1 && f.columns[0] === col);
+          const v = document.getElementById(`f-${col}`).value;
+          a.style.visibility = v ? '' : 'hidden';
+          if (v) a.href = V.buildRoute({ view: 'row', table: fk.refTable, key: { [fk.refColumns[0]]: v } });
+        });
+      };
+      form.addEventListener('input', refresh);
+      form.addEventListener('change', refresh);
+      refresh();
+
+      form.querySelectorAll('[data-json-format]').forEach(b => b.addEventListener('click', () => {
+        const el = document.getElementById(`f-${b.dataset.jsonFormat}`);
+        try { el.value = JSON.stringify(JSON.parse(el.value), null, 2); refresh(); } catch { /* the state line says why */ }
+      }));
+      document.getElementById('sy-revert')?.addEventListener('click', () => {
+        document.querySelectorAll('#sy-form [data-col]').forEach(el => { el.value = current.start[el.dataset.col] ?? ''; });
+        refresh();
+      });
+      document.getElementById('sy-del')?.addEventListener('click', () => openDelete(table, [current.row]));
+
+      let then = 'stay';
+      form.querySelectorAll('[data-then]').forEach(b => b.addEventListener('click', () => { then = b.dataset.then; }));
+      form.addEventListener('submit', (e) => { e.preventDefault(); reviewSave(then); });
+    }
+
+    /** Django saves at once; this shows the change first, because these rows are live. */
+    function reviewSave(then) {
+      const { table, row, creating } = current;
+      const plan = V.planSave(table, creating ? null : row, typedValues());
+      if (plan.errors.length) {
+        openModal('Fix these first', `<ul>${plan.errors.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`, null, null);
+        return;
+      }
+      if (!plan.changes.length) {
+        if (creating) {
+          openModal('Nothing to add', '<p>Every field is empty. Fill in at least the required fields.</p>', null, null);
+          return;
+        }
+        toast('Nothing changed.');
+        if (then === 'list') go({ view: 'list', table });
+        if (then === 'another') go({ view: 'add', table });
+        return;
+      }
+      const show = (s) => {
+        if (s === '') return '<span class="muted">(empty)</span>';
+        return s.includes('\n') || s.length > 80 ? `<pre>${esc(s)}</pre>` : `<code>${esc(s)}</code>`;
+      };
+      const rows = plan.changes.map(c => `<tr>
+        <td><strong>${esc(P.humanizeColumn(table, c.column))}</strong></td>
+        ${creating ? '' : `<td class="before">${show(c.before)}</td><td>→</td>`}
+        <td class="after">${show(c.after)}</td></tr>`).join('');
+      openModal(creating ? `Add this ${singular(table)}?` : `Save ${plan.changes.length} change${plan.changes.length === 1 ? '' : 's'}?`,
+        `<p class="muted" style="font-size:0.9em">This writes to the live database at once.</p>
+         <div style="max-height:50vh;overflow:auto"><table class="sy-diff"><tbody>${rows}</tbody></table></div>`,
+        creating ? 'Add' : 'Save',
+        async () => {
+          let saved;
+          try {
+            if (creating) saved = await S.insertRow(table, plan.payload);
+            else saved = await S.updateRow(table, V.rowKey(table, row), plan.payload);
+          } catch (e) { return S.rlsHint(e); }
+          const key = V.rowKey(table, saved || row);
+          if (key) P.recordRecent(table, key, creating ? 'added' : 'changed');
+          dirty = false;
+          toast(creating ? 'Added.' : 'Saved.');
+          if (then === 'list') go({ view: 'list', table });
+          else if (then === 'another') {
+            if (route.view === 'add') render().catch(showFatal);
+            else go({ view: 'add', table });
+          } else if (key) {
+            const target = V.buildRoute({ view: 'row', table, key });
+            if (location.hash === target) render().catch(showFatal); else location.hash = target;
+          } else go({ view: 'list', table });
+          return null;
+        });
+    }
+
+    async function renderRelated(seq, table, row) {
+      const box = document.getElementById('sy-related');
+      const rel = V.relatedTables(table);
+      if (!rel.length) { box.innerHTML = '<div class="card-title">Related rows</div><div class="card-meta">No other table links to this one.</div>'; return; }
+      box.innerHTML = `<div class="card-title">Related rows</div>
+        <div class="card-meta">Rows in other tables that link to this one.</div>
+        <div class="center-load"><span class="spinner"></span><span>Counting…</span></div>`;
+      const counts = await S.relatedCounts(table, row);
+      if (stale(seq) || !document.getElementById('sy-related')) return;
+      const id = row[S.tableMeta(table).primaryKey[0]];
+      const sorted = counts.sort((a, b) => (b.count ?? -1) - (a.count ?? -1));
+      box.innerHTML = `<div class="card-title">Related rows</div>
+        <div class="card-meta">Rows in other tables that link to this one. Deleting this row
+          ${sorted.some(r => r.onDelete === 'cascade' && r.count) ? '<strong>also deletes</strong> the ones marked "deleted with it"' : 'does not delete them'}.</div>
+        <table style="margin-top:8px"><tbody>${sorted.map(r => {
+          const list = V.buildRoute({ view: 'list', table: r.table, filters: { [r.column]: id } });
+          const add = V.buildRoute({ view: 'add', table: r.table, filters: { [r.column]: id } });
+          const perms = S.permissions(r.table);
+          const rule = { cascade: 'deleted with it', 'set null': 'link cleared', restrict: 'blocks a delete',
+                         'no action': 'blocks a delete' }[r.onDelete] || r.onDelete;
+          return `<tr>
+            <td style="text-align:right;font-variant-numeric:tabular-nums"><strong>${r.count == null ? '?' : r.count.toLocaleString()}</strong></td>
+            <td>${r.count ? `<a href="${esc(list)}">${esc(P.humanizeTable(r.table))}</a>` : esc(P.humanizeTable(r.table))}
+              <span class="sy-raw">by ${esc(r.column)}</span></td>
+            <td class="muted" style="font-size:0.82em">${esc(rule)}</td>
+            <td>${perms.insert ? `<a class="sy-add" href="${esc(add)}">+ Add</a>` : ''}</td></tr>`;
+        }).join('')}</tbody></table>`;
+    }
+
+    /* ───────────────────────────── Delete (one row or many) ───────────────────────────── */
+    let deleteSeq = 0;
+    async function openDelete(table, rows) {
+      const many = rows.length > 1;
+      openModal(many ? `Delete ${rows.length} rows from ${P.humanizeTable(table)}` : `Delete from ${P.humanizeTable(table)}`,
+        `<div class="center-load"><span class="spinner"></span><span>Checking what this would remove…</span></div>`, null, null);
+      const seq = deleteSeq;             // openModal just moved it; a later dialog moves it again
+
+      // The cascade check reads every linked table, so it is run for at most 25 rows.
+      const PREVIEW_MAX = 25;
+      const sample = rows.slice(0, PREVIEW_MAX);
+      const previews = [];
+      for (const r of sample) {
+        previews.push(await S.cascadePreview(table, V.rowKey(table, r)));
+        // Closed, or another dialog opened, while this was counting: stop, paint nothing.
+        if (seq !== deleteSeq || !document.getElementById('sy-modal').classList.contains('open')) return;
+      }
+      const sum = (pick) => {
+        const m = new Map();
+        previews.forEach(p => p[pick].forEach(d => m.set(d.table, (m.get(d.table) || 0) + d.count)));
+        return [...m].map(([t, count]) => ({ table: t, count })).sort((a, b) => b.count - a.count);
+      };
+      const deletes = sum('deletes'), nulls = sum('nulls');
+      const blocks = previews.flatMap(p => p.blocks);
+      const truncated = previews.some(p => p.truncated) || rows.length > PREVIEW_MAX;
+      const unchecked = [...new Set(previews.flatMap(p => p.unchecked || []))];
+      const unsupported = previews.some(p => p.unsupported);
+      const body = document.getElementById('sy-body');
+
+      if (blocks.length) {
+        body.innerHTML = `<div class="alert alert-error"><strong>${many ? 'Some of these rows' : 'This row'} cannot be deleted.</strong>
+          Another table still links to ${many ? 'them' : 'it'} and does not allow the delete:
+          <ul>${blocks.map(b => `<li>${b.count.toLocaleString()} row(s) in ${esc(P.humanizeTable(b.table))} (by ${esc(b.column)})</li>`).join('')}</ul>
+          Remove or move those first.</div>`;
+        setOk(null, null);
+        return;
+      }
+
+      const lines = (arr, verb) => arr.map(d => `<tr><td style="text-align:right;padding-right:10px"><strong>${d.count.toLocaleString()}</strong></td>
+        <td>${esc(P.humanizeTable(d.table))}</td><td class="muted" style="font-size:0.85em">${verb}</td></tr>`).join('');
+      const total = deletes.reduce((n, d) => n + d.count, 0);
+      const titles = rows.slice(0, 8).map(r => esc(V.rowTitle(table, r))).join(', ') + (rows.length > 8 ? ', …' : '');
+      // What to type. With linked rows going too, the number that will be deleted, so it has to be
+      // read. Otherwise the row's title, or its key when the title is blank or a person's name.
+      const gone = rows.length + total;
+      const meta = S.tableMeta(table);
+      const keyText = (r) => Object.values(V.rowKey(table, r) || {}).join(' ');
+      const plainTitle = String(V.rowTitle(table, rows[0]) || '').trim();
+      const token = many || total ? `delete ${gone}`
+        : (meta.labelColumn === 'name' || !plainTitle ? keyText(rows[0]) : plainTitle);
+      const cannotCheck = unsupported || unchecked.length;
+
+      body.innerHTML = `
+        <p>Delete <strong>${titles}</strong>?</p>
+        ${total || nulls.length ? `<div class="alert alert-warn"><strong>This removes more than ${many ? 'these rows' : 'this row'}.</strong>
+            The database will also delete or clear:
+            <table style="margin-top:6px"><tbody>${lines(deletes, 'deleted')}${lines(nulls, 'link cleared')}</tbody></table>
+            ${truncated ? `<div class="muted" style="font-size:0.85em;margin-top:6px">These counts are a floor: the real total may be larger.</div>` : ''}
+          </div>` : (cannotCheck ? '' : `<div class="alert alert-info">Nothing else links to ${many ? 'these rows' : 'this row'}.</div>`)}
+        ${cannotCheck ? `<div class="alert alert-warn"><strong>Not everything could be checked.</strong>
+          ${unsupported ? 'This table has a two-column key, so the rows that link to it were not counted.' : ''}
+          ${unchecked.length ? `The database may also delete or clear rows in ${unchecked.map(t => esc(P.humanizeTable(t))).join(', ')},
+            which this page could not count.` : ''}</div>` : ''}
+        ${rows.length > PREVIEW_MAX ? `<div class="muted" style="font-size:0.85em">Only the first ${PREVIEW_MAX} rows were
+          checked. The other ${rows.length - PREVIEW_MAX} may remove more.</div>` : ''}
+        <p class="muted" style="font-size:0.88em">There is no undo.</p>
+        <div class="field"><label>Type <code>${esc(token)}</code> to confirm</label>
+          <input id="sy-confirm-token" autocomplete="off"></div>`;
+
+      setOk(many ? `Delete ${rows.length} rows` : 'Delete permanently', async () => {
+        const typed = document.getElementById('sy-confirm-token').value.trim();
+        if (!token.trim() || typed !== token.trim()) return `Type ${token.trim()} exactly to confirm.`;
+        const failed = [];
+        for (const r of rows) {
+          const key = V.rowKey(table, r);
+          try { await S.deleteRow(table, key); P.recordRecent(table, key, 'deleted'); }
+          catch (e) { failed.push(`${V.rowTitle(table, r)}: ${S.rlsHint(e)}`); }
+        }
+        dirty = false;
+        if (failed.length) {
+          await render();
+          return `${rows.length - failed.length} deleted. ${failed.length} could not be deleted: ${failed.slice(0, 3).join('; ')}`;
+        }
+        toast(many ? `Deleted ${rows.length} rows.` : 'Deleted.');
+        if (route.view === 'row') go({ view: 'list', table });
+        else await render();
+        return null;
+      });
+      document.getElementById('sy-ok').classList.add('btn-danger');
+    }
+
+    /* ───────────────────────────── Column and table pickers ───────────────────────────── */
+    function openColumnPicker() {
+      const table = route.table;
+      const meta = S.tableMeta(table);
+      const now = new Set(P.visibleColumns(table));
+      const rows = meta.columns.map(c => `
+        <label class="sy-pick">
+          <input type="checkbox" data-pickcol="${esc(c.name)}"${now.has(c.name) ? ' checked' : ''}>
+          <strong>${esc(P.humanizeColumn(table, c.name))}</strong>
+          <span class="sy-raw"><code>${esc(c.name)}</code> · ${esc(c.type)}${c.pk ? ' · key' : ''}</span>
+        </label>`).join('');
+      openModal(`Columns in ${P.humanizeTable(table)}`,
+        `<p class="muted" style="font-size:0.88em">Which columns the list shows. The row page always
+         shows every column. Saved in this browser.</p>
          <div style="max-height:52vh;overflow-y:auto;padding-right:6px">${rows}</div>`,
         'Save', async () => {
-          const picked = [...document.querySelectorAll('#sy-body [data-tbl]')]
-            .filter(el => el.checked).map(el => el.dataset.tbl);
+          const picked = [...document.querySelectorAll('#sy-body [data-pickcol]')].filter(el => el.checked).map(el => el.dataset.pickcol);
+          if (!picked.length) return 'Choose at least one column.';
+          P.setVisibleColumns(table, picked);
+          await render();
+          return null;
+        });
+      setAlt('Reset to default', async () => { P.resetColumns(table); await render(); return null; });
+    }
+
+    function openTablePicker() {
+      if (dirty && !confirm('You have changes that are not saved. Lose them?')) return;
+      dirty = false;
+      const now = new Set(P.visibleTables());
+      const html = V.groupedTables().map(g => `<h4 style="margin:10px 0 2px">${esc(g.label)}</h4>${g.tables.map(t => {
+        const p = S.permissions(t);
+        const ro = !p.insert && !p.update && !p.delete;
+        return `<label class="sy-pick"><input type="checkbox" data-picktbl="${esc(t)}"${now.has(t) ? ' checked' : ''}>
+          <strong>${esc(P.humanizeTable(t))}</strong>
+          <span class="sy-raw"><code>${esc(t)}</code>${ro ? ' · read-only' : ''}</span></label>`;
+      }).join('')}`).join('');
+      openModal('Tables shown first',
+        `<p class="muted" style="font-size:0.88em">Ticked tables show in the menu and at the top of each
+         group on the home page. The others stay one click away under "more tables". Saved in this browser.</p>
+         <div style="max-height:52vh;overflow-y:auto;padding-right:6px">${html}</div>`,
+        'Save', async () => {
+          const picked = [...document.querySelectorAll('#sy-body [data-picktbl]')].filter(el => el.checked).map(el => el.dataset.picktbl);
           if (!picked.length) return 'Choose at least one table.';
           P.setVisibleTables(picked);
           await render();
           return null;
         });
-
-      setAlt('Reset to default', async () => {
-        P.resetTables();
-        await render();
-        return null;
-      });
+      setAlt('Reset to default', async () => { P.resetTables(); await render(); return null; });
     }
 
-    /* ───────────────────────────── Row editor ─────────────────────────────
-     * Always every column, regardless of what the list is showing: hiding a column is about
-     * scanning a list, and an editor that silently omitted fields would be a way to create a row
-     * with surprising values. */
-    async function openEditor(row) {
-      const meta = S.tableMeta(table);
-      const perms = S.permissions(table);
-      const creating = !row;
-      const readOnly = creating ? !perms.insert : !perms.update;
-
-      // FK pickers need their target rows. Load them in parallel before painting the form so the
-      // modal opens complete rather than filling in under the administrator's cursor.
-      const single = meta.foreignKeys.filter(fk => fk.columns.length === 1);
-      const optionSets = {};
-      await Promise.all(single.map(async fk => {
-        optionSets[fk.columns[0]] = { fk, options: await S.fkOptions(fk.refTable) };
-      }));
-
-      const fields = meta.columns.map(col => {
-        // A generated PK is shown, never edited: it is how the row is addressed.
-        if (col.generated && creating) return '';
-        const val = creating ? '' : S.present(col, row[col.name]);
-        const dis = readOnly || (!creating && col.pk) ? ' disabled' : '';
-        const req = col.nullable ? '' : ' <span style="color:var(--red)">*</span>';
-        const hint = [col.name, col.type, col.nullable ? 'nullable' : 'required',
-                      col.pk ? 'primary key' : null, col.default ? `default ${col.default}` : null]
-                      .filter(Boolean).join(' · ');
-
-        let control;
-        const enumVals = meta.enums[col.name];
-        const fkSet = optionSets[col.name];
-
-        if (enumVals) {
-          control = `<select data-col="${esc(col.name)}"${dis}>
-            ${col.nullable ? '<option value="">— none —</option>' : ''}
-            ${enumVals.map(v => `<option value="${esc(v)}"${
-              v === val ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
-        } else if (col.udt === 'bool') {
-          control = `<select data-col="${esc(col.name)}"${dis}>
-            ${col.nullable ? '<option value=""></option>' : ''}
-            <option value="true"${val === 'true' ? ' selected' : ''}>true</option>
-            <option value="false"${val === 'false' ? ' selected' : ''}>false</option></select>`;
-        } else if (fkSet && fkSet.options.length && fkSet.options.length < 500) {
-          control = `<select data-col="${esc(col.name)}"${dis}>
-            ${col.nullable ? '<option value="">— none —</option>' : ''}
-            ${fkSet.options.map(o => `<option value="${esc(String(o.value))}"${
-              String(o.value) === val ? ' selected' : ''}>${esc(String(o.label))}</option>`).join('')}
-            </select>`;
-        } else if (col.udt === 'jsonb' || col.udt === 'json') {
-          control = `<textarea data-col="${esc(col.name)}" rows="4"
-            style="font-family:monospace;font-size:0.85em"${dis}>${esc(val)}</textarea>`;
-        } else {
-          control = `<input data-col="${esc(col.name)}" value="${esc(val)}"${dis}>`;
-        }
-
-        return `<div class="field">
-          <label>${esc(P.humanizeColumn(table, col.name))}${req}</label>${control}
-          <div class="field-hint">${esc(hint)}${
-            fkSet && fkSet.options.length >= 500
-              ? ` — too many rows to list; paste a ${esc(fkSet.fk.refTable)} id`
-              : ''}</div>
-        </div>`;
-      }).join('');
-
-      const title = creating ? `Add row to ${P.humanizeTable(table)}`
-                             : `${readOnly ? 'View' : 'Edit'} row in ${P.humanizeTable(table)}`;
-      openModal(title,
-        `${readOnly ? `<div class="alert alert-info">${esc(perms.note
-            || 'Your account has no write policy for this table.')}</div>` : ''}
-         <div style="max-height:52vh;overflow-y:auto;padding-right:6px">${fields}</div>`,
-        readOnly ? null : (creating ? 'Create' : 'Save changes'),
-        async () => {
-          const form = {};
-          document.querySelectorAll('#sy-body [data-col]').forEach(el => {
-            if (!el.disabled) form[el.dataset.col] = el.value;
-          });
-          try {
-            if (creating) await S.insertRow(table, form);
-            else {
-              const pk = Object.fromEntries(meta.primaryKey.map(c => [c, row[c]]));
-              await S.updateRow(table, pk, form);
-            }
-          } catch (e) { return S.rlsHint(e); }
-          await renderPanel();
-          return null;
-        });
+    /* ───────────────────────────── Toast and modal plumbing ───────────────────────────── */
+    let toastTimer = null;
+    function toast(text) {
+      const t = document.getElementById('sy-toast');
+      t.textContent = text;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
     }
 
-    /* ───────────────────────────── Delete ───────────────────────────── */
-    async function openDelete(row) {
-      const meta = S.tableMeta(table);
-      const pk = Object.fromEntries(meta.primaryKey.map(c => [c, row[c]]));
-      const label = meta.labelColumn ? row[meta.labelColumn] : null;
-      const token = String(label ?? Object.values(pk)[0]);
-
-      openModal(`Delete row from ${P.humanizeTable(table)}`,
-        `<div class="center-load"><span class="spinner"></span><span>Checking what this
-          would remove…</span></div>`, null, null);
-
-      const pv = await S.cascadePreview(table, pk);
-      const body = document.getElementById('sy-body');
-
-      const lines = (arr, verb) => arr.map(d =>
-        `<tr><td style="text-align:right;padding-right:10px"><strong>${d.count.toLocaleString()}</strong></td>
-         <td>${esc(P.humanizeTable(d.table))}</td>
-         <td class="muted" style="font-size:0.85em">${verb}</td></tr>`).join('');
-
-      const total = pv.deletes.reduce((n, d) => n + d.count, 0);
-
-      if (pv.blocks.length) {
-        body.innerHTML = `<div class="alert alert-error"><strong>This row cannot be deleted.</strong>
-          Another table references it with ON DELETE RESTRICT:
-          <ul>${pv.blocks.map(b => `<li>${b.count.toLocaleString()} row(s) in
-            <code>${esc(b.table)}</code> via <code>${esc(b.column)}</code></li>`).join('')}</ul>
-          Remove those first.</div>`;
-        setOk(null, null);
-        return;
-      }
-
-      body.innerHTML = `
-        <p>Delete <strong>${esc(token)}</strong> from
-           <code>${esc(table)}</code>?</p>
-        ${total || pv.nulls.length ? `
-          <div class="alert alert-warn">
-            <strong>This cascades.</strong> The database will also remove or clear:
-            <table style="margin-top:6px"><tbody>
-              ${lines(pv.deletes, 'deleted')}
-              ${lines(pv.nulls, 'reference cleared')}
-            </tbody></table>
-            ${pv.truncated ? `<div class="muted" style="font-size:0.85em;margin-top:6px">
-              Counts past the first 500 related rows are approximate — the real total is at
-              least this large.</div>` : ''}
-          </div>`
-        : `<div class="alert alert-info">Nothing else references this row.</div>`}
-        <div class="field">
-          <label>Type <code>${esc(token)}</code> to confirm</label>
-          <input id="sy-confirm-token" autocomplete="off">
-        </div>`;
-
-      setOk('Delete permanently', async () => {
-        const typed = document.getElementById('sy-confirm-token').value.trim();
-        if (typed !== token) return `Type ${token} exactly to confirm.`;
-        try { await S.deleteRow(table, pk); }
-        catch (e) { return S.rlsHint(e); }
-        page = 0;
-        await renderPanel();
-        return null;
-      });
-      document.getElementById('sy-ok').style.background = 'var(--red)';
-    }
-
-    /* ───────────────────────────── Modal plumbing ─────────────────────────────
-     * `sy-alt` is this dialog's one addition to the shared pattern: the pickers need a
-     * "Reset to default" that is neither confirm nor cancel. Dismissal itself is the shared
-     * util.js rule — × / Cancel / Escape, or a click that both starts AND ends on the backdrop.
-     * A naive `e.target === back` lived here until 2026-07-30, which meant selecting text in a
-     * confirmation and releasing outside it dismissed the dialog. */
     function wireModal() {
-      const back = document.getElementById('sy-modal');
-      wireModalDismiss(back, closeModal);
+      wireModalDismiss(document.getElementById('sy-modal'), closeModal);
       document.getElementById('sy-ok').addEventListener('click', () => runHandler(onConfirm));
     }
 
@@ -572,7 +1162,9 @@
       const alt = document.getElementById('sy-alt');
       const err = document.getElementById('sy-error');
       ok.disabled = true; alt.disabled = true; err.textContent = '';
-      const msg = await handler();
+      let msg;
+      try { msg = await handler(); }
+      catch (e) { msg = S.rlsHint(e); }
       ok.disabled = false; alt.disabled = false;
       if (msg) { err.textContent = msg; return; }
       closeModal();
@@ -583,10 +1175,9 @@
       onConfirm = handler;
       ok.textContent = labelText || '';
       ok.classList.toggle('hidden', !labelText);
-      ok.style.background = '';
+      ok.classList.remove('btn-danger');
     }
 
-    /** Secondary action, hidden unless a modal asks for one. */
     function setAlt(labelText, handler) {
       const alt = document.getElementById('sy-alt');
       alt.style.display = labelText ? '' : 'none';
@@ -595,12 +1186,14 @@
     }
 
     function openModal(titleText, bodyHTML, okLabel, handler) {
+      deleteSeq++;                       // any new dialog retires a delete check still counting
       document.getElementById('sy-title').textContent = titleText;
       document.getElementById('sy-body').innerHTML = bodyHTML;
       document.getElementById('sy-error').textContent = '';
       setOk(okLabel, handler);
       setAlt(null, null);
       document.getElementById('sy-modal').classList.add('open');
+      setTimeout(() => document.querySelector('#sy-body input')?.focus(), 30);
     }
 
     function closeModal() {

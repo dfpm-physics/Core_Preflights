@@ -131,12 +131,14 @@
       "doc": "site/help/admin-system-operations.md",
       "kind": "help",
       "tier": "admin",
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-11",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
         "docs/operations/SYSTEM_GUIDE.md",
-        "site/js/term-days.js"
+        "site/js/term-days.js",
+        "site/faculty/system.html",
+        "site/js/system-view.js"
       ],
       "note": "Summarises the shared-state rules and the operating contract. Must never contain what SYSTEM_GUIDE.md may contain — help docs are public at every tier."
     },
