@@ -6,6 +6,39 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-11 — Matthew Recker via Claude (the lesson builder sends a lesson to the Assignments page in a link)
+
+- **What.** Two things on the Assignments page (`site/faculty/items.html`).
+  - On the tutor card of typed work (a preflight or a case study), a link **Open the lesson builder** opens the builder in a
+    new tab (`target="_blank" rel="noopener"`).
+  - **Send to iPREP.** The builder opens `items.html?import=1&policy=interaction&id=<slug>#prep-tutor=gz1.<data>`, with the
+    whole lesson file gzipped and base64url-encoded in the fragment. `site/js/lesson-transfer.js` (new) takes the fragment off
+    the address before the sign-in check, keeps it in `sessionStorage` for that tab so it survives a sign-in, and unpacks it
+    with `DecompressionStream`, stopping at the 2,000,000-byte file limit. The kept copy is tied to the address's query
+    and expires after 30 minutes, so a forgotten or planted lesson is never offered on a later visit. The destination
+    chooser shows the lesson's title (or, for a builder file, which has none, its topic name `source.study_title`, read by
+    `site/js/tutor-setup-file.js` for display only) and objectives, and asks the director to check it; **Create new** starts on the first
+    kind whose default is typed work, and **Modify or add to** lists only assignments of such kinds. The file is then read
+    exactly as a dropped file. Nothing is saved until Save.
+  - A lesson file (dropped or sent) for an assignment whose tutor is already a PREP lesson now says that it replaces that
+    lesson and its study file, and that the reports stay.
+  - `takesLessonFile(kind)` in `site/js/faculty-items.js` decides "typed work" from the kind's stored default, never its id,
+    the same rule the form's cards follow. So Case study is offered as well as Preflight.
+  - Format: `docs/contracts/TUTOR-SETUP-FILE.md`, "Sent in a link". Help: `site/help/director-assignment-setup.md`.
+- **Why.** The course director asked for it: building a lesson and putting it on an assignment becomes one click, with no
+  download and drop.
+- **Privacy.** The fragment never reaches a server, but the browser records the address it opened, so the lesson (with any
+  study file of worked answers) stays in that browser's history. The help page tells directors to send only from their own
+  computer.
+- **Verified.** `tests/app-schema/test-lesson-transfer.mjs` (new) and all offline suites. Two independent reviews (security,
+  behaviour): no injection, no write before Save, unpacking bounded. Their findings are fixed: a lesson for another course,
+  or a link opened on a course the director does not direct, was lost; a left-behind lesson could come back on a later
+  import link; a failed store let an older one stand in. In a real browser, signed out: a
+  packed lesson sent in the link was kept through the trip to the sign-in page, the sign-in return address did not carry
+  it, and it unpacked to the same text. **Not verified:** the chooser and form while signed in as a director, and a link
+  from the real builder.
+- **Deliberately not done.** The builder's own "Send to iPREP" button is not published; that is the builder's side.
+
 ## 2026-12-11 — Matthew Recker via Claude (a tutor lesson's study file, for a cadet only after submitting; migration app/098, not applied)
 
 - **What.** A lesson file can hold a study file: Markdown with the lesson's worked answers, which a cadet may give to any
@@ -26,9 +59,10 @@ Newest entries first. Dates are `YYYY-MM-DD`.
 - **Verified.** `tests/app-schema/test-study-file.mjs` (new) and all offline suites. Two independent reviews; their
   findings are fixed (a blank submit unlocked it; a study file the settings do not ask for was dropped without a word,
   and is now refused). Both page
-  scripts parse, and the modules load in a browser. **Not verified:** 098 has not run on any database, also not a
-  throwaway one (`scripts/staging/test_study_files_scratch.py` is ready and waits for the course director's approval).
-  No signed-in page was checked in a browser.
+  scripts parse, and the modules load in a browser. After the course director's approval, 098 ran in a throwaway database
+  on the staging server (`scripts/staging/test_study_files_scratch.py`: apply, rollback, re-apply; 59 of 59 checks), which
+  was then dropped. **Not verified:** 098 is not on the staging database itself. No signed-in page was checked in a
+  browser.
 - **Deliberately not done.** 098 is not applied. `site/js/db-schema.js` is regenerated from staging after 098 is applied
   there, not before. Staff cannot read a study file through PREP (the lesson library, still to come, will hold it).
   No Gemini call was made.

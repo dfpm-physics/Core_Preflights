@@ -82,6 +82,7 @@ OFFLINE = [
     "test-items-setup.mjs",
     "test-tutor-lesson.mjs",
     "test-study-file.mjs",
+    "test-lesson-transfer.mjs",
     "test-tutor-setup-file.mjs",
     "test-hold-button.mjs",
     "test-tutorials.mjs",

@@ -100,7 +100,9 @@ export function parseTutorSetup(text, page = {}) {
   const bad = lessonProblem(doc, objectives);
   if (bad) return refuse(bad);
   // A lesson runs on this site, so a link in the file is never used.
-  return { ok: true, setup: { ...setup, url: '', bundle: doc.tutor_bundle, studyFile: studyFileOf(doc) } };
+  // The builder's topic name (source.study_title) names a lesson that has no title, for display only: it fills no box.
+  const studyTitle = str(doc.source?.study_title).slice(0, 200);
+  return { ok: true, setup: { ...setup, url: '', bundle: doc.tutor_bundle, studyFile: studyFileOf(doc), studyTitle } };
 }
 
 /** The study file a version 2 file asks PREP to keep, or null. Only when its settings say so: a file without one removes the old one. */

@@ -83,6 +83,33 @@ The lesson text is never readable from the site, and it never goes in this repos
 under `_builder/courses/<course>/index.json`. It is read-only on the repository, prints what it would write, and writes only with
 `--out <folder>`.
 
+## Sent in a link ("Send to iPREP")
+
+The lesson builder can also send a version 2 file inside a link, so the director does not download and drop it:
+
+```
+site/faculty/items.html?import=1&policy=interaction&id=<slug>#prep-tutor=gz1.<data>
+```
+
+- `<data>` is the whole file, the same bytes as the download, gzipped, then base64url with no `=` padding. `gz1` is the
+  format version; the page refuses any other value in a plain sentence.
+- It rides in the `#fragment`, which a browser never sends to a server, so the file does not pass through the web host or its
+  logs. It does stay in that browser's own history, because the browser records the address it opened. The file can hold
+  the study file (the worked answers), so a director should send it only from a computer of their own.
+- The page takes the fragment off the address before it checks sign-in, and keeps it in `sessionStorage` (that tab only), so
+  it survives a sign-in. It is kept with the address's query and the time, and given back only to the same address within 30
+  minutes. A fragment on an address without `import=1` is taken off and not kept, and any visit that is not an import link
+  puts down a kept one. It is put down once it is read into a form, when the chooser is closed, and for somebody who directs
+  no course. A lesson for another course is said, and kept, so choosing that course reads it again.
+- The page then shows the lesson's title (or, when the file has none, `source.study_title`, the builder's topic name) and
+  objectives, asks the director to check it is the one they built, and gives two
+  choices: a new assignment (on the first kind whose default is typed
+  work) or an existing assignment of a kind whose default is typed work. The file is read into that form exactly as a dropped
+  file is, by the same rules. Nothing is saved until the director clicks Save.
+- The builder makes no link longer than 1,500,000 characters, and the page refuses one that is longer. A file over the size
+  limit above is refused when it is unpacked, and unpacking stops there.
+- `site/js/lesson-transfer.js` reads the link. The older `?new=1&...&import=1` link and the drop box keep working.
+
 ## Producing the file
 
 The lesson builder makes version 2 files. The older artifact builder makes neither yet: for one of its tutors a director uses the
