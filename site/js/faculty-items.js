@@ -1054,8 +1054,14 @@ const offeringColumns = (form, sched, pointsOwned, { position = true, dates = tr
 });
 
 /** Set the published state of one offering. The form's choice, never a literal. Returns an error or null. */
-async function publishStep(db, offeringId, want) {
+export async function publishStep(db, offeringId, want) {
   const r = await db.from('assignment_offerings').update({ is_published: !!want }).eq('id', offeringId);
+  return r.error || null;
+}
+
+/** Write the objectives a lesson file carried, once its lesson is stored, so the two never disagree. */
+export async function saveObjectives(db, assignmentId, objectives) {
+  const r = await db.from('assignments').update({ objectives }).eq('id', assignmentId);
   return r.error || null;
 }
 

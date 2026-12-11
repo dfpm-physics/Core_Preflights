@@ -38,6 +38,7 @@ Append a query string with these parameters (URL-encode every value):
 | `ititle` / `idesc` | ⬜ | Interaction title / description. Default to the lesson's. | |
 | `num` | ⬜ | Lesson number (ordering). | `2` |
 | `due_m` / `due_t` | ⬜ | M-day / T-day due dates, `YYYY-MM-DD`. | `2026-08-24` |
+| `import` | ⬜ | `1` = the tutor comes as a lesson file the director is about to drop ([`TUTOR-SETUP-FILE.md`](TUTOR-SETUP-FILE.md), version 2). The form opens on **Interactive tutor** and asks for the file; `id`, `iid` and `url` are not used or shown. Added 2026-12-11; a link without it is unchanged. | `import=1` |
 | `pub` | ⬜ | `1` = tick the form's Published box for the director to review; omit or `0` = leave it unticked (recommended). A link never publishes by itself: the director's Save does. | `pub=0` |
 
 > Anything not in this table is **ignored** — the page reads exactly these keys. In particular

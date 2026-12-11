@@ -14,7 +14,8 @@
 //
 // Pure: no DOM, no network, no import. tests/app-schema/test-tutor-launch.mjs runs it in Node.
 
-// The path to-gemini writes: .../gemini-course/<course folder>/<slug>.html, with an optional query or hash.
+// The path to-gemini writes: .../gemini-course/<course folder>/<slug>.html, with an optional query or hash. The one shared
+// page for every lesson a director stores from the Assignments page is .../gemini-course/lesson/tutor.html?slug=<tutor id>.
 const COURSE_KEY_PAGE = /\/gemini-course\/[^/?#]+\/[^/?#]+\.html(?:[?#].*)?$/i;
 
 /** True when the address is an http(s) link at all. A lesson with no usable address has no tutor to open. */
@@ -25,6 +26,20 @@ export function isLaunchableUrl(url) {
 /** True when the address is a course-key tutor page (see the header). */
 export function isCourseKeyTutorUrl(url) {
   return isLaunchableUrl(url) && COURSE_KEY_PAGE.test(String(url));
+}
+
+/** The shared tutor page for one tutor id, on the site `here` is on (a page under its `site/` folder). '' when there is none. */
+export function lessonPageUrl(here, slug) {
+  let page;
+  try { page = new URL(String(here || '')); } catch (_e) { return ''; }
+  const base = page.pathname.lastIndexOf('/site/');
+  if (base < 0 || !slug) return '';
+  return `${page.origin}${page.pathname.slice(0, base + 6)}gemini-course/lesson/tutor.html?slug=${encodeURIComponent(slug)}`;
+}
+
+/** True when the address is that shared page: its id and its link are PREP's own, so nobody types them. */
+export function isLessonPageUrl(url) {
+  return isLaunchableUrl(url) && /\/gemini-course\/lesson\/tutor\.html\?slug=/.test(String(url));
 }
 
 /**

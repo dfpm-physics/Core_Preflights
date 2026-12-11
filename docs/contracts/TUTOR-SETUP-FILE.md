@@ -28,7 +28,7 @@ This is a new, separate format. It does not replace the prefill address in `INTE
 | Field | Required | Rule |
 |---|---|---|
 | `format` | yes | Exactly `prep-tutor`. |
-| `version` | yes | The number `1`. A file with any other version is refused. |
+| `version` | yes | The number `1`, or `2` for a lesson file (below). A file with any other version is refused. |
 | `slug` | yes | The tutor id: lowercase letters, numbers and hyphens. The same rule the form applies to a typed id, and the id the tutor lesson posts to. |
 | `course` | yes | The course code the tutor belongs to, for example `phys-215`. Compared without regard to case with the course the page is on. A file for another course is refused. |
 | `title` | yes | At most 200 characters. |
@@ -39,8 +39,32 @@ This is a new, separate format. It does not replace the prefill address in `INTE
 | `lesson_no` | no | A whole number from 0 to 32767. It fills the assignment number only when that box is empty. |
 
 **Unknown fields are ignored**, so a later version of the builder may add some without breaking this reader. Anything outside the
-rules above makes the whole file refused, with a sentence that names what is wrong. A file is read once, in the browser; it is never
-uploaded anywhere.
+rules above makes the whole file refused, with a sentence that names what is wrong. A version 1 file is read once, in the browser; it
+is never uploaded anywhere. A version 2 file's lesson is stored in the database on Save.
+
+## Version 2: a lesson file
+
+A version 2 file also holds the whole lesson, for a tutor that runs on the PREP server with the course's own AI key
+(`docs/operations/COURSE-AI-KEY.md`). It may be up to 2,000,000 bytes. The differences from version 1:
+
+| Field | Required | Rule |
+|---|---|---|
+| `version` | yes | The number `2`. |
+| `slug` | yes | The builder's own id for the lesson, by the same rule. **PREP does not use it as the tutor id:** it makes a new id for each assignment, so one file can be used for two assignments. It is never shown to the director. |
+| `course`, `title`, `description`, `lesson_no` | no | The director sets these on the Assignments page. One that is present follows the version 1 rule, so a course that is present must be the page's course. |
+| `url` | no | Ignored. The page fills in the shared tutor page's address. |
+| `objectives` | yes | 1 to 20, in the same order as `tutor_bundle.objective_keys`. |
+| `settings.assignment_type` | no | `preflight`, when it is given. |
+| `settings.study_file`, `study_file` | no | When the setting is `true`, `study_file` must be there. PREP does not show it to cadets yet. |
+| `tutor_bundle` | yes | The lesson: the tutor's rules, the lesson text and the numbers the server runs it by. Its fields are the `REQUIRED` list in `scripts/staging/upload_tutor_bundle.py`. `bundle_sha256` is the SHA-256 of `cache_text`. |
+
+On Save, PREP saves the assignment, then stores `tutor_bundle` with `app.put_tutor_bundle` (migration `app/097`), which only a
+director of that course may call and which checks the lesson again. A tick on Published takes effect after the lesson is stored.
+Dropped on an assignment that already has a PREP tutor, the file replaces the lesson and keeps the id, so its reports stay; if
+conversations are open on the old lesson, Save asks first, because replacing it ends them. Dropped on an assignment with any other
+tutor, it replaces that tutor, and Save asks the question it asks for any replacement.
+
+The lesson text is never readable from the site, and it never goes in this repository, which is public.
 
 ## What each field does
 
@@ -61,4 +85,5 @@ under `_builder/courses/<course>/index.json`. It is read-only on the repository,
 
 ## Producing the file
 
-The tutor builder does not emit this file yet. Until it does, a director uses the prefill link, or a file made by the script above.
+The lesson builder makes version 2 files. The older artifact builder makes neither yet: for one of its tutors a director uses the
+prefill link, or a version 1 file made by the script above.
