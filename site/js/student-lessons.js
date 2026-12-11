@@ -303,6 +303,8 @@ export async function loadLessonStatuses(ctx) {
       // disagree with the one above about which lesson it is looking at.
       writtenByPermission: isWrittenByPermission(item),
       committedModality,
+      // Submitted by either path. The page then asks for the lesson's study file; the database decides (migration 098).
+      submitted: committed,
       interactiveGateReason: interactiveAvailable ? null : interactiveGate(interactive),
 
       due: item.due, isPast: item.isPast, isExtended: item.dueSource === 'extension',

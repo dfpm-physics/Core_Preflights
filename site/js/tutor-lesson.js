@@ -3,6 +3,7 @@
 // A lesson file (tutor-setup-file.js, version 2) holds the tutor's rules and the lesson text. The save of the assignment makes
 // the tutor; this then stores its lesson with put_tutor_bundle (migration 097), which only a director of that course may call
 // and which checks the lesson again. It never reads a lesson back: cadets must not be able to see one.
+// The lesson's study file, or its absence, is stored next with put_study_file (migration 098).
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 const CHARS = LETTERS + '0123456789';
@@ -36,5 +37,16 @@ export async function storeLesson(db, slug, bundle, ask) {
   }
   if (r.error) return { error: r.error };
   if (!['stored', 'replaced', 'same'].includes(r.data?.status)) return { error: { message: 'The database gave an answer this page does not know.' } };
+  return { status: r.data.status };
+}
+
+/**
+ * Store the lesson's study file, or remove the old one when `studyFile` is null. Call it only after the lesson itself is stored.
+ * @returns {Promise<{ status: 'stored'|'replaced'|'same'|'removed'|'none' } | { error: object }>}
+ */
+export async function storeStudyFile(db, slug, studyFile) {
+  const r = await db.rpc('put_study_file', { p_slug: slug, p_study: studyFile || null });
+  if (r.error) return { error: r.error };
+  if (!['stored', 'replaced', 'same', 'removed', 'none'].includes(r.data?.status)) return { error: { message: 'The database gave an answer this page does not know.' } };
   return { status: r.data.status };
 }

@@ -50,7 +50,7 @@ section('a good lesson file');
   check('a changed lesson text is caught', !(await F.lessonIntact({ ...r.setup.bundle, cache_text: cache + 'x' })));
   const lines = F.summaryLines(r.setup).join('|');
   check('the id is not shown', !lines.includes('k7f2m9x1q4ab'));
-  check('a study file in it is named as not shown yet', /study file/.test(F.summaryLines(read(lesson({ study_file: { filename: 'a.md', markdown: 'x' } })).setup).join('|')));
+  check('a study file in it is named', /study file/.test(F.summaryLines(read(lesson({ settings: { assignment_type: 'preflight', study_file: true }, study_file: { filename: 'a.md', markdown: 'x' } })).setup).join('|')));
   check('a course that is there must match the page', /for phys-110/.test(problem(lesson({ course: 'phys-110' }))));
   eq('a link in a lesson file is never used', read(lesson({ url: 'https://example.com/x' })).setup.url, '');
   check('a version 1 file still gives back no lesson', !('bundle' in F.parseTutorSetup(JSON.stringify({ format: 'prep-tutor', version: 1, slug: 'a-1', course: 'phys-215', title: 'T' }), {}).setup));

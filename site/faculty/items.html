@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-WtdNdpBR1NPWPdvFPM37GzjBZmzpjYk/46EDiz7DRII='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-BX6vJDj3KA+obM5PihoGvjBw6/kTFxKGqg6UDpMGTRo=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignments · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -211,7 +211,7 @@
     import { loadBackups, backupFor } from '../js/faculty-artifacts.js';
     import { artifactUrlOf, isArtifactLaunchable } from '../js/schema.js';
     import { parseTutorSetup, summaryLines, lessonIntact, MAX_FILE_BYTES } from '../js/tutor-setup-file.js';
-    import { newTutorId, storeLesson } from '../js/tutor-lesson.js';
+    import { newTutorId, storeLesson, storeStudyFile } from '../js/tutor-lesson.js';
     import { typesetMath } from '../js/math-text.js';
 
     const ctx = await bootstrap({ require: 'faculty' });
@@ -225,7 +225,7 @@
     let fr = null;               // the free-response question editor (shown when the work is a typed response)
     let pathMode = 'questions';  // the tutor flag of the chosen card: 'both' puts a tutor beside the typed response, 'tutor' is the tutor alone
     let pendingObjectives = null; // [{key,label}] read from a tutor setup file; written with the next Save, null leaves the objectives alone
-    let pendingLesson = null;    // { slug, bundle, objectives } from a lesson file (version 2); stored right after the next Save, under that tutor id
+    let pendingLesson = null;    // { slug, bundle, objectives, studyFile } from a lesson file (version 2); stored right after the next Save, under that tutor id
     let dropSeq = 0;             // a file that finishes reading after another was dropped, or after a form opened, is ignored
     let countSeq = 0;            // a question count that arrives after the card changed is ignored
     let swapOn = false;          // the person chose to replace the saved tutor with a different id
@@ -965,7 +965,7 @@
       // The replaced tutor's own title and description do not belong to the new one.
       if (swapOn) { $('i-ititle').value = ''; $('i-idesc').value = ''; }
       pendingObjectives = t.objectives;
-      const lesson = { slug, bundle: t.bundle, objectives: t.objectives };
+      const lesson = { slug, bundle: t.bundle, objectives: t.objectives, studyFile: t.studyFile || null };
       pendingLesson = lesson;
       $('i-hand').open = false;
       const lines = [...summaryLines(t),
@@ -1134,14 +1134,25 @@
             return;
           }
           pendingLesson = null;
+          let studyNote = '', studyFailed = false;
           if (stored.status !== 'kept') {
             const objErr = await I.saveObjectives(db, res.assignmentId, lesson.objectives);
             if (objErr) {
               console.error('lesson objectives not saved', objErr);
               window.alert('The lesson was saved, but its objectives were not: ' + I.plainError(objErr) + ' Drop the lesson file again and save.');
             }
+            // The study file belongs to the lesson, so it follows it: a new one is stored, and a lesson without one removes the old.
+            const study = await storeStudyFile(db, lesson.slug, lesson.studyFile);
+            if (study.error) {
+              console.error('study file not saved', study.error);
+              window.alert('The lesson was saved, but its study file was not: ' + I.plainError(study.error) + ' Drop the lesson file again and save.');
+              studyFailed = true;
+            } else if (lesson.studyFile) {
+              studyNote = ' Cadets can download its study file after they submit.';
+            }
           }
-          lessonNote = stored.status === 'kept' ? 'Saved. The tutor keeps its old lesson.' : 'Saved, with its tutor lesson.';
+          lessonNote = stored.status === 'kept' ? 'Saved. The tutor keeps its old lesson.'
+            : studyFailed ? 'Saved, with its tutor lesson, but not its study file.' : 'Saved, with its tutor lesson.' + studyNote;
           if (publishAfter) {
             const pubErr = await I.publishStep(db, res.offeringId, true);
             if (pubErr) res.publishError = pubErr;

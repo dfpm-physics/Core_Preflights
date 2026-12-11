@@ -6,7 +6,34 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
-## 2026-12-11 — Matthew Recker via Claude (a director sets up a tutor lesson from the Assignments page; migration app/097, not applied)
+## 2026-12-11 — Matthew Recker via Claude (a tutor lesson's study file, for a cadet only after submitting; migration app/098, not applied)
+
+- **What.** A lesson file can hold a study file: Markdown with the lesson's worked answers, which a cadet may give to any
+  AI to study with. PREP now keeps it, and a cadet can download it only after submitting the assignment, by either path.
+  - `supabase/migrations/app/098_study_files.sql`: the table `study_files` (one per tutor activity) has no grant and no
+    policy, so nobody reads or writes it through the API. `put_study_file(slug, file)` lets a director of the course (or a
+    global admin) store it for a tutor whose lesson PREP holds, or remove it with null. `get_study_file(assignment)` gives
+    it to the signed-in cadet only when their own submission for that assignment is committed, through an active
+    enrollment in that class, and holds some work on the path it was committed on (a report or an answer with text), so a
+    blank submit does not unlock it. Anybody else, staff included, gets `not_found`, the same answer as "no study file".
+  - `site/js/tutor-setup-file.js` reads the study file when the file's settings say so, and refuses a bad name or one over
+    500 KB. `site/faculty/items.html` stores it right after the lesson (`storeStudyFile` in `site/js/tutor-lesson.js`).
+    A lesson file without one removes the old one. "Keep the old lesson" changes nothing.
+  - `site/student/lessons.html` asks for it (`site/js/study-file.js`) when a cadet opens a submitted lesson, and shows a
+    **Download** button only when the database gives it.
+- **Why.** The course director's goal: cadets get the study file after they submit, never before. A check in the page is
+  not enough, because the page runs on the cadet's computer, so the check is in the database.
+- **Verified.** `tests/app-schema/test-study-file.mjs` (new) and all offline suites. Two independent reviews; their
+  findings are fixed (a blank submit unlocked it; a study file the settings do not ask for was dropped without a word,
+  and is now refused). Both page
+  scripts parse, and the modules load in a browser. **Not verified:** 098 has not run on any database, also not a
+  throwaway one (`scripts/staging/test_study_files_scratch.py` is ready and waits for the course director's approval).
+  No signed-in page was checked in a browser.
+- **Deliberately not done.** 098 is not applied. `site/js/db-schema.js` is regenerated from staging after 098 is applied
+  there, not before. Staff cannot read a study file through PREP (the lesson library, still to come, will hold it).
+  No Gemini call was made.
+
+## 2026-12-11 — Matthew Recker via Claude (a director sets up a tutor lesson from the Assignments page; migration app/097, on staging)
 
 - **What.** A director drops a lesson file (the tutor setup file, version 2) on the Interactive tutor card of an
   assignment and saves. PREP makes the tutor's id and its link, and stores the lesson. No script and no page per lesson.
@@ -21,10 +48,13 @@ Newest entries first. Dates are `YYYY-MM-DD`.
     AI key. An `import=1` link from the lesson builder opens the form on the Interactive tutor and asks for the file.
 - **Why.** The course director asked that a lesson made in the lesson builder be set up from the Assignments page, with no
   ids or links to type.
-- **Verified.** `tests/app-schema/test-tutor-lesson.mjs` (new) and all offline suites. **Not verified:** migration 097 has
-  not run on any database, also not on a throwaway one (`scripts/staging/test_put_tutor_bundle_scratch.py` is ready and waits
-  for the course director's approval); nothing was checked in a browser.
-- **Deliberately not done.** 097 is not applied. The file's study file is not stored or shown yet. No Gemini call was made.
+- **Verified.** `tests/app-schema/test-tutor-lesson.mjs` (new) and all offline suites. After the course director's approval,
+  `scripts/staging/test_put_tutor_bundle_scratch.py` passed 60 of 60 on a throwaway database, which was then dropped. 097
+  was then applied to the staging project and recorded in its ledger, after a content snapshot that verified. The schema
+  fingerprint before and after differs by that one function, and a visitor who calls it is refused. **Not verified:** the
+  signed-in Assignments page was not checked in a browser, and no lesson has been stored with it.
+- **Deliberately not done.** 097 is not on production. The file's study file is not stored or shown yet (the entry above
+  adds it). No Gemini call was made.
 
 ## 2026-12-10 — Matthew Recker via Claude (course-key tutor: the bundle's hard stop)
 

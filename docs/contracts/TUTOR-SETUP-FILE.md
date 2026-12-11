@@ -55,7 +55,7 @@ A version 2 file also holds the whole lesson, for a tutor that runs on the PREP 
 | `url` | no | Ignored. The page fills in the shared tutor page's address. |
 | `objectives` | yes | 1 to 20, in the same order as `tutor_bundle.objective_keys`. |
 | `settings.assignment_type` | no | `preflight`, when it is given. |
-| `settings.study_file`, `study_file` | no | When the setting is `true`, `study_file` must be there. PREP does not show it to cadets yet. |
+| `settings.study_file`, `study_file` | no | When the setting is `true`, `study_file` must be there, with a `filename` (letters, numbers, hyphens and underscores, ending in `.md`) and its `markdown` (at most 500 KB). PREP stores it with the lesson (`put_study_file`, migration `app/098`), and a cadet can download it only after submitting the assignment. A file without one removes the study file stored before. |
 | `tutor_bundle` | yes | The lesson: the tutor's rules, the lesson text and the numbers the server runs it by. Its fields are the `REQUIRED` list in `scripts/staging/upload_tutor_bundle.py`. `bundle_sha256` is the SHA-256 of `cache_text`. |
 
 On Save, PREP saves the assignment, then stores `tutor_bundle` with `app.put_tutor_bundle` (migration `app/097`), which only a
