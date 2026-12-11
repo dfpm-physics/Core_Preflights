@@ -6,6 +6,22 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-11 — Matthew Recker via Claude (staging: migration 098 applied)
+
+- **What.** `supabase/migrations/app/098_study_files.sql` is applied to the staging project, as `prep_app_owner`, and
+  recorded in its ledger (`scripts/staging/migration_ledger.py`; checksum `fbb7e7ea9d28`). The API was told to reload its
+  schema. `site/js/db-schema.js` is regenerated from staging and now lists `study_files`.
+  `site/js/system-prefs.js` lists it as hidden by default, with no text column (it holds the worked answers), and
+  `tests/app-schema/test-db-schema.mjs` counts 56 tables.
+- **Why.** The course director approved adding 098 to staging, after it passed 59 of 59 checks on a throwaway database.
+- **Verified.** A pre-migration content snapshot was taken and checked first (`scripts/staging/content_snapshot.py`,
+  54 rows, kept out of git). The schema fingerprint before and after (`scripts/staging/schema_fingerprint.py`) differs by
+  exactly the table `study_files` (its five columns, four constraints, its key index and its owner grant) and the two
+  functions `get_study_file` and `put_study_file`, all owned by `prep_app_owner`. A signed-out caller is refused by both
+  functions and by the table. **Not verified:** no study file has been stored on staging, and no signed-in page was
+  checked.
+- **Deliberately not done.** 098 is not on production. No Gemini call was made.
+
 ## 2026-12-11 — Matthew Recker via Claude (the lesson builder sends a lesson to the Assignments page in a link)
 
 - **What.** Two things on the Assignments page (`site/faculty/items.html`).

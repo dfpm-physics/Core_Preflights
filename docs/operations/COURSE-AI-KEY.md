@@ -1,7 +1,7 @@
 # Course AI key and the server-held tutor (staging)
 
 *Written 2026-12-09, updated 2026-12-10. Everything here is built for the STAGING project (`wkibeptktbnaddfynrwr`).
-Nothing is on production. On staging, 095, 096 and 097 are applied, the function is deployed, and two paid test runs are
+Nothing is on production. On staging, 095, 096, 097 and 098 are applied, the function is deployed, and two paid test runs are
 done (§8).*
 
 **Who this is for:** the course director or an operator who runs the staging tools. **The question it answers:** how
@@ -203,7 +203,7 @@ What that rests on:
   the title from the assignment. The lesson lives in `app.tutor_bundles`, keyed by the activity slug.
 - **A lesson is made outside this repository**, by the lesson builder. Its file is checked in the browser, then in the
   database. Its study file, when it has one, is stored with it (`put_study_file`, migration 098), and a cadet can
-  download it only after submitting (`get_study_file`). **098 is not applied anywhere yet.**
+  download it only after submitting (`get_study_file`). 098 is applied on staging (2026-12-11), not on production.
 - **A lesson is refused** for a tutor whose link is not a PREP tutor page, and a first lesson is refused for a tutor
   cadets have already worked on: a row in `tutor_bundles` makes the server's report the only gradable one (the trigger
   in §2), which would stop such a tutor from being graded.
