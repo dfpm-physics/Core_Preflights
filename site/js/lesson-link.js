@@ -9,8 +9,12 @@
 //   Nothing here touches the database or the page. The page owns the screen; this file owns what a link says.
 //
 // THE PARAMETERS (all optional)
-//   new, id, course, title, desc, policy, num, due_m, due_t, url (or iurl), iid, ititle, idesc, pub
+//   new, id, course, title, desc, policy, num, due_m, due_t, url (or iurl), iid, ititle, idesc, pub, import
 //   A link is a link when ANY of new, id, iid or title is present, which is the older page's own rule.
+//
+// ON `import`
+//   `import=1` says the tutor comes as a lesson file the director is about to drop. So the link names a tutor and no more: the
+//   form opens on the Interactive tutor, and the link's `id` is not used or shown (PREP makes the tutor's id).
 //
 // ON `policy`
 //   The link says preflight, interaction or choice. The page's own words for the same three are typed, tutor and choice
@@ -78,12 +82,14 @@ export function parsePrefill(search, ctx) {
   const p = new URLSearchParams(search || '');
   if (!PREFILL_TRIGGERS.some(k => p.has(k))) return null;
   const scope = resolveOffering(ctx.courses, ctx.currentOffering, p.get('course'), ctx.authorable || null);
+  const importFile = p.get('import') === '1';
   return {
-    id: p.get('id'), offeringId: scope.offeringId,
+    ...(importFile ? { importFile: true } : {}),
+    id: importFile ? null : p.get('id'), offeringId: scope.offeringId,
     requestedCode: scope.requestedCode, codeMatched: scope.matched,
     title: p.get('title'), desc: p.get('desc'),
     policy: p.get('policy'), num: p.get('num'), due_m: p.get('due_m'), due_t: p.get('due_t'),
-    iid: p.get('iid'), iurl: p.get('url') ?? p.get('iurl'),
+    iid: importFile ? null : p.get('iid'), iurl: importFile ? null : p.get('url') ?? p.get('iurl'),
     ititle: p.get('ititle'), idesc: p.get('idesc'),
     pub: p.has('pub') ? ['1', 'true', 'yes'].includes((p.get('pub') || '').toLowerCase()) : null,
   };
@@ -153,6 +159,7 @@ export function formFromPrefill(prefill, sections = []) {
   const id = pick(prefill.id, '');
   if (id) out.slug = id;
   if (typeof prefill.policy === 'string' && Object.hasOwn(POLICY_FROM_LINK, prefill.policy)) out.policy = POLICY_FROM_LINK[prefill.policy];
+  if (prefill.importFile) { out.importFile = true; out.withTutor = true; out.policy = 'tutor'; }
   if (prefill.iid != null || prefill.iurl != null) {
     out.withTutor = true;
     if (prefill.iid != null) out.interactiveSlug = prefill.iid;
@@ -199,9 +206,10 @@ export function datesFromPrefill(prefill, sections = []) {
  *
  * @param {{tutorSlug?: string|null, isNew: boolean, isPublished?: boolean, lessonNumber?: number|null}} item
  */
-export function destinationCard(item, iid, { sameId = false } = {}) {
+export function destinationCard(item, iid, { sameId = false, importFile = false } = {}) {
   const has = !!item.tutorSlug;
-  const swap = has && item.tutorSlug !== iid;
+  // A lesson file is not read yet, so a card can say only that a tutor is there. The form says what replacing it does.
+  const swap = has && !importFile && item.tutorSlug !== iid;
   // `carriesTutor` false: the assignment is delivered in a way this page cannot put a tutor beside. It is shown, with the reason,
   // and cannot be chosen, so a card never says "Add to" for something the save would then ignore. Absent means yes.
   const refused = item.carriesTutor === false;
@@ -209,12 +217,12 @@ export function destinationCard(item, iid, { sameId = false } = {}) {
     item.lessonNumber != null ? 'L' + item.lessonNumber : null,
     item.isPublished ? 'published' : 'draft',
     refused ? (item.tutorRefusal || 'cannot take a tutor')
-      : !has ? 'no tutor yet' : swap ? `replaces “${item.tutorSlug}”` : 'updates this tutor in place',
+      : !has ? 'no tutor yet' : importFile ? 'already has a tutor' : swap ? `replaces “${item.tutorSlug}”` : 'updates this tutor in place',
     sameId ? 'same id as the link' : null,
   ].filter(Boolean).join(' · ');
   return {
     swap: refused ? false : swap,
-    badge: !item.isNew ? 'Older page' : refused ? 'No tutor' : swap ? 'Will replace' : (has ? 'Will update' : 'Add to'),
+    badge: !item.isNew ? 'Older page' : refused ? 'No tutor' : has && importFile ? 'Has a tutor' : swap ? 'Will replace' : (has ? 'Will update' : 'Add to'),
     meta,
     selectable: !!item.isNew && !refused,
   };
@@ -236,6 +244,7 @@ export function sameIdItem(items, prefill) {
  */
 export function overlayForExisting(prefill) {
   const iid = prefill.iid || prefill.id;
+  if (prefill.importFile) return { importFile: true };
   return {
     iid,
     iurl: prefill.iurl,

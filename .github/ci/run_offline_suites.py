@@ -80,6 +80,7 @@ OFFLINE = [
     "test-items-page.mjs",
     "test-items-paths.mjs",
     "test-items-setup.mjs",
+    "test-tutor-lesson.mjs",
     "test-tutor-setup-file.mjs",
     "test-hold-button.mjs",
     "test-tutorials.mjs",

@@ -1,4 +1,5 @@
-// course-tutor.js — the browser half of a course-key tutor page (site/gemini-course/<course>/<slug>.html).
+// course-tutor.js — the browser half of a course-key tutor page: the shared page every lesson a director stores uses
+// (site/gemini-course/lesson/tutor.html?slug=<tutor id>), or a page made for one lesson (site/gemini-course/<course>/<slug>.html).
 //
 // The page holds NO credential and NO prompt. It sends the cadet's text and the active time to the
 // gemini-course-proxy edge function with the cadet's own PREP sign-in. The server keeps the conversation, holds the
@@ -20,6 +21,12 @@
 import { splitMath, mathHtml, typesetMath } from './math-text.js';
 
 const LESSON = JSON.parse(document.getElementById('lesson-data').textContent);
+// The shared page carries no lesson: its address names the tutor, and the title comes from the assignment (nameLesson).
+const SHARED = !LESSON.slug;
+if (SHARED) {
+  const asked = new URLSearchParams(location.search).get('slug') || '';
+  if (/^[a-z0-9-]{3,120}$/.test(asked)) LESSON.slug = asked;
+}
 const SUBMIT = '../../student/interaction-submit.html';
 const IDLE_MS = 90000;            // no keystroke or click for this long: the clock stops
 const $ = (id) => document.getElementById(id);
@@ -297,6 +304,24 @@ function growAnswer() {
   t.style.height = `${Math.min(t.scrollHeight, 140)}px`;
 }
 
+/** The shared page's title and course, from the assignment this tutor belongs to. A cadet can read it once it is released;
+ *  where it cannot be read, the page keeps its plain title and the server still says who may start. */
+async function nameLesson() {
+  const { data } = await window.db.from('activities')
+    .select('title,assignments(title,courses(code,title))').eq('slug', LESSON.slug).maybeSingle();
+  if (!data) return;
+  LESSON.title = data.title || data.assignments?.title || LESSON.title;
+  LESSON.course_label = data.assignments?.courses?.title || data.assignments?.courses?.code || '';
+  drawTitle();
+}
+
+function drawTitle() {
+  const course = LESSON.course_label || LESSON.course || '';
+  $('eyebrow').textContent = [course, 'JiTT Preflight'].filter(Boolean).join(' · ');
+  $('lesson-title').textContent = [LESSON.lesson_label, LESSON.title].filter(Boolean).join(' — ');
+  document.title = `${LESSON.title} · PREP tutor`;
+}
+
 // ── Start screen: who is signed in, and can this course's tutor run ───────────────────────────────────────────
 async function check() {
   setConn('checking', 'Checking your sign-in…');
@@ -314,6 +339,7 @@ async function check() {
   $('who').append('Signed in to PREP as ', Object.assign(document.createElement('strong'), { textContent: user.email || 'you' }), '.');
   show('who', true);
   $('subtitle').textContent = user.email || $('subtitle').textContent;
+  if (SHARED) await nameLesson().catch(() => {});
   setConn('checking', 'Checking your course tutor…');
   const res = await call('status', { slug: LESSON.slug });
   if (!res.ok) {
@@ -337,10 +363,12 @@ async function check() {
 }
 
 async function init() {
-  const course = LESSON.course_label || LESSON.course || '';
-  $('eyebrow').textContent = [course, 'JiTT Preflight'].filter(Boolean).join(' · ');
-  $('lesson-title').textContent = [LESSON.lesson_label, LESSON.title].filter(Boolean).join(' — ');
-  document.title = `${LESSON.title} · PREP tutor`;
+  drawTitle();
+  if (!LESSON.slug) {
+    setConn('unavailable', 'No lesson', 'This link does not name a lesson. Open the lesson from PREP.');
+    $('recheck-btn').disabled = true;
+    return;
+  }
   $('start-btn').addEventListener('click', () => start(false));
   $('restart-btn').addEventListener('click', () => start(true));
   $('retry-btn').addEventListener('click', () => start(true));

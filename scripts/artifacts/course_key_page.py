@@ -14,6 +14,14 @@ WHAT THIS TRANSPORT IS
 
     Graded mode only: there is no Study Mode on this page.
 
+THE SHARED PAGE
+    A lesson a director stores from the Assignments page (a version 2 lesson file) has no page of
+    its own. They all use ONE page, site/gemini-course/lesson/tutor.html?slug=<tutor id>, which is
+    this same shell with no slug in it. Write it again after any change to the template:
+
+        python scripts/artifacts/course_key_page.py --shared            # dry run
+        python scripts/artifacts/course_key_page.py --shared --commit
+
 WHAT IS FROZEN, AND KEPT
     * The slug is the lesson's activities.slug, minted per offering (contract section 3.2): a
       readable stem, a hyphen, 8 lowercase hex. This script refuses any other shape and never
@@ -121,27 +129,52 @@ def build(slug: str, course: str, title: str, course_label: str, lesson_label: s
         raise SystemExit(f"refusing slug {slug!r}: a lesson slug is <stem>-<8 lowercase hex> (contract section 3.2)")
     if not re.fullmatch(r"[a-z0-9-]{2,40}", course):
         raise SystemExit(f"refusing course {course!r}")
-    data = json.dumps({"slug": slug, "course": course, "title": title, "course_label": course_label,
-                       "lesson_label": lesson_label}, ensure_ascii=True)
+    return _page({"slug": slug, "course": course, "title": title, "course_label": course_label,
+                  "lesson_label": lesson_label}, f"gemini-course/{course}/{slug}.html")
+
+
+SHARED = "lesson/tutor.html"
+
+
+def build_shared() -> bytes:
+    """The one page for every lesson stored from the Assignments page. Its address names the lesson, so it holds none."""
+    return _page({"slug": "", "title": "Preflight"}, f"gemini-course/{SHARED}")
+
+
+def _page(lesson: dict, where: str) -> bytes:
+    title = lesson["title"]
+    data = json.dumps(lesson, ensure_ascii=True)
     # A data block ends at the first "</": escape it so a title cannot close the script element.
     data = data.replace("</", "<\\/")
     page = PAGE.replace("__TITLE__", html_lib.escape(title)).replace("__DATA__", data)
     page = csp_pages.with_policy(page)
-    problems = csp_pages.page_problems(page, f"gemini-course/{course}/{slug}.html")
+    problems = csp_pages.page_problems(page, where)
     if problems:
         raise SystemExit("refusing: " + "; ".join(problems))
     return page.encode("utf-8")
 
 
 def run(slug, course, title, course_label, lesson_label, commit):
-    out = OUT_ROOT / course / f"{slug}.html"
-    page = build(slug, course, title, course_label, lesson_label)
-    same = out.exists() and out.read_bytes() == page
+    return _write(OUT_ROOT / course / f"{slug}.html", build(slug, course, title, course_label, lesson_label), commit)
+
+
+def _write(out, page, commit):
+    # Git may have checked the page out with CRLF line endings; that is the same page.
+    same = out.exists() and out.read_bytes().replace(b"\r\n", b"\n") == page
     state = "unchanged" if same else ("write" if commit else "WOULD WRITE")
-    print(f"  course-key  {course}/{slug}.html  {len(page):,} B  {state}")
+    print(f"  course-key  {out.parent.name}/{out.name}  {len(page):,} B  {state}")
     if commit and not same:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(page)
     if not commit:
         print("dry run - nothing written. Re-run with --commit.")
     return out
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="Write the shared course-key tutor page.")
+    ap.add_argument("--shared", action="store_true", required=True)
+    ap.add_argument("--commit", action="store_true")
+    a = ap.parse_args()
+    _write(OUT_ROOT / SHARED, build_shared(), a.commit)

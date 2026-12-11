@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-EjxH/Kj1ssLD5C9VDftl+TE9UKL88YkFkGekKNqlths=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-WtdNdpBR1NPWPdvFPM37GzjBZmzpjYk/46EDiz7DRII='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignments · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -56,7 +56,7 @@
       <div id="i-tutor-setup" style="display:none;margin:0 0 14px">
         <div class="tutor-drop" id="i-drop" tabindex="-1">
           <div class="tutor-drop-t" id="i-drop-t">Drop the tutor setup file here</div>
-          <div class="field-hint">The file your AI tutor builder gives you. It fills in the tutor for you. Nothing is saved until you click Save.</div>
+          <div class="field-hint">The lesson file or setup file your AI tutor builder gives you. It fills in the tutor for you. Nothing is saved until you click Save.</div>
           <button type="button" class="btn btn-secondary btn-sm" id="i-drop-pick">Choose file</button>
           <input type="file" id="i-drop-file" accept=".json,application/json" hidden>
         </div>
@@ -202,7 +202,7 @@
     import * as I from '../js/faculty-items.js';
     import * as LK from '../js/lesson-link.js';
     import * as TD from '../js/term-days.js';
-    import { tutorOpenUrl } from '../js/tutor-launch.js';
+    import { tutorOpenUrl, lessonPageUrl, isLessonPageUrl, isCourseKeyTutorUrl } from '../js/tutor-launch.js';
     import { mountFreeResponse, loadManifest } from '../js/free-response-ui.js';
     import { emptyEditor, editorFromContent, applyKeys, contentFromEditor } from '../js/free-response.js';
     import { loadQuestionKeys } from '../js/faculty-lessons.js';
@@ -210,7 +210,8 @@
     import { wireHoldButton } from '../js/hold-button.js';
     import { loadBackups, backupFor } from '../js/faculty-artifacts.js';
     import { artifactUrlOf, isArtifactLaunchable } from '../js/schema.js';
-    import { parseTutorSetup, summaryLines, MAX_FILE_BYTES } from '../js/tutor-setup-file.js';
+    import { parseTutorSetup, summaryLines, lessonIntact, MAX_FILE_BYTES } from '../js/tutor-setup-file.js';
+    import { newTutorId, storeLesson } from '../js/tutor-lesson.js';
     import { typesetMath } from '../js/math-text.js';
 
     const ctx = await bootstrap({ require: 'faculty' });
@@ -224,6 +225,8 @@
     let fr = null;               // the free-response question editor (shown when the work is a typed response)
     let pathMode = 'questions';  // the tutor flag of the chosen card: 'both' puts a tutor beside the typed response, 'tutor' is the tutor alone
     let pendingObjectives = null; // [{key,label}] read from a tutor setup file; written with the next Save, null leaves the objectives alone
+    let pendingLesson = null;    // { slug, bundle, objectives } from a lesson file (version 2); stored right after the next Save, under that tutor id
+    let dropSeq = 0;             // a file that finishes reading after another was dropped, or after a form opened, is ignored
     let countSeq = 0;            // a question count that arrives after the card changed is ignored
     let swapOn = false;          // the person chose to replace the saved tutor with a different id
     let formSlug = '';           // the assignment id a prefill link names, used when a new assignment is first saved
@@ -417,7 +420,9 @@
       wireTutorFile();
       $('i-policy').addEventListener('change', showInteractive);
       $('i-swap').addEventListener('click', () => {
-        swapOn = !swapOn; syncSwap();
+        swapOn = !swapOn;
+        if (!swapOn) clearTutorFile();       // "Keep this tutor" also puts down a lesson file read for the replacement
+        syncSwap();
         if (swapOn) $('i-islug').focus();
       });
       $('i-release').addEventListener('change', onReleaseChange);
@@ -822,10 +827,14 @@
       showInteractive(); syncSwap(); syncPoints();
       if (lay || overlay) $('i-more').open = true;
       // The tutor boxes stay closed under the file drop, unless something is already in them: a value that is set is never hidden.
-      $('i-hand').open = ['i-islug', 'i-iurl', 'i-ititle', 'i-idesc'].some(id => $(id).value.trim());
+      // A PREP tutor lesson is the exception: its id and its link are PREP's own, so there is nothing in them to check.
+      const prepLesson = isLessonPageUrl($('i-iurl').value.trim());
+      $('i-hand').open = !prepLesson && ['i-islug', 'i-iurl', 'i-ititle', 'i-idesc'].some(id => $(id).value.trim());
+      if (prepLesson) showFileNote(['This assignment has a PREP tutor lesson. To change the lesson, drop its new file above.']);
 
       $('item-modal').classList.add('open');
       $('i-title').focus();
+      if (lay?.importFile || overlay?.importFile) askForLessonFile();
     }
 
     function closeForm() { $('item-modal').classList.remove('open'); editing = null; swapOn = false; }
@@ -861,6 +870,8 @@
     function applyOverlay(o, item) {
       if (!I.canCarryTutor(item)) { showNote(I.tutorRefusal(item)); return; }
       const cur = tutorOf(item);
+      // A lesson file comes next, and it fills in the tutor. Only the place for it is opened here.
+      if (o.importFile) { if (mainOf(item).modality === 'written') pathMode = 'both'; return; }
       const set = (id, v) => { if (v != null && v !== '') $(id).value = v; };
       if (mainOf(item).modality === 'written') pathMode = 'both';
       swapOn = !!(cur && o.iid && o.iid !== cur.slug);
@@ -874,7 +885,29 @@
      * A file made by the tutor builder holds the tutor's id, title, link and objectives, so none of it is typed. Reading a file only
      * fills the boxes (and keeps the objectives for the next Save); nothing is written until the director clicks Save. The rules
      * the file must meet are the form's own (tutor-setup-file.js). Format: docs/contracts/TUTOR-SETUP-FILE.md. */
+    function askForLessonFile() {
+      showNote('Drop the lesson file you downloaded into the box below, or click Choose file.');
+      $('i-drop').scrollIntoView({ block: 'center' });
+    }
+    function showFileNote(lines) {
+      const sum = $('i-drop-sum');
+      sum.replaceChildren(...lines.map(line => { const d = document.createElement('div'); d.textContent = line; return d; }));
+      sum.style.display = 'block';
+    }
+    /* Put down a lesson that was read and not saved: its id and link leave the boxes with it, so a tutor with no lesson is never saved. */
+    function forgetLesson() {
+      if (!pendingLesson) return;
+      const cur = tutorOf(editing);
+      $('i-islug').value = cur ? cur.slug : '';
+      $('i-iurl').value = cur?.content?.artifact_url || '';
+      $('i-ititle').value = cur && cur.title !== editing.title ? cur.title : '';
+      $('i-idesc').value = cur?.content?.description || '';
+      pendingLesson = null; pendingObjectives = null; swapOn = false;
+      syncSwap();
+    }
     function clearTutorFile() {
+      forgetLesson();
+      dropSeq++;
       $('i-drop-err').style.display = 'none'; $('i-drop-sum').style.display = 'none';
       $('i-drop-err').textContent = ''; $('i-drop-sum').textContent = '';
       $('i-drop').classList.remove('over');
@@ -885,6 +918,7 @@
     }
     async function readTutorFile(file) {
       clearTutorFile();
+      const seq = dropSeq;
       if (!file) return;
       if (file.size > MAX_FILE_BYTES) { showFileError('That file is too large to be a tutor setup file.'); return; }
       let text;
@@ -892,6 +926,7 @@
       const r = parseTutorSetup(text, { course: ctx.currentCourseCode });
       if (!r.ok) { showFileError(r.problem); return; }
       const t = r.setup;
+      if (t.bundle) return readLessonFile(t, seq);
       // A saved assignment that already has a linked tutor is changed the way a link changes it: the id differing from the saved one is
       // a replacement, and the save asks first. A new form just fills the boxes.
       if (editing && !I.canCarryTutor(editing)) { showFileError(I.tutorRefusal(editing)); return; }
@@ -907,10 +942,44 @@
       $('i-idesc').value = t.description;
       if (t.lessonNo != null && !$('i-num').value.trim()) $('i-num').value = String(t.lessonNo);
       pendingObjectives = t.objectives.length ? t.objectives : null;
-      const sum = $('i-drop-sum');
-      sum.replaceChildren(...summaryLines(t).map(line => { const d = document.createElement('div'); d.textContent = line; return d; }),
-        Object.assign(document.createElement('div'), { textContent: 'Nothing is saved until you click Save.' }));
-      sum.style.display = 'block';
+      showFileNote([...summaryLines(t), 'Nothing is saved until you click Save.']);
+    }
+    /* A lesson file (version 2): the tutor runs on the PREP server, so the page makes its id and its link, and nobody types either.
+     * A saved PREP tutor keeps its id and takes the new lesson, so its reports stay. Any other saved tutor is replaced, and Save
+     * asks first, as it does for a typed id. Nothing is written here. */
+    async function readLessonFile(t, seq) {
+      const intact = await lessonIntact(t.bundle);
+      if (seq !== dropSeq || !$('item-modal').classList.contains('open')) return;
+      if (!intact) { showFileError('This lesson file was changed or damaged after it was made. Make it again in the lesson builder.'); return; }
+      if (editing && !I.canCarryTutor(editing)) { showFileError(I.tutorRefusal(editing)); return; }
+      const cur = tutorOf(editing);
+      const curUrl = String(cur?.content?.artifact_url || '').trim();
+      const keepPage = !!cur && isCourseKeyTutorUrl(curUrl);
+      swapOn = !!cur && !!curUrl && !keepPage;
+      const slug = cur && !swapOn ? cur.slug : newTutorId();
+      syncSwap();
+      $('i-islug').value = slug;
+      $('i-iurl').value = keepPage ? curUrl : lessonPageUrl(location.href, slug);
+      if (t.title && !editing && !$('i-title').value.trim()) $('i-title').value = t.title;
+      if (t.lessonNo != null && !$('i-num').value.trim()) $('i-num').value = String(t.lessonNo);
+      // The replaced tutor's own title and description do not belong to the new one.
+      if (swapOn) { $('i-ititle').value = ''; $('i-idesc').value = ''; }
+      pendingObjectives = t.objectives;
+      const lesson = { slug, bundle: t.bundle, objectives: t.objectives };
+      pendingLesson = lesson;
+      $('i-hand').open = false;
+      const lines = [...summaryLines(t),
+        ...(swapOn ? ['This replaces the tutor this assignment has now, and its reports with it. Save asks you first.'] : []),
+        'Nothing is saved until you click Save.'];
+      showFileNote(lines);
+      if (await courseHasNoKey() && pendingLesson === lesson) {
+        showFileNote([...lines, 'This course has no AI key yet, so cadets cannot use the tutor. Add one in Course Admin, on the AI key tab.']);
+      }
+    }
+    /* True only when the database says so; a failed read is not a warning. */
+    async function courseHasNoKey() {
+      const { data, error } = await db.rpc('course_ai_key_status', { p_offering: ctx.currentOffering });
+      return !error && data?.present === false;
     }
     function wireTutorFile() {
       const zone = $('i-drop'), input = $('i-drop-file');
@@ -988,6 +1057,16 @@
         showError(problems.join(' ') + (opened ? ' (The field is under More options, which is now open.)' : ''));
         return;
       }
+      // The lesson of a PREP tutor is stored after the assignment is saved (the tutor must exist first). So a tick on Published
+      // waits for it: cadets never see a tutor that has no lesson.
+      const lesson = pendingLesson && (form.delivery === 'interactive_tutor' || form.withTutor) ? pendingLesson : null;
+      if (lesson && form.interactiveSlug.trim() !== lesson.slug) {
+        showError('The tutor id was changed after the lesson file was read. Drop the lesson file again.'); return;
+      }
+      const publishAfter = !!lesson && form.publish === true && !editing?.isPublished;
+      if (publishAfter) form.publish = false;
+      // The objectives are written after the lesson is stored, so a lesson that was not stored leaves them alone.
+      if (lesson) form.objectives = null;
       saving = true; $('im-save').disabled = true;
       try {
         const c = I.saveContext(ctx, vm.sections);
@@ -1038,6 +1117,36 @@
           return;
         }
         const wasNew = !editing;
+        let lessonNote = '';
+        if (lesson) {
+          const stored = await storeLesson(db, lesson.slug, lesson.bundle, (q) => window.confirm(q));
+          if (stored.error) {
+            console.error('tutor lesson not stored', stored.error);
+            closeForm();
+            await load();
+            const item = vm && !vm.error ? vm.items.find(x => x.offeringId === res.offeringId) : null;
+            if (item) openForm(item);
+            const text = 'The assignment was saved, but the tutor lesson was not: ' + I.plainError(stored.error).replace(/\.?$/, '.')
+              + (publishAfter ? ' It is not published.' : item?.isPublished ? ' It is published, so cadets can see this tutor now.' : '')
+              + ' Drop the lesson file again and save.';
+            $('i-drop-sum').style.display = 'none';      // openForm says a lesson is there; this one may not be
+            if (item) showError(text); else window.alert(text);
+            return;
+          }
+          pendingLesson = null;
+          if (stored.status !== 'kept') {
+            const objErr = await I.saveObjectives(db, res.assignmentId, lesson.objectives);
+            if (objErr) {
+              console.error('lesson objectives not saved', objErr);
+              window.alert('The lesson was saved, but its objectives were not: ' + I.plainError(objErr) + ' Drop the lesson file again and save.');
+            }
+          }
+          lessonNote = stored.status === 'kept' ? 'Saved. The tutor keeps its old lesson.' : 'Saved, with its tutor lesson.';
+          if (publishAfter) {
+            const pubErr = await I.publishStep(db, res.offeringId, true);
+            if (pubErr) res.publishError = pubErr;
+          }
+        }
         // Questions answered on the site are written on their own page, so a NEW assignment of that kind goes straight there.
         // (A typed response has its questions in this form, and the tutor and the other deliveries have none to write.)
         const needsQuestionsPage = wasNew && form.delivery === 'online_questions' && !!res.offeringId;
@@ -1054,9 +1163,12 @@
         await load();
         // A new assignment is saved unpublished and opened straight away for setup: how cadets do the work, then its questions.
         const created = wasNew && res.offeringId && vm && !vm.error ? vm.items.find(x => x.offeringId === res.offeringId) : null;
+        // A replaced lesson changes nothing in the list, so its result is said.
+        if (lessonNote && !created) window.alert(lessonNote);
         if (created) {
           openForm(created);
-          showNote('Saved, and not published yet. Next: choose how cadets do this work below, add the questions or the tutor, then tick Published when it is ready.');
+          if (lessonNote) showNote(lessonNote + (created.isPublished ? '' : ' It is not published yet: tick Published when it is ready.'));
+          else showNote('Saved, and not published yet. Next: choose how cadets do this work below, add the questions or the tutor, then tick Published when it is ready.');
         }
         if (res.publishError) {
           console.error('item publish refused', res.publishError);
@@ -1235,11 +1347,12 @@
       const iid = prefill.iid || prefill.id;
       const items = vm.items;
       const known = LK.sameIdItem(vm.items, prefill);
-      $('dest-pick-note').textContent = 'Pick the assignment to add it to. Red cards already have a tutor: a different id would replace it, and its reports with it.';
+      $('dest-pick-note').textContent = prefill.importFile ? 'Pick the assignment to add it to.'
+        : 'Pick the assignment to add it to. Red cards already have a tutor: a different id would replace it, and its reports with it.';
       $('dest-lessons').innerHTML = items.length ? items.map(it => {
         // Either page may have made the assignment; the older-page badge no longer applies, so every one is offered.
         const c = LK.destinationCard({ tutorSlug: it.tutorSlug, isNew: true, isPublished: it.isPublished, lessonNumber: it.position,
-          carriesTutor: I.canCarryTutor(it), tutorRefusal: I.tutorRefusal(it) }, iid, { sameId: known === it });
+          carriesTutor: I.canCarryTutor(it), tutorRefusal: I.tutorRefusal(it) }, iid, { sameId: known === it, importFile: prefill.importFile });
         return `<div class="lb-orphan les${c.swap ? ' swap' : ''}" data-lid="${esc(it.offeringId)}" title="${esc(it.title)}"${c.selectable ? '' : ' style="opacity:.55;cursor:not-allowed"'}>
           <span class="lb-orphan-badge">${esc(c.badge)}</span><span class="lb-orphan-title">${esc(it.title)}</span><span class="lb-orphan-meta">${esc(c.meta)}</span></div>`;
       }).join('') : '<div class="muted">No assignments in this course and term yet. Choose “Create new assignment”.</div>';

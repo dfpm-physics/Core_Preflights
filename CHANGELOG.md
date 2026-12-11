@@ -6,6 +6,26 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-11 — Matthew Recker via Claude (a director sets up a tutor lesson from the Assignments page; migration app/097, not applied)
+
+- **What.** A director drops a lesson file (the tutor setup file, version 2) on the Interactive tutor card of an
+  assignment and saves. PREP makes the tutor's id and its link, and stores the lesson. No script and no page per lesson.
+  - `site/js/tutor-setup-file.js` reads version 2: course, title and lesson number are optional, and the file holds the
+    whole lesson, which is checked in plain sentences. `site/js/tutor-lesson.js` stores it. Version 1 files work as before.
+  - `supabase/migrations/app/097_put_tutor_bundle.sql`: one function that only a director of that course (or a global
+    admin) may call. It repeats the upload script's checks, refuses a tutor whose link is not a PREP page, refuses a first
+    lesson where cadets already have work, and asks before a new lesson ends open conversations. It never returns a lesson.
+  - `site/gemini-course/lesson/tutor.html`: one tutor page for all such lessons. It takes the tutor id from its address
+    and the title from the assignment.
+  - A tick on Published waits for the lesson, so cadets never see a tutor without one. The form warns when the class has no
+    AI key. An `import=1` link from the lesson builder opens the form on the Interactive tutor and asks for the file.
+- **Why.** The course director asked that a lesson made in the lesson builder be set up from the Assignments page, with no
+  ids or links to type.
+- **Verified.** `tests/app-schema/test-tutor-lesson.mjs` (new) and all offline suites. **Not verified:** migration 097 has
+  not run on any database, also not on a throwaway one (`scripts/staging/test_put_tutor_bundle_scratch.py` is ready and waits
+  for the course director's approval); nothing was checked in a browser.
+- **Deliberately not done.** 097 is not applied. The file's study file is not stored or shown yet. No Gemini call was made.
+
 ## 2026-12-10 — Matthew Recker via Claude (Add staff is its own page)
 
 - **What.** Adding staff moved out of the dialog on Admin → Staff into its own page, `site/faculty/add-staff.html`
@@ -41,8 +61,13 @@ Newest entries first. Dates are `YYYY-MM-DD`.
 - **Verified:** `tests/app-schema/test-gemini-course-proxy.mjs` (a new section: lower, higher, bad and missing values,
   the 31st reply ending a session with a cap of 31, a session at the cap refused before any call), all offline suites,
   and the upload check run against the current lesson bundle plus five bad values. **Not verified:** a paid run; the
-  change is not deployed (it needs the course director's approval and a redeploy).
-- **Deliberately not done:** no deploy, no bundle upload, no change to the fixed limits.
+  change was deployed after the course director's approval: `gemini-course-proxy` version 3 on the staging project,
+  from the committed code, with no Gemini call. Not deployed anywhere else.
+- **Bundle v4 uploaded to staging** after the course director's approval, for the test lesson
+  `socratic-test-coulomb-fb2da648` only (bundle sha `ea223a72f85b`, replacing v3; three objectives; wrap-up at 26 tutor
+  turns or 40 minutes, report-now at 29, hard stop at 31 or 50). The upload script's guard found no real row changed.
+  No Gemini call was made.
+- **Deliberately not done:** no change to the fixed limits, nothing outside staging.
 
 ## 2026-12-10 — Matthew Recker via Claude (course-key tutor: the report is written from the payload, with no AI)
 

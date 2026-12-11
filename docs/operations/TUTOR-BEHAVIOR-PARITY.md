@@ -1286,7 +1286,7 @@ submit to the same frozen `site/student/interaction-submit.html` with the same `
 | | **google-key** (the 44 builds above) | **course-key** (new) |
 |---|---|---|
 | Made by | `to_gemini.py` (default `--transport google-key`) | `to_gemini.py --transport course-key`, which calls `scripts/artifacts/course_key_page.py` |
-| Lives at | `site/gemini/<course>/<slug>.html` | `site/gemini-course/<course>/<slug>.html` |
+| Lives at | `site/gemini/<course>/<slug>.html` | `site/gemini-course/<course>/<slug>.html`, or the shared `site/gemini-course/lesson/tutor.html?slug=<tutor id>` for a lesson stored from the Assignments page |
 | Whose key | the cadet's own Google AI Studio key, typed into the page | the **course's** key, kept in Supabase Vault; the page never sees it (migration `app/095`) |
 | Who calls Google | the cadet's browser | the edge function `gemini-course-proxy`, on the server |
 | Tutor prompt and lesson text | inside the page | **not** in the page. A server-only table, `app.tutor_bundles`, holds them, uploaded by `scripts/staging/upload_tutor_bundle.py` |

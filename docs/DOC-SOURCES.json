@@ -48,7 +48,7 @@
       "doc": "site/help/student-getting-started.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-10",
+      "reviewed": "2026-12-11",
       "sources": [
         "site/js/student-view.js",
         "site/student/schedule.html",
@@ -264,7 +264,7 @@
       "doc": "site/help/director-assignment-setup.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-11",
       "sources": [
         "site/faculty/items.html",
         "site/js/faculty-items.js",
@@ -277,7 +277,8 @@
         "site/js/math-text.js",
         "site/js/symbolic-answer.js",
         "site/js/faculty-health.js",
-        "docs/decisions/V2-STAGE-E-ANSWERS.md"
+        "docs/decisions/V2-STAGE-E-ANSWERS.md",
+        "site/js/tutor-lesson.js"
       ],
       "note": "Screens, not the model: director-course-structure.md bars UI procedures, so how-to material for the Assignments and Questions pages and the Health line for unreadable expression keys lives here. The reading rules for expressions (1/2 m v^2, x^2^3, e and pi as variables) come from symbolic-answer.js and the Stage E decision record; the student-side wording is in student-getting-started.md and must agree. The section \"Add many questions from a CSV\" documents both CSV tools on the Questions page (Upload a problem file: problem-file.js; Import from CSV: planImport in faculty-questions.js); test-faculty-questions.mjs runs its two example files through those readers and checks that every column is named. The section \"Add an image or an equation to a question\" comes from question-figure.js (which image addresses are allowed, and how a CSV names a file) and math-text.js (the LaTeX delimiters and the literal dollar sign); test-question-figure.mjs and test-math-text.mjs defend the same rules."
     },
@@ -463,7 +464,7 @@
       "doc": "docs/operations/TUTOR-BEHAVIOR-PARITY.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-10",
+      "reviewed": "2026-12-11",
       "sources": [
         "scripts/artifacts/to_gemini.py",
         "scripts/artifacts/patch_artifacts.py",
@@ -485,7 +486,7 @@
       "doc": "docs/operations/COURSE-AI-KEY.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-10",
+      "reviewed": "2026-12-11",
       "sources": [
         "supabase/migrations/app/095_course_ai_key.sql",
         "supabase/functions/gemini-course-proxy/handler.js",
@@ -503,7 +504,10 @@
         "scripts/staging/content_copy.py",
         "supabase/migrations/app/096_course_ai_vault_put_no_lock.sql",
         "site/js/tutor-launch.js",
-        "site/css/course-tutor.css"
+        "site/css/course-tutor.css",
+        "supabase/migrations/app/097_put_tutor_bundle.sql",
+        "site/js/tutor-lesson.js",
+        "site/js/tutor-setup-file.js"
       ],
       "note": "The runbook for the course AI key and the server-held tutor on staging. The migration owns section 2's roles and section 3's default caps; tutor.js owns the price table section 3 cites; handler.js owns the refusal rules and the retry behaviour; course-tutor.js owns the button names quoted in the tester instructions of section 5, so a renamed button makes section 5 wrong; the two staging scripts and deploy_functions.py own the commands in section 4; the cutover plan owns section 7's claim that every missing migration is applied in number order and that content_copy.py copies none of these tables, while content_copy.py copies course_offering_settings, which now carries the tutor grading rule. schema.js (tutorRulePoints, displayPoints) and the submit page own the grading-rule display that section 8 describes."
     },
@@ -537,11 +541,11 @@
       "doc": "_builder/preflight-kit/contracts/INTERACTION-PREFILL-LINK.md",
       "kind": "reference",
       "tier": null,
-      "reviewed": "2026-08-07",
+      "reviewed": "2026-12-11",
       "sources": [
         "docs/contracts/INTERACTION-PREFILL-LINK.md"
       ],
-      "note": "A FROZEN SNAPSHOT of PREP's own contract, taken 2026-07-30 when preflight-kit was extracted from this project, and hash-locked by _builder/preflight-kit/MANIFEST.sha256. It is deliberately a second copy: the kit is portable and self-contained, and tools/localize.py and tools/verify.py both operate on these files. Registering it here is the mechanism that stops the duplication being silent — a flag means PREP's authoritative copy moved, and the decision is whether that is a schema:2 event under _builder/preflight-kit/PROVENANCE.md. As of the import the two ALREADY differ (data contract by 1 line, prefill link by 35); PREP's is newer, and re-syncing the kit is deliberately not part of the import. Do not 'fix' by editing the kit copy alone — that breaks MANIFEST.sha256."
+      "note": "A FROZEN SNAPSHOT of PREP's own contract, taken 2026-07-30 when preflight-kit was extracted from this project, and hash-locked by _builder/preflight-kit/MANIFEST.sha256. It is deliberately a second copy: the kit is portable and self-contained, and tools/localize.py and tools/verify.py both operate on these files. Registering it here is the mechanism that stops the duplication being silent — a flag means PREP's authoritative copy moved, and the decision is whether that is a schema:2 event under _builder/preflight-kit/PROVENANCE.md. As of the import the two ALREADY differ (data contract by 1 line, prefill link by 35); PREP's is newer, and re-syncing the kit is deliberately not part of the import. Do not 'fix' by editing the kit copy alone — that breaks MANIFEST.sha256. Re-checked 2026-12-11: PREP's copy gained the optional `import` parameter, which only the lesson builder sends. A link the kit makes is unchanged, so the kit copy is still right."
     },
     {
       "doc": "docs/operations/ONBOARD-AGGREGATION.md",
