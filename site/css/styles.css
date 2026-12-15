@@ -2830,3 +2830,42 @@ details.af-adv { margin-top: 14px; }
 .pts-choice { padding: 14px 16px; gap: 4px; }
 .pts-choice .choice-title { color: var(--text); }
 .pts-primary { border-color: var(--blue-lt); box-shadow: 0 0 0 1px var(--blue-lt); }
+
+/* Import many assignments (Assignments page). The preview is a plain table in a scrolling frame, so it reads at phone width. */
+.bulk-modal { max-width: 1000px; }
+.bulk-lead { margin: 0 0 14px; line-height: 1.55; }
+.bulk-start { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+#bulk-cols { margin-bottom: 14px; }
+.bulk-nodays { color: var(--alert-warn-fg); }
+.bulk-sum { margin: 4px 0 10px; }
+#bulk-preview > .alert { margin-bottom: 10px; }
+#bulk-preview .table-wrap { max-height: min(55vh, 560px); overflow: auto; }
+.bulk-table th { position: sticky; top: 0; z-index: 1; }   /* the site's own header colours; it stays in view as the list scrolls */
+.bulk-table td.bulk-due { min-width: 200px; }
+.bulk-table tr:not(.bulk-note-row) td:nth-child(3), .bulk-table tr:not(.bulk-note-row) td:nth-child(5) { min-width: 120px; }
+.bulk-due span { display: block; white-space: nowrap; }
+.bulk-table td:nth-child(2) { white-space: nowrap; }
+.bulk-note-row td:nth-child(2) { white-space: normal; }
+.bulk-table tr.bulk-exists td { color: var(--muted); }
+.bulk-table tr.bulk-has-notes td { border-bottom: none; padding-bottom: 2px; }
+.bulk-note-row td { padding-top: 0; }
+.bulk-notes, .bulk-results { margin: 0; padding-left: 18px; font-size: 0.95em; line-height: 1.45; }
+.bulk-results { margin: 0; }
+.bulk-p { color: var(--alert-error-fg); }
+.bulk-w { color: var(--alert-warn-fg); }
+.tag.bad { background: var(--alert-error-bg); color: var(--alert-error-fg); border-color: transparent; }
+.bulk-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.bulk-foot #bulk-status { flex: 1 1 200px; }
+/* At phone width each line is a small card: the header row goes, and each cell says what it is. */
+@media (max-width: 640px) {
+  .bulk-table thead { display: none; }
+  .bulk-table, .bulk-table tbody, .bulk-table tr, .bulk-table td { display: block; }
+  .bulk-table tr:not(.bulk-note-row) { padding: 10px 12px 6px; border-top: 1px solid var(--border); }
+  .bulk-table tr:first-child { border-top: none; }
+  .bulk-table td, .bulk-table tr.bulk-has-notes td { border: none; padding: 2px 0; min-width: 0 !important; }
+  .bulk-table td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-weight: 600; }
+  .bulk-table td.bulk-title { font-size: 1.05em; }
+  .bulk-due span { white-space: normal; }
+  .bulk-note-row td:first-child { display: none; }
+  .bulk-note-row td { padding: 0 12px 10px; }
+}

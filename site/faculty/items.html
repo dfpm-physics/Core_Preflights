@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-3Ygd7W+a8BSoxOwDlhT2rKtpgqHUIwCnV8MDIpPZeN4=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-BkjVAObMo0NtaG61+aX+W+OcAapH1iy2aY4+x0+15k4=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignments · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -165,6 +165,29 @@
     </div>
   </div>
 
+  <!-- Import many assignments from one file (directors). Every row is shown first; nothing is written until "Make". Each row is
+       saved the way the form saves one (createItem), so every due date is stored for each track and each section. -->
+  <div class="modal-backdrop" id="bulk-modal">
+    <div class="modal bulk-modal" role="dialog" aria-labelledby="bulk-title">
+      <div class="modal-head"><h2 id="bulk-title">Import many assignments</h2><button class="modal-close" data-close aria-label="Close">×</button></div>
+      <p class="bulk-lead">Make many assignments at once from one spreadsheet, saved as CSV or as tab-separated text. Each line of
+        the file is one assignment. You see every line first, and nothing is saved until you select <strong>Make</strong>.</p>
+      <div class="bulk-start">
+        <button class="btn btn-secondary" id="bulk-template" type="button">Download a template</button>
+        <label class="btn btn-primary" id="bulk-pick">Choose a file<input type="file" id="bulk-file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden></label>
+        <span><a href="help.html?doc=assignment-setup" target="_blank" rel="noopener" id="bulk-help">How to write the file</a> <span class="muted">(opens in a new tab)</span></span>
+      </div>
+      <div class="field-hint" id="bulk-cols"></div>
+      <div class="alert alert-error" id="bulk-error" style="display:none"></div>
+      <div id="bulk-preview"></div>
+      <div class="bulk-foot">
+        <span id="bulk-status" class="muted" aria-live="polite"></span>
+        <button class="btn btn-secondary" data-close type="button">Close</button>
+        <button class="btn btn-primary" id="bulk-make" type="button" disabled>Make assignments</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Student preview (every staff member). The typed-response questions as a cadet sees them, read-only. -->
   <div class="modal-backdrop" id="preview-modal">
     <div class="modal" style="max-width:680px">
@@ -226,7 +249,7 @@
     import { renderNav } from '../js/nav.js';
     import { initTheme } from '../js/theme.js';
     import { db } from '../js/supabase.js';
-    import { esc, runPage, wireModalDismiss, iconHTML, infoHTML } from '../js/util.js';
+    import { esc, runPage, wireModalDismiss, iconHTML, infoHTML, triggerDownload } from '../js/util.js';
     import * as I from '../js/faculty-items.js';
     import * as LK from '../js/lesson-link.js';
     import * as TD from '../js/term-days.js';
@@ -240,6 +263,7 @@
     import { newTutorId, storeLesson, storeStudyFile } from '../js/tutor-lesson.js';
     import { typesetMath } from '../js/math-text.js';
     import * as LT from '../js/lesson-transfer.js';
+    import * as BULK from '../js/bulk-items.js';
 
     // A lesson sent by the lesson builder rides in the address's #fragment. It is taken off the address and kept for this tab
     // BEFORE sign-in is checked, because the sign-in page brings the person back without the fragment.
@@ -278,6 +302,7 @@
       loadBackups().then(b => { backups = b; }).catch(() => {});
       renderNav(ctx, { active: 'items', onCourseChange });
       wireForm();
+      wireBulk();
       return load().then(() => { noteTransfer(); return handleQuery(); });
     }
     /* A lesson sent in a link that could not be kept is said once, in a plain line. Only a director can use one, so anybody
@@ -329,7 +354,7 @@
       // assignment; the database refuses an instructor's write whatever this page shows.
       const gradeBtn = `<a class="btn btn-primary" id="grade-assignments-btn" href="entry.html">Grade assignments</a>`;
       const newBtn = isDirector()
-        ? `<span class="row" style="gap:8px">${gradeBtn}<button class="btn btn-primary" id="new-btn">+ New assignment</button></span>`
+        ? `<span class="row" style="gap:8px">${gradeBtn}<button class="btn btn-secondary" id="bulk-btn">Import many</button><button class="btn btn-primary" id="new-btn">+ New assignment</button></span>`
         : `<span class="row" style="gap:8px">${gradeBtn}</span>`;
       const banner = isDirector()
         ? `<div class="alert alert-info" id="unpublished-note">Students cannot see an assignment until it is published.
@@ -342,8 +367,9 @@
           <thead><tr><th>Assignment</th><th>Kind</th><th>Delivery</th><th>Grading</th><th>Points</th><th>Dates</th><th>State</th><th></th></tr></thead>
           <tbody>${rows}</tbody></table></div>`
         : `<div class="empty-state"><div class="es-ic">🧾</div><h3>No assignments yet</h3>
-            <p>${isDirector() ? 'Click <strong>+ New assignment</strong> to enter the first one.' : 'Nothing has been published yet.'}</p></div>`);
+            <p>${isDirector() ? 'Click <strong>+ New assignment</strong> to enter the first one, or <strong>Import many</strong> to make several from a spreadsheet.' : 'Nothing has been published yet.'}</p></div>`);
       $('new-btn')?.addEventListener('click', () => openForm(null));
+      $('bulk-btn')?.addEventListener('click', openBulk);
       root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () =>
         openForm(vm.items.find(x => x.offeringId === b.dataset.edit))));
       root.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () =>
@@ -436,6 +462,147 @@
     }
 
     /* ── The form ─────────────────────────────────────────────────────────── */
+    /* ── Import many assignments from one file ───────────────────────────────────────────────────────────── */
+    let bulk = null;   // { offering, text, name, days, plan, busy, made } while the import window is open
+
+    /* The term's M-days and T-days for the calendar check: the term's own copy, or its entry in the academy calendar file. */
+    async function bulkDays() {
+      if (termDays.teachingDays) return termDays.teachingDays;
+      if (!termDays.termCode) return null;
+      const r = await TD.loadCalendar();
+      return r.error ? null : TD.teachingDaysFrom(TD.calendarTerm(r.calendar, termDays.termCode));
+    }
+
+    function bulkMessage(text) { const e = $('bulk-error'); e.textContent = text; e.style.display = text ? '' : 'none'; }
+
+    async function openBulk() {
+      if (!vm || !isDirector()) return;
+      bulk = { offering: ctx.currentOffering, text: null, name: '', days: null, plan: null, busy: false, made: false, items: null };
+      $('bulk-file').value = '';
+      $('bulk-preview').innerHTML = '';
+      $('bulk-status').textContent = '';
+      $('bulk-make').disabled = true; $('bulk-make').textContent = 'Make assignments';
+      bulkMessage('');
+      const two = I.isTwoTrack(vm.sections);
+      $('bulk-cols').innerHTML = two
+        ? 'This course has M-day and T-day sections, so each line gives a <strong>due_m</strong> and a <strong>due_t</strong> date (or a <strong>due_before_lesson</strong> number). The template has these columns.'
+        : 'Each line gives one <strong>due</strong> date (or a <strong>due_before_lesson</strong> number). The template has these columns.';
+      $('bulk-modal').classList.add('open');
+      const mine = bulk;
+      mine.days = await bulkDays().catch(() => null);
+      if (bulk !== mine) return;
+      if (!mine.days) $('bulk-cols').innerHTML += ' <span class="bulk-nodays">This term\'s M-days and T-days are not loaded, so dates cannot be checked against the academy calendar.</span>';
+    }
+
+    function closeBulk() {
+      if (bulk?.busy) return;            // a file that is being made is not walked away from
+      const reload = bulk?.made;
+      bulk = null;
+      $('bulk-modal').classList.remove('open');
+      if (reload) load();
+    }
+
+    const BULK_STATE = {
+      make: ['green', 'Will be made'],
+      exists: ['', 'Already there: skipped'],
+      problem: ['bad', 'Not made'],
+    };
+
+    function bulkRowHtml(r) {
+      const [cls, label] = BULK_STATE[r.status];
+      const notes = [...r.problems.map(t => `<li class="bulk-p">${esc(t)}</li>`), ...r.warnings.map(t => `<li class="bulk-w">${esc(t)}</li>`)].join('');
+      // The problems and warnings get a full-width row of their own under the line, so they read as sentences.
+      return `<tr class="bulk-${r.status}${notes ? ' bulk-has-notes' : ''}"><td class="muted bulk-line" data-label="Line">${r.line}</td>
+        <td><span class="tag ${cls}">${label}</span></td><td class="bulk-title"><strong>${esc(r.title || '(no title)')}</strong></td>
+        <td data-label="Kind">${esc(r.kindLabel)}</td><td data-label="How">${esc(r.cardTitle)}</td><td data-label="Points">${esc(r.pointsText)}</td>
+        <td class="bulk-due" data-label="Due">${r.datesText.split('; ').map(t => `<span>${esc(t)}</span>`).join('')}</td>
+        <td data-label="Published">${r.publish ? 'Yes' : 'No'}</td></tr>`
+        + (notes ? `<tr class="bulk-note-row bulk-${r.status}"><td></td><td colspan="7"><ul class="bulk-notes">${notes}</ul></td></tr>` : '');
+    }
+
+    function renderBulkPlan() {
+      const p = bulk.plan;
+      if (p.fileProblems.length) {
+        bulkMessage('This file cannot be used. ' + p.fileProblems.join(' '));
+        $('bulk-preview').innerHTML = '';
+        $('bulk-make').disabled = true;
+        return;
+      }
+      bulkMessage('');
+      const c = p.counts;
+      const pub = p.rows.filter(r => r.status === 'make' && r.publish).length;
+      const warned = p.rows.filter(r => r.status === 'make' && r.warnings.length).length;
+      const head = [`<strong>${c.make}</strong> to make`, c.exists ? `${c.exists} already there (skipped)` : '', c.problem ? `<strong>${c.problem}</strong> with problems (not made)` : '']
+        .filter(Boolean).join(' · ');
+      $('bulk-preview').innerHTML = `<div class="bulk-sum">${esc(bulk.name)}: ${head}.</div>`
+        + p.fileWarnings.map(w => `<div class="alert alert-warn">${esc(w)}</div>`).join('')
+        + (warned ? `<div class="alert alert-warn">${warned} of the lines to make ${warned === 1 ? 'has a warning' : 'have warnings'}, in yellow. Check them: a warning does not stop a line.</div>` : '')
+        + `<div class="table-wrap"><table class="bulk-table"><thead><tr><th>Line</th><th>Result</th><th>Title</th><th>Kind</th><th>How</th><th>Points</th><th>Due</th><th>Published</th></tr></thead>
+          <tbody>${p.rows.map(bulkRowHtml).join('')}</tbody></table></div>`;
+      $('bulk-make').disabled = !c.make;
+      $('bulk-make').textContent = c.make ? `Make ${c.make} assignment${c.make === 1 ? '' : 's'}${pub ? ` (${pub} published)` : ''}` : 'Nothing to make';
+      $('bulk-status').textContent = c.problem ? 'Fix the lines with problems and choose the file again, or make the others now.' : '';
+    }
+
+    async function chooseBulkFile(file) {
+      if (!bulk || bulk.busy || !file) return;
+      const mine = bulk;
+      if (file.size > 1024 * 1024) { bulkMessage('That file is larger than 1 MB. An assignment list is much smaller: check that it is the right file.'); return; }
+      const read = BULK.decodeUtf8Strict(new Uint8Array(await file.arrayBuffer()));
+      if (bulk !== mine || mine.busy) return;     // closed, or a make started while the file was read
+      if (read.error) { bulkMessage(read.error); $('bulk-preview').innerHTML = ''; $('bulk-make').disabled = true; return; }
+      mine.text = read.text; mine.name = file.name;
+      // After a make, the list read then (mine.items) holds what was just made; the page's own list is reloaded on close.
+      mine.plan = BULK.planImport(read.text, { kinds: vm.kinds, sections: vm.sections, items: mine.items || vm.items, teachingDays: mine.days });
+      renderBulkPlan();
+    }
+
+    /* Make the rows. The list is read again first and the file planned again against it: a title made meanwhile (another tab,
+     * or this same file made a moment ago) is skipped, not made twice. If what would be made changed, the new plan is shown
+     * and nothing is made until the person looks again. */
+    async function makeBulk() {
+      if (!bulk || bulk.busy || !bulk.plan) return;
+      const mine = bulk;
+      if (ctx.currentOffering !== mine.offering) { bulkMessage('The course on screen changed after this window was opened, so nothing was made. Close it and open it again.'); return; }
+      mine.busy = true; $('bulk-make').disabled = true; $('bulk-status').textContent = 'Checking the list again…';
+      try {
+        const fresh = await I.loadItems(db, mine.offering);
+        if (fresh.error) { bulkMessage('Could not read the assignments, so nothing was made: ' + I.plainError(fresh.error)); return; }
+        const plan = BULK.planImport(mine.text, { kinds: fresh.kinds, sections: fresh.sections, items: fresh.items, teachingDays: mine.days });
+        const lines = (pl) => pl.rows.filter(r => r.status === 'make').map(r => r.line).join(',');
+        if (lines(plan) !== lines(mine.plan)) {
+          mine.plan = plan; renderBulkPlan();
+          $('bulk-status').textContent = 'The assignments changed since the file was read. Nothing was made. Check the lines again.';
+          return;
+        }
+        if (ctx.currentOffering !== mine.offering) { bulkMessage('The course on screen changed, so nothing was made. Close this window and open it again.'); return; }
+        const results = await BULK.makeAssignments(db, I.saveContext(ctx, fresh.sections), plan,
+          (done, total) => { $('bulk-status').textContent = `Making ${done} of ${total}…`; });
+        mine.made = results.some(r => r.made);
+        const after = await I.loadItems(db, mine.offering);
+        mine.items = after.error ? [...fresh.items, ...results.filter(r => r.made).map(r => ({ title: r.title }))] : after.items;
+        const ok = results.filter(r => r.made).length, bad = results.length - ok;
+        const list = results.map(r => `<li class="${r.made ? '' : 'bulk-p'}">Line ${r.line}, ${esc(r.title)}: ${r.made
+          ? (r.publishError ? `made, but not published. ${esc(r.publishError)}` : 'made.') : `not made. ${esc(r.error)}`}</li>`).join('');
+        $('bulk-preview').innerHTML = `<div class="alert ${bad ? 'alert-warn' : 'alert-success'}">Made ${ok} assignment${ok === 1 ? '' : 's'}.${bad ? ` ${bad} could not be made.` : ''}
+            Choosing the same file again makes only the lines that are not there yet.</div><ul class="bulk-results">${list}</ul>`;
+        $('bulk-status').textContent = '';
+        $('bulk-make').textContent = 'Done';
+      } finally { mine.busy = false; }
+    }
+
+    function wireBulk() {
+      wireModalDismiss(document.getElementById('bulk-modal'), closeBulk);
+      // Cleared after each choice, so choosing the same file again (after fixing it, or after a make) is read again.
+      $('bulk-file').addEventListener('change', (e) => { const f = e.target.files?.[0]; e.target.value = ''; chooseBulkFile(f); });
+      $('bulk-make').addEventListener('click', makeBulk);
+      $('bulk-template').addEventListener('click', async () => {
+        if (!vm) return;
+        const days = bulk?.days || await bulkDays().catch(() => null);
+        triggerDownload(BULK.templateCsv(vm.kinds, vm.sections, days), 'assignments-template.csv', 'text/csv;charset=utf-8');
+      });
+    }
+
     function wireForm() {
       const modal = document.getElementById('item-modal');
       wireModalDismiss(modal, closeForm);

@@ -634,7 +634,10 @@ section('the help section "Add many questions from a CSV" agrees with both reade
 {
   // A director copies these examples. If a reader changes, this fails before the help can mislead anyone.
   const PF = await import('../../site/js/problem-file.js');
-  const doc = read('site/help/director-assignment-setup.md').replace(/\r\n/g, '\n');
+  // Only this section's examples: the page has another CSV example (many assignments from a file) for another reader.
+  const whole = read('site/help/director-assignment-setup.md').replace(/\r\n/g, '\n');
+  const from = whole.indexOf('## Add many questions from a CSV');
+  const doc = whole.slice(from, whole.indexOf('\n## ', from + 1));
   const blocks = [...doc.matchAll(/```csv\n([\s\S]*?)```/g)].map(m => m[1]);
   eq('the help has two CSV examples', blocks.length, 2);
   const pf = PF.readProblemFile(blocks[0] || '', { existingQids: [], askedOrigin: null, startPosition: 0 });

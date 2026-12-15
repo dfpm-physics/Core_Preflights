@@ -6,6 +6,56 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-15 — Matthew Recker via Claude (Assignments: make many assignments from one file)
+
+- **What.** On **Assignments**, a director selects **Import many**, chooses one CSV or tab-separated file, and makes many
+  assignments in one step. New module `site/js/bulk-items.js`; the window `#bulk-modal` and its code in
+  `site/faculty/items.html`; styles `.bulk-*` in `site/css/styles.css`; help section "Make many assignments from a file"
+  in `site/help/director-assignment-setup.md`, with a sample file; tests `tests/app-schema/test-bulk-items.mjs`.
+  - **Columns.** `title` and `kind` are required. Optional: `number`, `points`, `due_m` and `due_t` (an M-day and T-day
+    course) or `due` (any other course), `due_before_lesson`, `time`, `how` (the card), `published`, `late`,
+    `extra_credit`, `prog`, `description`, `tutor_id`, `tutor_link`. An empty cell takes the form's default for a new
+    assignment. An unknown column refuses the whole file, so a misspelt name never drops a column silently. `lesson`
+    is refused by name, because it could mean the list order or the lesson a deadline sits before.
+  - **A preview first.** Every line is shown: what will be made, its dates and where each sits on the academy
+    calendar, and its problems (red, not made) and warnings (yellow, still made). Nothing is written until **Make**.
+  - **No copies on a rerun.** A line whose title is already an assignment of the course offering is skipped. Two
+    lines with one title, or one tutor id, in the same file are a problem. Before it writes, the page reads the list
+    again and plans the file again; if what would be made changed, it shows the new table and makes nothing.
+  - **Saved the way the form saves.** Each line becomes the form the page would have filled (`emptyForm`, the chosen
+    card through `applyCard`) and is checked by `checkForm`, then saved by `createItem`. So `buildSchedule` fills
+    `due_by_day` for each track and writes a row per section in `assignment_due_dates`, the deadline time is 23:59
+    unless given, `opens_at` stays null (the rolling seven-day window), and an assignment is inserted unpublished and
+    published last, only when its line says yes.
+  - **Two tracks need two dates.** On a course with M-day and T-day sections, one `due` date is refused: that is the
+    mistake that puts T-day sections on the M-day deadline (CORE.md section 2). One track's date alone is refused by the
+    form's own check.
+  - **The academy calendar.** Each date is checked against the term's M-days and T-days (`terms.teaching_days`, a copy
+    of `site/data/academic-calendar.json`; when the term holds none, the file's entry for the term's code). A date that
+    is not on, or the night before, a teaching day of its own track is warned about, and so is an M-day date on one
+    lesson with a T-day date on another. `due_before_lesson` fills the dates the way **Fill dates** on the form does
+    (`fillPlan`).
+  - **Template.** **Download a template** writes a CSV with this course's own due-date columns and two example lines,
+    dated the nights before academy lessons 3 and 4 of the term when its days are loaded.
+  - **After the review.** An independent review found that `due_before_lesson` on a lesson the term has on one track
+    only (cancelled on the other) made the line with that one track's date. Such a line is now refused. Also from
+    the review: the page checks again that the course did not change just before it writes; a file chosen while a
+    make runs is ignored; and slash dates that could be day first get one warning.
+  - Also fixed: two lines of the 2026-12-11 entry below ran together.
+- **Why.** Feedback from a faculty user on the Assignments page asked for a bulk way to bring in a large block of
+  assignments. The CSV help for questions was already done (2026-12-07).
+- **Verified.** `test-bulk-items.mjs` (new, in the offline list): the cell readers, the header rules, both one-track and
+  two-track dates, the calendar warnings against the real Spring 2027 days, the rerun skip, the template and the help
+  sample, and the save rows on a recording stub (`due_by_day` holds M and T at 23:59:59 Mountain, one
+  `assignment_due_dates` row per section with its own track's deadline, unpublished on insert, only the "yes" line
+  published, a refused line reported while the next is still made). Offline suites, CSP check and doc-sources check run.
+  The window was checked in a browser in light mode, dark mode and phone width, on a static copy with the real code.
+- **Not verified.** Not run signed in: staging has no test logins, and nothing was written to it. That the database
+  accepts these rows is shown only as far as `createItem` (the form's own save, which is tested and in use) is.
+- **Deliberately not done.** No migration. No `opens` column (when cadets can see it stays the rolling window; change
+  one on its form). No date for one section. No questions in the file: they are added on the Questions page, which has
+  its own CSV tools. A file never changes an assignment that already exists.
+
 ## 2026-12-11 — Matthew Recker via Claude (preflight questions: a clean card, any question removable, a points check on save)
 
 - **What.**
@@ -18,7 +68,8 @@ Newest entries first. Dates are `YYYY-MM-DD`.
     16 px in. The question list lost its extra outer card, which put a second, deeper edge around the cards.
     `details.more-options` (used on several pages) and the form's choice cards go from 14 px to 16 px inside; the
     form's cards and tiles use the same 14 px column gap as its fields, so second columns line up. Measured in a
-    browser at desktop and phone width: two left lines and two right lines per page (plus the second column).  - **Any question can be removed**, the reading-time and reading-reflection questions too. The two checkboxes that
+    browser at desktop and phone width: two left lines and two right lines per page (plus the second column).
+  - **Any question can be removed**, the reading-time and reading-reflection questions too. The two checkboxes that
     turned them on and off are gone. A removed one comes back from its button in the "Add a question" row
     (`pinOn`). The old rule stays: once the assignment has a submission or a grade, a saved question cannot be removed
     (`canRemove`), and the save checks it again.

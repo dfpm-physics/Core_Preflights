@@ -146,7 +146,7 @@
       "doc": "site/help/README.md",
       "kind": "reference",
       "tier": null,
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-15",
       "sources": [
         "site/js/help.js",
         "site/help/MANIFEST.json"
@@ -266,7 +266,7 @@
       "doc": "site/help/director-assignment-setup.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-15",
       "sources": [
         "site/faculty/items.html",
         "site/js/faculty-items.js",
@@ -280,15 +280,16 @@
         "site/js/symbolic-answer.js",
         "site/js/faculty-health.js",
         "docs/decisions/V2-STAGE-E-ANSWERS.md",
-        "site/js/tutor-lesson.js"
+        "site/js/tutor-lesson.js",
+        "site/js/bulk-items.js"
       ],
-      "note": "Screens, not the model: director-course-structure.md bars UI procedures, so how-to material for the Assignments and Questions pages and the Health line for unreadable expression keys lives here. The reading rules for expressions (1/2 m v^2, x^2^3, e and pi as variables) come from symbolic-answer.js and the Stage E decision record; the student-side wording is in student-getting-started.md and must agree. The section \"Add many questions from a CSV\" documents both CSV tools on the Questions page (Upload a problem file: problem-file.js; Import from CSV: planImport in faculty-questions.js); test-faculty-questions.mjs runs its two example files through those readers and checks that every column is named. The section \"Add an image or an equation to a question\" comes from question-figure.js (which image addresses are allowed, and how a CSV names a file) and math-text.js (the LaTeX delimiters and the literal dollar sign); test-question-figure.mjs and test-math-text.mjs defend the same rules."
+      "note": "Screens, not the model: director-course-structure.md bars UI procedures, so how-to material for the Assignments and Questions pages and the Health line for unreadable expression keys lives here. The reading rules for expressions (1/2 m v^2, x^2^3, e and pi as variables) come from symbolic-answer.js and the Stage E decision record; the student-side wording is in student-getting-started.md and must agree. The section \"Add many questions from a CSV\" documents both CSV tools on the Questions page (Upload a problem file: problem-file.js; Import from CSV: planImport in faculty-questions.js); test-faculty-questions.mjs runs its two example files through those readers and checks that every column is named. The section \"Add an image or an equation to a question\" comes from question-figure.js (which image addresses are allowed, and how a CSV names a file) and math-text.js (the LaTeX delimiters and the literal dollar sign); test-question-figure.mjs and test-math-text.mjs defend the same rules. The section \"Make many assignments from a file\" documents bulk-items.js (the columns, the preview, the rerun skip, the calendar check); test-bulk-items.mjs runs its sample file through planImport."
     },
     {
       "doc": "site/help/director-schema-reference.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-15",
       "sources": [
         "supabase/migrations/app/001_core_model.sql",
         "supabase/migrations/app/002_rls.sql",

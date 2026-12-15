@@ -40,7 +40,7 @@ OFFLINE = [
     "test-system-view.mjs",
     "test-tasks.mjs", "test-nav.mjs", "test-permission-block.mjs",
     "test-target-guard.mjs", "test-zero-checks.mjs", "test-new-page-guard.mjs",
-    "test-faculty-items.mjs", "test-free-response.mjs", "test-lesson-keys.mjs", "test-written-merge.mjs",
+    "test-faculty-items.mjs", "test-bulk-items.mjs", "test-free-response.mjs", "test-lesson-keys.mjs", "test-written-merge.mjs",
     "test-faculty-questions.mjs",
     "test-faculty-scale.mjs",
     "test-faculty-terms.mjs",

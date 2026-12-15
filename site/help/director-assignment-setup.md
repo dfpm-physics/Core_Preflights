@@ -75,6 +75,68 @@ Check the number. It is the academy's lesson number (M14, T14), which is not alw
 
 The page does not fill a lesson the calendar does not have, such as a cancelled one, and says so. It fills only M-day and T-day sections. A section that meets on another day keeps an empty date: enter it by hand before you save. A section that has a date of its own under **Advanced settings** keeps that date, and the line under the field says so. Clear it there to use the filled date. If the term's calendar days are not loaded yet, the field is grayed out and says so. A site administrator loads them for the term.
 
+## Make many assignments from a file
+
+To make many assignments at once, for example a whole term of preflights, put them in a spreadsheet, one line for each assignment. On **Assignments**, select **Import many**.
+
+1. Select **Download a template**. It has the columns this course needs and two example lines. Open it in your spreadsheet program and replace the examples.
+2. Save it as **CSV UTF-8**, or as tab-separated text. Plain "CSV (Comma delimited)" in Excel can damage some characters, and the page refuses such a file.
+3. Select **Choose a file** and choose it. Nothing is saved yet.
+4. Read the table. Each line shows what will be made, and its due dates with where each date sits on the academy calendar ("the night before M3"). A line in red is not made. A warning in yellow does not stop a line, but read it: it usually means a date is in the wrong column or on the wrong lesson.
+5. Select **Make**. The button says how many assignments it makes, and how many of them are published.
+
+Each line is saved exactly as **Save assignment** on the form saves one. Every track and every section gets its due date, at the deadline time (23:59 unless you give a time). Cadets see each assignment in the usual seven days before its deadline.
+
+**Choosing the same file again makes no copies.** A line whose title is already an assignment of this course is skipped, and the table says so. So if some lines had problems, fix only those lines and choose the whole file again.
+
+### Columns
+
+Only **title** and **kind** must be in the file. Leave a cell empty to use what the form uses for a new assignment. Column names may be in any case, with spaces or underscores. A column the page does not know refuses the whole file, so a misspelt name is found before anything is made.
+
+| Column | What to write | If empty |
+|---|---|---|
+| `title` | The assignment's title. Each title must be different. | The line is not made. |
+| `kind` | The kind, as the form names it: Preflight, Homework, Quiz, Lab, Exam, Group project, Case study. | The line is not made. |
+| `number` | The assignment number, which puts it in order in the list. | No number. |
+| `points` | The points it is worth. Leave it empty for auto-graded questions: their points come from the questions. | The line is not made, except for auto-graded questions. |
+| `due_m`, `due_t` | On a course with M-day and T-day sections: the date for each track. | No deadline, if both are empty. One alone is refused, as on the form. |
+| `due` | On any other course: one date for every section. On an M-day and T-day course it is refused: use `due_m` and `due_t`, the same date in both if that is what you mean. | No deadline. |
+| `due_before_lesson` | Instead of dates: an academy lesson number. The dates are filled as **Fill dates** on the form fills them, the night before that lesson for each track. Give dates or this, not both. If the term has that lesson on one track only (it was cancelled on the other), the line is not made: give `due_m` and `due_t` instead. | — |
+| `time` | The deadline time, in Mountain time, like 23:59 or 5:59 PM. | 23:59 |
+| `how` | How cadets do this work: a card's short name or its title. For a preflight: `ai`, `human`, `tutor`, `both`. For other kinds: `class`, `auto` (homework only), `elsewhere`. | The kind's usual card, as on the form. |
+| `published` | yes or no. | no |
+| `late` | yes or no: accept late work. | yes |
+| `extra_credit` | yes or no. | no |
+| `prog` | yes or no: counts at Prog. | no |
+| `description` | A description cadets see. | None. |
+| `tutor_id`, `tutor_link` | For the `tutor` or `both` card: the tutor's id and its claude.ai link. | A tutor line with no id is not made. |
+
+Dates may be written 2027-01-11, or 1/11/2027 as a spreadsheet saves them (month first). If no date in the file shows that it is month first (a day above 12), the page warns once: a spreadsheet that writes the day first must use 2027-01-11. There is no `lesson` column: name it `number` for the order in the list, or `due_before_lesson` to fill the dates.
+
+### An example
+
+For a course with M-day and T-day sections, in Spring 2027:
+
+```csv
+title,kind,number,points,due_m,due_t,due_before_lesson,how,published,description
+Preflight 3,Preflight,3,2,2027-01-11,2027-01-12,,ai,no,
+Preflight 4,Preflight,4,2,2027-01-13,2027-01-14,,ai,no,
+Preflight 5,Preflight,5,2,,,5,ai,no,
+Homework 1,Homework,6,,2027-01-13,2027-01-14,,auto,no,Chapter 1 problems
+Quiz 1,Quiz,7,10,2027-01-18,2027-01-19,,elsewhere,no,"Taken on Gradescope, in class"
+```
+
+The last cell has a comma in it, so it is in quotes. A spreadsheet program adds the quotes for you.
+
+### What the page checks
+
+- **Each date against the academy calendar.** A date that is not an M-day (for `due_m`) or a T-day (for `due_t`), or the night before one, gets a warning. So does an M-day date on one lesson and a T-day date on another. If the term's M-days and T-days are not loaded, the dates are not checked, and the page says so.
+- **Everything the form checks**: the points, a real date and time, a date for each track, a tutor id for a tutor.
+- **A new assignment with auto-graded questions cannot be published from the file.** It has no questions yet. Make it unpublished, add its questions, then publish it.
+- **At most 200 lines** in one file.
+
+Before it makes anything, the page reads the list of assignments again. If an assignment was made meanwhile, for example in another tab, the page shows the table again and makes nothing until you look. A line the database refuses is listed with the reason, and the other lines are still made.
+
 ## Write an expression question
 
 An expression question has an answer such as `m*v^2/2`. The site marks it with fixed rules. No AI marks it.
