@@ -210,10 +210,11 @@ What that rests on:
 
 ## 7. Carrying it to the new project at cutover
 
-`V2-PAID-PROJECT-CUTOVER.md` applies every missing migration in number order, so 095 goes across with the rest. The
-**key does not**: Vault secrets stay in the project they were written in, and `content_copy.py` copies none of the
-095 tables. It does copy `course_offering_settings`, so a class's grading rule goes across with its class. After
-cutover a director pastes the key again, and the bundles are uploaded again. The "Socratic test" class is
+The rollover is now in place, on the live project (`V2-ROLLOVER-IN-PLACE.md`, 2026-12-16). 095 and 096 go across with
+the other migrations, run as `postgres`. The **key does not**: Vault secrets stay in the project they were written
+in. `content_copy.py` copies `tutor_bundles` for the copied lessons (since 2026-12-16), and `course_offering_settings`,
+so a class's grading rule goes across with its class. It copies no other 095 table. After the rollover a director
+pastes the key again. The "Socratic test" class is
 under a term that is not on `real_terms.json`, so it is never copied.
 
 ## 8. Not verified yet

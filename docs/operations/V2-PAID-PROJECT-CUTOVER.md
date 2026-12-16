@@ -2,6 +2,11 @@
 
 **Status:** **PLAN. Nothing in it has been built or run.** Decided by the course director on 2026-12-04.
 
+> **Superseded in part on 2026-12-16.** The course director chose to upgrade the live project **in place** instead of
+> restoring it to a new project. The plan for that is [`V2-ROLLOVER-IN-PLACE.md`](V2-ROLLOVER-IN-PLACE.md). Phase 0
+> (section 3) and Phase 3 (section 6, the content copy) still apply. Phase 2 (section 5) does not happen, and of
+> Phase 4 (section 7) only the items that do not depend on a new URL or key remain; the new plan lists them.
+
 *Authored 2026-12-04 by Matthew Recker (via Claude). Reader: the person who will run the cutover, and
 the agent who will build the copy script. They arrive asking "what do we do, in what order, and what
 must not be lost?"*
@@ -240,6 +245,8 @@ Read from `supabase/migrations/app/` (chain through 088). In foreign-key order:
 | 14 | `letter_scales` | (`course_offering_id`, `version`). `created_by` points at staff. |
 | 15 | `course_offering_settings` | `course_offering_id` |
 | 16 | `staff_assignments` | (`instructor_id`, `course_offering_id`, `section_id`). Mapped through staff, below. |
+| 17 | `study_files` (098) | `activity_id`. `stored_by` is mapped through staff. Added 2026-12-16. |
+| 18 | `tutor_bundles` (095) | `activity_slug`, for the copied activities only. Added 2026-12-16. |
 
 **Not copied:** `students`, `enrollments`, `submissions`, `submission_activities`, `grades`,
 `grade_events`, `grade_excusals`, `column_closures`, `extensions`, `student_groups` and their

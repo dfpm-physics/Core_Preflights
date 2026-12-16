@@ -7,6 +7,11 @@ address and key from the site's `config.js`), and `step1_rehearse.py` reads `STA
 unless the tool's own flag is given (`--allow-production-read`, or `--allow-production-write` for tools that change data).
 Offline tests: `python scripts/staging/test_step1_tools.py`.
 
+Since 2026-12-16: `step1_apply.py` applies every file with LF line endings (a Windows checkout had put a carriage
+return into every function body), and every tool that uses `step1_conn.py`, and `backfill_paths.py`, accepts
+`--rehearsal-ref REF` for a THROWAWAY project restored from the live one. That ref must equal the connection's and
+`--expect-ref`; it is never staging or the live project. See `V2-ROLLOVER-IN-PLACE.md`.
+
 | Tool | What it does | Writes? |
 |---|---|---|
 | `scripts/staging/step1_precheck_run.py` | Runs the 19 checks in `step1_precheck.sql` beside their expected results, with OK, LOOK or NOTE, for a named `--stage`. Exits 1 on a LOOK, 2 when a query fails. | No (read-only transactions) |

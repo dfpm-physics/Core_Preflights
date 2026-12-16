@@ -61,8 +61,9 @@ target. Dry run by default. With `--commit` it first snapshots the target's cont
 transaction, then reads every row back.
 
 - **One way.** It never writes to staging. Staging's own database is refused as a target.
-- **What it copies.** Only offerings under a real term, with the courses, assignments and activities they use.
-  Assignments and activities whose slug starts with `test-` are skipped. Students, enrollments, submissions, grades,
+- **What it copies.** Only offerings under a real term, with the courses, assignments and activities they use, and
+  (since 2026-12-16) the study files and tutor bundles of those activities. Assignments and activities whose slug
+  starts with `test-` are skipped. Students, enrollments, submissions, grades,
   instructors and sign-in rows are never copied.
 - **Matching.** Terms, courses and assignments are matched by their code or slug, and a matched row must be equal in
   content or the copy is refused. Any other row whose natural key is

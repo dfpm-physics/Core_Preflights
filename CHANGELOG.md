@@ -6,6 +6,50 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-16 — Matthew Recker via Claude (Rollover plan: v2 onto the live project, in place; tools and rehearsal)
+
+- **Decision.** The course director chose to upgrade the live project `shzvpmlnqfmzfmuxkowi` **in place**, not to
+  restore it to a new project (`V2-PAID-PROJECT-CUTOVER.md` now says which parts that supersedes). Staff with a login
+  on both sites keep the **live** password. Staff only on staging are copied with their staging password hash. The
+  real cadets on staging are **not** copied; the Spring roster is imported again on the live site.
+- **Plan.** New runbook `docs/operations/V2-ROLLOVER-IN-PLACE.md`: what moves (counted on staging today), who runs
+  what, the day in nine steps with the output to expect, a go/no-go list, and how to go back at each step.
+- **Migrations 089 and 090** (feedback triage, feedback insert guard) were applied to staging from `v2-test-fixes` and
+  had no file on `v2`. Their four files are added unchanged; `migration_ledger.py status` on staging shows all 80 app
+  files equal to the repository.
+- **New tools, all dry run by default:**
+  - `scripts/staging/rollover_backup.py`: `take` dumps `app` and `public`, the two auth tables, the two Storage tables
+    and every Storage file, with counts read before and after (must be equal); `check` compares a backup with a
+    database.
+  - `scripts/staging/rollover_steps.py`: the schema steps in one ordered list (the step 1 runbook for 024 to 043 and
+    the backfill, then 023 and 044 to 098, 095 and 096 as postgres); `print` gives the exact commands.
+  - `scripts/staging/rollover_accounts.py`: staff logins by lower-cased email (MATCH, MATCH+ROW, NEW, CONFLICT). One
+    SERIALIZABLE transaction, inserts only, a conflict writes nothing, the live ref must be typed. Never prints a
+    password or hash.
+  - `scripts/staging/rollover_rehearse.py`: the whole rollover on throwaway databases on the staging server.
+- **Changed tools.** `content_copy.py` also copies `study_files` and `tutor_bundles` of the copied lessons.
+  `step1_apply.py` applies files with LF line endings: from a Windows checkout it had been putting a carriage return
+  into every function body (140 functions differed from staging by that alone). `step1_conn.py` (so `step1_apply.py`
+  and `step1_compare.py`) and `backfill_paths.py` take `--rehearsal-ref REF`, for a throwaway project restored from
+  the live one; neither staging nor the live ref is accepted there.
+- **After an independent review of each piece.** The backup now takes every dump from one exported snapshot (the
+  three dumps agree with each other), keeps owners and grants in the `app`/`public` dump, reads its table list from
+  `pg_class` (so a table the role cannot see is not left out silently), refuses a Storage name Windows cannot hold or
+  two names that differ only by case, sends the service key on no redirect, and `check` fails an unstable backup or a
+  missing Storage file. `content_copy.py` finds `study_files` and `tutor_bundles` with `to_regclass` for the same
+  reason. `rollover_accounts.py` writes its undo file before the commit (with added staff rows as a second section),
+  writes a `staff_login_created` row to `credential_events` for each new login, opens the dry run read-only, and
+  reports skipped and identity-less logins. The rehearsal masks every email in its own output. The runbook gained the
+  restore order, the session-pooler rule, and corrected step numbers and commands.
+- **Rehearsed** on 2026-12-16: 41 checks passed, 0 failed. A stand-in of the live project at 022 with invented Fall
+  data, backed up, restored with owners and grants and compared; all 58 migrations and the backfill; Fall rows and grade scores unchanged;
+  schema `app` equal to staging's but for six functions whose bodies on staging hold carriage returns; 1 matched and
+  10 new staff logins; 56 rows of real Spring content copied from staging (read only); second runs wrote nothing.
+- **Not done.** Nothing ran on the live project. Not shown: real Vault, the REST API and Edge Functions on the
+  migrated live schema, timing at live size (the dress rehearsal on a restored copy covers these), a Storage file copy
+  (staging has none), and a tool to remove copied content (the plan says how by hand). The 23 real cadets on staging
+  stay there until the director says to remove them.
+
 ## 2026-12-15 — Matthew Recker via Claude (Assignments: make many assignments from one file)
 
 - **What.** On **Assignments**, a director selects **Import many**, chooses one CSV or tab-separated file, and makes many

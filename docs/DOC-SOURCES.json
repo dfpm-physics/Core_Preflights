@@ -201,7 +201,7 @@
       "doc": "docs/operations/STEP1-TOOLS.md",
       "kind": "operations",
       "tier": null,
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-16",
       "sources": [
         "scripts/staging/step1_precheck_run.py",
         "scripts/staging/step1_snapshot.py",
@@ -218,7 +218,7 @@
       "doc": "docs/operations/STAGING-REAL-CONTENT.md",
       "kind": "operations",
       "tier": null,
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-16",
       "sources": [
         "scripts/staging/real_terms.json",
         "scripts/staging/real_guard.py",
@@ -489,7 +489,7 @@
       "doc": "docs/operations/COURSE-AI-KEY.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-16",
       "sources": [
         "supabase/migrations/app/095_course_ai_key.sql",
         "supabase/functions/gemini-course-proxy/handler.js",
@@ -628,7 +628,7 @@
       "doc": "docs/operations/V2-PAID-PROJECT-CUTOVER.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-16",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -656,6 +656,33 @@
         "supabase/migrations/app/030_questions_and_keys.sql"
       ],
       "note": "A plan, not a record: nothing in it is built. Its protection section is only as true as the list of staging writers (seeds, cleanup.py, the rolled-back trials, the scratch and drill tools), so a new script that deletes on staging makes it wrong. The content-table list and its natural keys are read from the app migrations: a new table, a changed unique key, or a column that points at staff changes the copy script's requirements. config.js is a source because the plan relies on production being chosen only on the exact published address, and the 92 Gemini and GenAI pages carrying their own copy of the production values. The Supabase restore behavior (what is and is not copied, paid plans only) was read from Supabase's clone-project guide on 2026-12-02 and is not in the repo; recheck it before the restore. Which organization a restored project lands in is NOT documented there, which is why the plan has a confirm step."
+    },
+    {
+      "doc": "docs/operations/V2-ROLLOVER-IN-PLACE.md",
+      "kind": "operations",
+      "tier": "staff",
+      "reviewed": "2026-12-16",
+      "sources": [
+        ".ai/instructions/CORE.md",
+        "docs/operations/V2-PAID-PROJECT-CUTOVER.md",
+        "site/js/config.js",
+        "scripts/staging/rollover_backup.py",
+        "scripts/staging/rollover_steps.py",
+        "scripts/staging/rollover_accounts.py",
+        "scripts/staging/rollover_rehearse.py",
+        "scripts/staging/content_copy.py",
+        "scripts/staging/step1_apply.py",
+        "scripts/staging/step1_conn.py",
+        "scripts/staging/step1_compare.py",
+        "scripts/staging/schema_fingerprint.py",
+        "scripts/staging/fingerprint_diff.py",
+        "scripts/staging/real_terms.json",
+        "scripts/v2/backfill_paths.py",
+        "supabase/migrations/app/046_diagnostic_and_staff_reads.sql",
+        "supabase/migrations/app/047_release_gated_content.sql",
+        "supabase/migrations/app/095_course_ai_key.sql"
+      ],
+      "note": "The runbook for the in-place rollover. rollover_steps.py owns the order and the count of files in step 4 (a new migration changes the count, 58, and the ledger total, 80); rollover_accounts.py owns the decisions of section 1 and the outcomes named in step 5; content_copy.py owns the tables of step 6. The counts in section 2 and the expected counts of step 6 were read from staging on 2026-12-16 and change as instructors build: recount on the day. The Edge Function list of step 7 was read from supabase/functions on v2 against main; recheck it before the day. 046 and 047 are named because the doc says when the old site stops working and which file rewrites rows."
     }
   ]
 }
