@@ -76,7 +76,9 @@ CORE.md §0 applies to every step: one operator, nobody else writing, `git fetch
    py -3.14 scripts/staging/fingerprint_diff.py C:\prep-rollover\live-before.txt C:\prep-rollover\ref-022.txt
    ```
    Any difference is explained before the day. One is known: `009_analysis_runs.sql` on `main` has no transaction
-   wrapper, which changes no schema object.
+   wrapper, which changes no schema object. **Measured 2026-12-16:** the live table `app.tutor_error_log` is owned by
+   `postgres`, not `prep_app_owner`, so `051` would fail as `prep_app_owner`. The first line of step 4 moves it (run
+   as `postgres`); the reference file copies the live owner, so the check shows no difference.
 4. **Fall grading is closed.** Grades are due 2026-12-21. The day is after that and before Spring starts
    (2027-01-06).
 5. **Tools on the machine:** Python 3.14 with `psycopg2`, the PostgreSQL 17 client (`C:\Program Files\PostgreSQL\17\bin`),
@@ -150,7 +152,7 @@ Print the exact commands, then run them in order:
 py -3.14 scripts/staging/rollover_steps.py print --ref shzvpmlnqfmzfmuxkowi > C:\prep-rollover\steps.txt
 ```
 
-The order (`rollover_steps.py list`): 024, ledger rows for 001 to 022, 025, ledger, the training offering made
+The order (`rollover_steps.py list`): `tutor_error_log` given to `prep_app_owner` (as postgres), 024, ledger rows for 001 to 022, 025, ledger, the training offering made
 inactive, 026 to 029, schema reload, 030 to 043, ledger, the path backfill, then 023 and 044 to 094 (089 and 090
 included), 095 and 096 **as postgres** (they use Vault), 097 and 098, ledger, schema reload. Every other file runs as
 `prep_app_owner` through `--set-role`. Each `apply` is printed twice: run the dry run first, then the `--commit` line.
@@ -310,9 +312,9 @@ and the logins first, which the agent writes out with you at the time, as its ow
 Not in the backup, and set again by hand after a restore: the Vault secret (the course AI key: type it again), the
 Auth settings of the project, and Edge Function secrets.
 
-### The agent's rehearsal, 2026-12-16: 41 passed, 0 failed
+### The agent's rehearsal, 2026-12-16: 42 passed, 0 failed
 
-A throwaway database on the staging server, built to 022 like the live project, with an auth schema copied in shape
+A throwaway database on the staging server, built to 022 like the live project (with `tutor_error_log` owned by `postgres`, as live), with an auth schema copied in shape
 from staging's, a Vault stand-in, the invented Fall seed (245 rows, 16 grades) and one invented "live" login holding
 the email of a real Spring director. Then, with the real tools:
 

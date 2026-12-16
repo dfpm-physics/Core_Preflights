@@ -41,7 +41,13 @@ Newest entries first. Dates are `YYYY-MM-DD`.
   writes a `staff_login_created` row to `credential_events` for each new login, opens the dry run read-only, and
   reports skipped and identity-less logins. The rehearsal masks every email in its own output. The runbook gained the
   restore order, the session-pooler rule, and corrected step numbers and commands.
-- **Rehearsed** on 2026-12-16: 41 checks passed, 0 failed. A stand-in of the live project at 022 with invented Fall
+- **First reads of the live project** (read only, under the time-limited rollover window in the operator's local
+  notes; the key was used through a secrets file and never printed): no `pg_cron`, no migration ledger, nobody else
+  connected. The schema fingerprint matched 022 but for one thing: `app.tutor_error_log` is owned by `postgres`, not
+  `prep_app_owner`, so `051` would have failed halfway through the day ("must be owner"). `rollover_steps.py` now
+  starts with `ALTER TABLE app.tutor_error_log OWNER TO prep_app_owner` as postgres, and the rehearsal's stand-in copies
+  the live owner. With that, the stand-in's 022 fingerprint and the live one are identical.
+- **Rehearsed** on 2026-12-16: 42 checks passed, 0 failed. A stand-in of the live project at 022 with invented Fall
   data, backed up, restored with owners and grants and compared; all 58 migrations and the backfill; Fall rows and grade scores unchanged;
   schema `app` equal to staging's but for six functions whose bodies on staging hold carriage returns; 1 matched and
   10 new staff logins; 56 rows of real Spring content copied from staging (read only); second runs wrote nothing.

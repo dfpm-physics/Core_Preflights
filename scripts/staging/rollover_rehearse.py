@@ -187,6 +187,8 @@ def main():
         add_auth_user(cur, twin_id, twin_email, "invented-live-hash")
         cur.execute("INSERT INTO app.instructors (id, name, is_global_admin) VALUES (%s, 'Invented Live Twin', true)",
                     (twin_id,))
+        # as on the live project (measured 2026-12-16): tutor_error_log is owned by postgres; rollover_steps fixes it
+        cur.execute("ALTER TABLE app.tutor_error_log OWNER TO postgres")
         cur.execute("COMMIT")
         print("seeded   the invented Fall-shaped seed, and one invented live login matching a real Spring director")
         before_counts, before_hash = fall_state(cur)
@@ -255,6 +257,8 @@ def main():
             elif kind == "sql":
                 good = sh([HERE / "step1_apply.py", "sql", "--command", payload, *U, "--set-role", "prep_app_owner",
                            "--commit"], env, label)[0]
+            elif kind == "pgsql":
+                good = sh([HERE / "step1_apply.py", "sql", "--command", payload, *U, "--commit"], env, label)[0]
             else:
                 bf = [REPO / "scripts" / "v2" / "backfill_paths.py", "--dotenv", envf, "--expect-ref", ref]
                 good = (sh(bf, env, "backfill dry run")[0] and sh(bf + ["--commit"], env, "backfill commit")[0])

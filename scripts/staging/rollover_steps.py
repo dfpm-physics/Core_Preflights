@@ -29,6 +29,10 @@ POSTGRES_FILES = ("095", "096")
 TRAINING_UPDATE = ("UPDATE app.course_offerings co SET is_active = false FROM app.courses c, app.terms t "
                    "WHERE c.id = co.course_id AND t.id = co.term_id AND c.code = 'phys-215' "
                    "AND t.code = 'training-fall-2026'")
+# Measured on the live project on 2026-12-16: app.tutor_error_log (020) is owned by postgres, not prep_app_owner, so
+# 051 (a trigger on it, run as prep_app_owner) would fail with "must be owner". Moving the table moves its indexes,
+# row type and owned sequence too. Run as postgres; a no-op where the owner is already right.
+OWNER_FIX = "ALTER TABLE app.tutor_error_log OWNER TO prep_app_owner"
 
 
 def files_between(lo, hi, extra=()):
@@ -37,10 +41,11 @@ def files_between(lo, hi, extra=()):
 
 
 def steps():
-    """[(label, kind, payload)]. kind: apply (file names), ledger (migration_ledger.py sql args), sql (a command),
-    backfill (none)."""
+    """[(label, kind, payload)]. kind: apply (file names), ledger (migration_ledger.py sql args), sql (a command run
+    as prep_app_owner), pgsql (a command run as postgres), backfill (none)."""
     late = [n for n in files_between("023", "999") if n[:3] == "023" or n[:3] >= "044"]
     out = [
+        ("owner of tutor_error_log (as postgres)", "pgsql", OWNER_FIX),
         ("apply 024", "apply", files_between("024", "024")),
         ("ledger: 001-022 as backfilled", "ledger", ["--through", "022", "--method", "backfilled"]),
         ("apply 025", "apply", files_between("025", "025")),
@@ -96,6 +101,8 @@ def print_commands(args, out=print):
             out(f"{py} scripts/staging/step1_apply.py sql --file {f} {' '.join(owner + tgt + ['--commit'])}")
         elif kind == "sql":
             out(f'{py} scripts/staging/step1_apply.py sql --command "{payload}" {" ".join(owner + tgt + ["--commit"])}')
+        elif kind == "pgsql":
+            out(f'{py} scripts/staging/step1_apply.py sql --command "{payload}" {" ".join(pg + tgt + ["--commit"])}')
         elif kind == "backfill":
             bf = pg + [f"--expect-ref {args.ref}"] + gate
             out(f"{py} scripts/v2/backfill_paths.py {' '.join(bf)}")
