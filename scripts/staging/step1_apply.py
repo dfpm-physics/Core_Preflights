@@ -182,10 +182,11 @@ def main(argv=None):
         check_unlock(files, unlock)
         for f in files:
             pre = f"SET prep.rollback_loses_rows = '{unlock}'" if unlock else None
-            plan.append((f.name, f.read_bytes().decode("utf-8-sig"), pre, checksum(f)))
+            # CRLF -> LF, as the checksum does: a Windows checkout must not put a carriage return into every function body
+            plan.append((f.name, f.read_bytes().decode("utf-8-sig").replace("\r\n", "\n"), pre, checksum(f)))
     else:
         if args.file:
-            text = Path(args.file).read_bytes().decode("utf-8-sig")
+            text = Path(args.file).read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
             plan.append((Path(args.file).name, text, None, checksum(Path(args.file))))
         else:
             plan.append(("command", args.command, None, hashlib.sha256(args.command.encode()).hexdigest()[:12]))

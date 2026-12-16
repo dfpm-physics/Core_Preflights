@@ -30,8 +30,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import content_copy as cc  # noqa: E402
 import real_guard  # noqa: E402
+import scratch_build_check as sbc  # noqa: E402
 import scratch_lib  # noqa: E402
+from rollover_rehearse import VAULT_STUB  # noqa: E402
 
+# Migration 095 needs Supabase Vault, which a throwaway database lacks: build with the rehearsal's stand-in for it.
+sbc.AUTH_STUB = sbc.AUTH_STUB + VAULT_STUB
 REPO = HERE.parents[1]
 REAL = real_guard.load_real_terms()[0]
 FIG = "phys-999/hw1-q1.png"
@@ -60,6 +64,22 @@ def ins(sc, table, **cols):
     sc.cur.execute(f"INSERT INTO app.{table} ({names}) VALUES ({', '.join(['%s'] * len(cols))})",  # noqa: S608
                    tuple(cols.values()))
     return cols["id"]
+
+
+def build_all(s):
+    """Every migration: through 094 as prep_app_owner, 095 and 096 as the connecting role (they need Vault, here the
+    stand-in), the rest as prep_app_owner again."""
+    if not s.build():
+        return False
+    import install_staging as ins
+    for f in ins.migration_files(None):
+        if f.name[:3] < "095":
+            continue
+        owner = f.name[:3] not in ("095", "096")
+        if not s.run(f.name, f.read_text(encoding="utf-8"), owner):
+            return False
+    s.cur.execute("SET search_path = app, public, extensions")
+    return True
 
 
 def build_target(sc):
@@ -179,9 +199,9 @@ def main():
     env = dict(os.environ)
     src = tgt = None
     try:
-        src = scratch_lib.Scratch("copysrc", a.expect_ref, before="999")
-        tgt = scratch_lib.Scratch("copytgt", a.expect_ref, before="999")
-        if not (src.build() and tgt.build()):
+        src = scratch_lib.Scratch("copysrc", a.expect_ref, before="095")
+        tgt = scratch_lib.Scratch("copytgt", a.expect_ref, before="095")
+        if not (build_all(src) and build_all(tgt)):
             T.chk("both scratch databases build", False)
             return 1
         build_target(tgt)
@@ -319,9 +339,9 @@ def main():
         T.chk("figure paths are found in copied rows", cc.figure_paths({"questions": [row]}) == [FIG])
 
         print("\n-- the REAL staging content into a third scratch database (staging is only read)")
-        real_tgt = scratch_lib.Scratch("copyreal", a.expect_ref, before="999")
+        real_tgt = scratch_lib.Scratch("copyreal", a.expect_ref, before="095")
         try:
-            if not real_tgt.build():
+            if not build_all(real_tgt):
                 T.chk("the third scratch database builds", False)
             else:
                 auth_email(real_tgt)

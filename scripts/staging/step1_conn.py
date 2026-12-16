@@ -55,6 +55,9 @@ def add_args(ap, tier_default="read", tier_fixed=False):
     g.add_argument("--env-file", "--dotenv", dest="env_file", metavar="PATH",
                    help="a file of KEY=VALUE lines naming the database (see step1_conn.py)")
     g.add_argument("--url-env", metavar="NAME", help="NAME of an environment variable holding a postgres:// URL")
+    ap.add_argument("--rehearsal-ref", metavar="REF",
+                    help="a THROWAWAY project restored from production for a dress rehearsal (V2-ROLLOVER-IN-PLACE.md). "
+                         "Its ref must equal --expect-ref; never staging, never the live project")
     ap.add_argument("--url-key", default="STAGING_DB_URL",
                     help="the key that holds a URL, when --env-file has that shape (default STAGING_DB_URL)")
     if not tier_fixed:
@@ -122,6 +125,10 @@ def resolve(args, allow_production, production_flag_name):
         if not allow_production:
             refuse(f"that connection names the live project. Pass {production_flag_name} only for the course "
                    "director's own run.")
+    elif spec.ref == getattr(args, "rehearsal_ref", None) and spec.ref not in (db_target.STAGING_REF,
+                                                                           db_target.PRODUCTION_REF):
+        if getattr(args, "expect_ref", spec.ref) != spec.ref:
+            refuse("--rehearsal-ref must equal --expect-ref.")
     elif spec.ref != db_target.STAGING_REF:
         refuse(f"the connection names project {spec.ref}, which is neither the live project nor the staging "
                "project (a scratch database lives on the staging server).")

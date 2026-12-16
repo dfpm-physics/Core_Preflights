@@ -6,7 +6,8 @@ The plan is docs/operations/V2-PAID-PROJECT-CUTOVER.md, section 6 (Phase 3). Thi
 WHAT IS COPIED   Only offerings under a term listed in real_terms.json, and what they use, in foreign-key order:
   assignment_kinds (compared only, never written), terms, courses, course_offerings, sections, assignments, activities,
   questions, question_keys, part_sets, assignment_offerings, offering_activities, assignment_due_dates, letter_scales,
-  course_offering_settings, staff_assignments.
+  course_offering_settings, staff_assignments, and (from migrations 095 and 098, when both sides have them) study_files
+  of the copied activities and tutor_bundles of the copied activity slugs.
   Never: students, enrollments, submissions, grades, or any other table. Never instructors or auth accounts: staff are
   MAPPED by email, and instructors.is_global_admin is never touched. Assignments and activities whose slug starts with
   "test-" are skipped, with everything that hangs on them.
@@ -81,7 +82,10 @@ NEVER_COMPARE = {"id", "created_at", "updated_at"}
 # sets checked_at to the time of the insert when a key is checked: the copy records when it was copied, not when it
 # was checked on staging. They are left out of the "same row" comparison so a second run stays a no-op.
 STAMPED = {"question_keys": {"checked_at"}}
-NO_ID = {"offering_activities", "assignment_due_dates", "course_offering_settings"}  # keyed by their natural key
+NO_ID = {"offering_activities", "assignment_due_dates", "course_offering_settings", "study_files",
+         "tutor_bundles"}  # keyed by their natural key
+# Tables a later migration added. Read only when the source has them; a target without them is refused when there are rows.
+OPTIONAL = {"study_files", "tutor_bundles"}
 
 
 def storage_base(ref):
@@ -110,6 +114,8 @@ SPECS = [
     ("course_offering_settings", ["course_offering_id"], {"course_offering_id": "course_offerings"}, [], "refuse"),
     ("staff_assignments", ["instructor_id", "course_offering_id", "section_id"],
      {"course_offering_id": "course_offerings", "section_id": "sections"}, ["instructor_id"], "refuse"),
+    ("study_files", ["activity_id"], {"activity_id": "activities"}, ["stored_by"], "refuse"),
+    ("tutor_bundles", ["activity_slug"], {}, [], "refuse"),
 ]
 TABLES = ["assignment_kinds"] + [s[0] for s in SPECS]
 # What decides "equal" for a term, a course or an assignment that the restore already holds.
@@ -180,6 +186,18 @@ def read_source(cur, terms):
                    (oid,))
     src["assignment_due_dates"] = q("SELECT to_jsonb(x)::text FROM app.assignment_due_dates x "
                                     "WHERE assignment_offering_id = ANY(%s::uuid[])", (aoid,))
+    # to_regclass, not information_schema: the latter hides a table the connecting role holds no privilege on, and
+    # both of these are REVOKE ALL. A hidden table would be copied as zero rows with no refusal.
+    have = set()
+    for t in sorted(OPTIONAL):
+        cur.execute("SELECT to_regclass(%s) IS NOT NULL", (f"app.{t}",))
+        if cur.fetchone()[0]:
+            have.add(t)
+    src["study_files"] = q("SELECT to_jsonb(x)::text FROM app.study_files x WHERE activity_id = ANY(%s::uuid[]) "
+                           "ORDER BY activity_id", (acid,)) if "study_files" in have else []
+    src["tutor_bundles"] = q("SELECT to_jsonb(x)::text FROM app.tutor_bundles x WHERE activity_slug = ANY(%s) "
+                             "ORDER BY activity_slug", ([a["slug"] for a in src["activities"]],)) \
+        if "tutor_bundles" in have else []
     src["assignment_kinds"] = q("SELECT to_jsonb(k)::text FROM app.assignment_kinds k WHERE id = ANY(%s)",
                                 (sorted({a["kind_id"] for a in src["assignments"]}),))
     # origin_assignment_id may point outside the scope: keep the natural key of each origin for the second pass
@@ -191,7 +209,7 @@ def read_source(cur, terms):
         src["_origins"] = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
     staff = set()
     for t, cols in (("question_keys", ["created_by", "checked_by"]), ("letter_scales", ["created_by"]),
-                    ("staff_assignments", ["instructor_id"])):
+                    ("staff_assignments", ["instructor_id"]), ("study_files", ["stored_by"])):
         for r in src[t]:
             staff.update(r[c] for c in cols if r.get(c))
     cur.execute("SELECT id::text, lower(email::text) FROM auth.users WHERE id = ANY(%s::uuid[])", (sorted(staff),))
@@ -312,9 +330,14 @@ def plan_copy(cur, src, target_ref, prod_activity=None, prod_assignment=None):
         plan.counts["assignment_kinds"]["matched"] += 1
 
     for table, nkey, fks, staff_cols, policy in SPECS:
-        cur.execute("SELECT column_name::text FROM information_schema.columns WHERE table_schema = 'app' "
-                    "AND table_name = %s", (table,))
+        cur.execute("SELECT a.attname::text FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid "
+                    "JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'app' AND c.relname = %s "
+                    "AND a.attnum > 0 AND NOT a.attisdropped", (table,))
         tcols = {r[0] for r in cur.fetchall()}
+        if table in OPTIONAL and not tcols:
+            if src[table]:
+                plan.refuse(f"{table}: the target has no such table; apply the same migrations first")
+            continue
         seen_keys = set()
         for r in src[table]:
             row = dict(r)
@@ -456,6 +479,9 @@ def read_back(cur, plan):
     """[(table, expected, found)] for the rows the plan inserted or matched, looked up on the target."""
     res = []
     for table, nkey, *_ in SPECS:
+        if table in OPTIONAL and not plan.expect[table]:
+            res.append((table, 0, 0))
+            continue
         cols = nkey if table in NO_ID else ["id"]
         found = sum(1 for k in plan.expect[table] if target_row(cur, table, dict(zip(cols, k))) is not None)
         res.append((table, len(plan.expect[table]), found))
@@ -606,8 +632,9 @@ def main(argv=None, environ=None, confirm=tty_confirm, out=print, http_fn=http):
     folder = cs.folder_for(args.snapshot_root, "pre-copy", label)
     s1.check_folder_rules(folder)
     try:
+        extra = [x for x in ("study_files", "tutor_bundles") if src.get(x)]   # present on the target: the plan checked
         cs.take(lambda: psycopg2.connect(tgt_url, connect_timeout=15), target_ref, folder, "pre-copy",
-                database=args.target_db or "postgres")
+                tables=cs.TABLES + extra, database=args.target_db or "postgres")
         manifest, fails, _w = cs.check(lambda: psycopg2.connect(tgt_url, connect_timeout=15), folder)
     except Exception as exc:  # noqa: BLE001
         out(f"REFUSED  the pre-copy snapshot of the target failed ({type(exc).__name__}). Nothing was written.")

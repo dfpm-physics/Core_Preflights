@@ -68,12 +68,14 @@ UPDATE app.offering_activities oa
 """
 
 
-def check_ref(ref, expect_ref, allow_production):
+def check_ref(ref, expect_ref, allow_production, rehearsal_ref=None):
     """Exit unless this run may write the project `ref`."""
     if expect_ref != ref:
         sys.exit(f"REFUSED  --expect-ref does not match the project the connection string names ({ref}).")
     if ref == db_target.STAGING_REF:
         return
+    if rehearsal_ref and ref == rehearsal_ref and ref != db_target.PRODUCTION_REF:
+        return   # a throwaway project restored from production, named on purpose (V2-ROLLOVER-IN-PLACE.md)
     if ref == db_target.PRODUCTION_REF:
         if not allow_production:
             sys.exit("REFUSED  that connection names the live project. Pass --allow-production-write "
@@ -82,21 +84,21 @@ def check_ref(ref, expect_ref, allow_production):
     sys.exit(f"REFUSED  the connection names project {ref}, which this script does not write.")
 
 
-def check_target(url, expect_ref, allow_production):
+def check_target(url, expect_ref, allow_production, rehearsal_ref=None):
     """The Target for a URL this run is allowed to write, or exit with the refusal."""
     try:
         target = db_target.parse(url)
     except db_target.DbTargetError as exc:
         sys.exit(str(exc))
-    check_ref(target.ref, expect_ref, allow_production)
+    check_ref(target.ref, expect_ref, allow_production, rehearsal_ref)
     return target
 
 
-def connect_dotenv(path, expect_ref, allow_production):
+def connect_dotenv(path, expect_ref, allow_production, rehearsal_ref=None):
     """(connection, ref) from a file of KEY=VALUE lines, over the data-writing tier (PREP_APP_DML_*)."""
     import step1_conn
     spec = step1_conn.from_env_dict(step1_conn.read_env_file(path), "dml", "STAGING_DB_URL")
-    check_ref(spec.ref, expect_ref, allow_production)
+    check_ref(spec.ref, expect_ref, allow_production, rehearsal_ref)
     # On staging every commit refuses if a real class moved (real_guard.py), on this path as on --url-env.
     if spec.ref == db_target.STAGING_REF:
         return spec.connect(connection_factory=real_guard.connection_class()), spec.ref
@@ -110,6 +112,8 @@ def main(argv=None):
                     help="a file of KEY=VALUE lines; uses the data-writing tier (PREP_APP_DML_*). Not with --url-env")
     ap.add_argument("--expect-ref", required=True)
     ap.add_argument("--allow-production-write", action="store_true")
+    ap.add_argument("--rehearsal-ref", metavar="REF",
+                    help="a THROWAWAY project restored from production, for the dress rehearsal; must equal --expect-ref")
     ap.add_argument("--commit", action="store_true")
     ap.add_argument("--xid-file", help="append this transaction's id to PATH after a commit")
     args = ap.parse_args(argv)
@@ -117,13 +121,13 @@ def main(argv=None):
     if args.dotenv and args.url_env:
         sys.exit("REFUSED  give --dotenv or --url-env, not both.")
     if args.dotenv:
-        conn, ref = connect_dotenv(args.dotenv, args.expect_ref, args.allow_production_write)
+        conn, ref = connect_dotenv(args.dotenv, args.expect_ref, args.allow_production_write, args.rehearsal_ref)
     else:
         url_env = args.url_env or "STAGING_DB_URL"
         url = os.environ.get(url_env, "").strip()
         if not url:
             sys.exit(f"REFUSED  environment variable {url_env} is not set.")
-        ref = check_target(url, args.expect_ref, args.allow_production_write).ref
+        ref = check_target(url, args.expect_ref, args.allow_production_write, args.rehearsal_ref).ref
 
         import psycopg2
 
