@@ -82,7 +82,7 @@ CORE.md §0 applies to every step: one operator, nobody else writing, `git fetch
 4. **Fall grading is closed.** Grades are due 2026-12-21. The day is after that and before Spring starts
    (2027-01-06).
 5. **Tools on the machine:** Python 3.14 with `psycopg2`, the PostgreSQL 17 client (`C:\Program Files\PostgreSQL\17\bin`),
-   the Supabase CLI linked to the live project (for Edge Functions).
+   the Supabase CLI at `C:\Tools\supabase\supabase.exe`, signed in with `supabase.exe login` as an account that may deploy functions to the live project (for Edge Functions).
 
 ### Setting the connections, in each PowerShell window
 
@@ -210,13 +210,24 @@ and reads every row back. **Expect:** `every table reads back`. A second `--comm
 
 ### Step 7. Switch the site
 
-1. Deploy the Edge Functions first, from the `v2` checkout at the commit you will merge. Then the new site never
-   calls a function that is not there yet:
+1. Deploy the Edge Functions first, from the `v2` checkout at the commit you will merge (the repository root). Then
+   the new site never calls a function that is not there yet:
    ```powershell
-   supabase functions deploy check-answer gemini-course-proxy remark-question create-instructor log-tutor-error provision-students remove-instructor reset-staff-password reset-student-password set-own-password --project-ref shzvpmlnqfmzfmuxkowi
+   & "C:\Tools\supabase\supabase.exe" functions deploy check-answer gemini-course-proxy remark-question create-instructor provision-students remove-instructor reset-staff-password reset-student-password set-own-password --remote=shzvpmlnqfmzfmuxkowi --use-api
+   & "C:\Tools\supabase\supabase.exe" functions deploy log-tutor-error --no-verify-jwt --remote=shzvpmlnqfmzfmuxkowi --use-api
    ```
-   Three are new (`check-answer`, `gemini-course-proxy`, `remark-question`); seven changed. `asksage-proxy` and
-   `genai-mil-proxy` did not change. The v2 functions read only `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and
+   Three are new (`check-answer`, `gemini-course-proxy`, `remark-question`); seven changed. `log-tutor-error` is
+   deployed with no sign-in check at the gateway, as on staging (`scripts/staging/deploy_functions.py`): the
+   standalone lesson pages send the publishable key, which is not a sign-in token, and the function checks its own
+   payload. On the live project it is set to check one today (read 2026-12-16). `--use-api` bundles on Supabase's
+   side, so Docker is not needed. `--no-verify-jwt` applies to every name in its call, which is why
+   `log-tutor-error` has its own line. The CLI asks you to confirm each deploy (it refuses an agent's run); no
+   `config.toml` is needed (checked 2026-12-16: the CLI planned a deploy from a folder without one). Then `functions list --remote=shzvpmlnqfmzfmuxkowi` must show all ten ACTIVE, and
+   `log-tutor-error` with `verify_jwt` false.
+   `genai-mil-proxy` did not change and stays as it is. `asksage-proxy` is not deployed on the live project and no
+   page calls it. The three `gpt-*` functions on the live project belong to the archived Custom GPT work
+   (`.ai/integrations/custom-gpt/`); they read only schema `public`, which this upgrade does not touch, so they are
+   left alone. The v2 functions read only `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and
    `SUPABASE_ANON_KEY`, which the platform sets: **no new secret**.
 2. Right after, merge `v2` into `main` and push. GitHub Pages rebuilds the live site in 1 to 2 minutes.
    `site/js/config.js` already sends the published address to the live project; nothing in it changes. The frozen

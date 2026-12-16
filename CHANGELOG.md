@@ -47,6 +47,10 @@ Newest entries first. Dates are `YYYY-MM-DD`.
   `prep_app_owner`, so `051` would have failed halfway through the day ("must be owner"). `rollover_steps.py` now
   starts with `ALTER TABLE app.tutor_error_log OWNER TO prep_app_owner` as postgres, and the rehearsal's stand-in copies
   the live owner. With that, the stand-in's 022 fingerprint and the live one are identical.
+- **Edge Functions on the live project, read 2026-12-16:** `log-tutor-error` checks a sign-in token at the gateway, but the
+  live site sends the publishable key, which is not one, so step 7 now deploys it with `--no-verify-jwt`, as staging
+  has it. Step 7 uses the Supabase CLI with `--use-api` (no Docker). The three `gpt-*` functions of the archived
+  Custom GPT work read only `public` and are left alone.
 - **Rehearsed** on 2026-12-16: 42 checks passed, 0 failed. A stand-in of the live project at 022 with invented Fall
   data, backed up, restored with owners and grants and compared; all 58 migrations and the backfill; Fall rows and grade scores unchanged;
   schema `app` equal to staging's but for six functions whose bodies on staging hold carriage returns; 1 matched and
