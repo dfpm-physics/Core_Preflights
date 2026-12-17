@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-y+LKA7TZpIwcx0pJHKuXky0z0Ito1wCh6DfOl7ivJTU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-t3PSfbk4I9Df5OSYhlOaKFbsWmNSR4YnvPucZMwdV1M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -24,6 +24,7 @@
     import { releaseNote } from '../js/schema.js';
     import { pointsText, scoreText, gradingNote, totalView, modeLabel } from '../js/student-view.js';
     import { esc, iconHTML, relativeDue, deadlineClass, fmtDateTime, runPage, guarded } from '../js/util.js';
+    import { storeKey, syncSeen, markSeen } from '../js/grade-seen.js';
 
     const ctx = await bootstrap({ require: 'student' });
     runPage(ctx, () => { initTheme(); renderNav(ctx, { active: 'dashboard', onCourseChange: guarded(() => main()) }); return main(); });
@@ -33,6 +34,11 @@
     async function main() {
       const root = document.getElementById('main');
       const vm = await loadStudentLessonDashboard(ctx);
+      // Which graded work is new to this cadet in this browser (grade-seen.js, feedback 7262f935). PREP cannot
+      // email, so this marker is how a cadet learns a grade or its feedback arrived. Read before drawing, so the
+      // first visit in a browser writes its store once.
+      const seenKey = storeKey(ctx?.studentRow?.student_id, ctx.currentOffering);
+      const newIds = vm.noCourse ? new Set() : syncSeen(seenKey, vm.graded || []);
 
       if (vm.noCourse) {
         root.innerHTML = `
@@ -52,7 +58,9 @@
         ${statTiles(vm.stats, vm)}
         ${upNextSection(vm.upNext, vm.lockedCount, vm)}
         ${vm.missed.length ? missedSection(vm.missed) : ''}
-        ${gradedSection(vm.graded)}`;
+        ${gradedSection(vm.graded, newIds)}`;
+      const readAll = document.getElementById('graded-read-all');
+      if (readAll) readAll.addEventListener('click', () => { markSeen(seenKey, vm.graded); main(); });
     }
 
     /* The next piece of work, ahead of the totals. It is chosen from the lessons this page already loaded
@@ -169,19 +177,28 @@
       return c.path === 'interaction' ? 'interactive' : 'written';
     }
 
-    function gradedSection(items) {
-      if (!items.length) return '';
+    /* `newIds` = graded work whose score or feedback changed since this cadet last opened it in this browser. New
+     * work is listed first, then the most recently changed, so the five shown are the ones worth reading. Opening
+     * a row (lessons.html) marks it read; "Mark all as read" does it for every row. */
+    function gradedSection(all, newIds = new Set()) {
+      if (!all.length) return '';
+      const t = (l) => l.gradeChangedAt?.getTime() ?? 0;
+      const items = [...all].sort((a, b) => (newIds.has(b.id) - newIds.has(a.id)) || (t(b) - t(a)));
+      const nNew = items.filter(l => newIds.has(l.id)).length;
       const badge = (l) => {
         const pts = l.completion.points ?? 0, max = l.points;
         const cls = max != null && pts >= max ? 'full' : pts > 0 ? 'partial' : 'zero';
         return `<span class="score-badge ${cls}">${max != null ? `${pts}/${max}` : pts}</span>`;
       };
       return `<section class="dash-section">
-        <div class="section-head"><h2>${iconHTML('done', '✅', 'ic')} Recently graded</h2><span class="count-pill">${items.length}</span></div>
-        <div class="list">${items.slice(0, 5).map(l => `
-          <a class="list-item" href="lessons.html?l=${encodeURIComponent(l.id)}">
+        <div class="section-head"><h2>${iconHTML('done', '✅', 'ic')} Recently graded</h2><span class="count-pill">${items.length}</span>
+          ${nNew ? `<span class="new-pill" id="graded-new-count">${nNew} new</span><span class="grow"></span>
+            <button class="btn btn-ghost btn-sm" id="graded-read-all" type="button">Mark all as read</button>` : ''}</div>
+        ${nNew ? `<div class="field-hint" style="margin-bottom:10px">New grades or feedback. Open one to read it.</div>` : ''}
+        <div class="list">${items.slice(0, Math.max(5, nNew)).map(l => `
+          <a class="list-item${newIds.has(l.id) ? ' is-new' : ''}" href="lessons.html?l=${encodeURIComponent(l.id)}" data-new="${newIds.has(l.id) ? '1' : '0'}">
             <span class="status-dot green"></span>
-            <div class="li-body"><div class="li-title">${esc(l.title)}</div>
+            <div class="li-body"><div class="li-title">${newIds.has(l.id) ? '<span class="new-badge">New</span> ' : ''}${esc(l.title)}</div>
               <div class="li-meta">${esc([gradingNote(l.gradingMode), pathWord(l.completion)].filter(Boolean).join(' · '))}</div></div>
             <div class="li-right">${badge(l)}<span class="li-arrow">›</span></div>
           </a>`).join('')}</div></section>`;

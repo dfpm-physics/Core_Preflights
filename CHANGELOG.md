@@ -6,6 +6,28 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-17 — Matthew Recker via Claude (Cadet dashboard: "New" marks new grades and feedback)
+
+- **Feedback `7262f935`.** A cadet is now told in the app when work is graded or its feedback changes, so they go
+  and read it. PREP has no SMTP, so email is not possible. On `site/student/dashboard.html`, *Recently graded* marks
+  such work **New**, lists it first, says how many are new beside the heading, and has **Mark all as read**. The rest
+  of the list is now in order of when the grade last changed, newest first (it was in lesson order, so "recently
+  graded" showed the first five lessons of the term).
+- **How.** New `site/js/grade-seen.js`. It compares a fingerprint of what the cadet can see of a grade (points, each
+  question's score, status and feedback, the instructor's note) with the one this browser last saw, kept in
+  `localStorage` per cadet and course. Not `grades.updated_at`: staff clearing a flag on the rollup moves that clock
+  without changing anything a cadet sees. `site/js/student-lessons.js` gives each GRADED row its fingerprint and
+  change time; a held grade reaches no cadet page, so it is never new. Opening the assignment on
+  `site/student/lessons.html` marks it read; an auto-checked set is marked read when its homework link is followed,
+  because its feedback is on `homework.html`. A browser with nothing stored starts by counting the last 7 days as
+  new, so a cadet is not shown a whole term at once.
+- **Not changed.** No database change, no DDL, nothing sent anywhere. A second browser or phone keeps its own marks.
+  The top bar has no badge; only the dashboard shows the marks.
+- **Also.** The CSP meta tags of `dashboard.html` and `lessons.html` were rebuilt with `scripts/checks/csp_pages.py
+  --write`, because their inline scripts changed. New offline suite `tests/app-schema/test-grade-seen.mjs`, added to
+  `.github/ci/run_offline_suites.py`. `site/help/student-getting-started.md` explains the marks, with `grade-seen.js`
+  and `dashboard.html` added to its sources in `docs/DOC-SOURCES.json`.
+
 ## 2026-12-17 — Matthew Recker via Claude (Rollover day: v2 is live on the live project)
 
 Ran `docs/operations/V2-ROLLOVER-IN-PLACE.md` against the live project `shzvpmlnqfmzfmuxkowi`. The agent ran steps 2 to 6

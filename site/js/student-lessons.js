@@ -24,6 +24,7 @@ import { loadAssignmentStatuses, loadMyTotal } from './student-data.js';
 import { questionsOf, answeredCount, displayPoints, isActivityAvailable, isArtifactLaunchable,
          policyOf, writtenPathCounts, isWrittenByPermission } from './schema.js';
 import { isCourseKeyTutorUrl, tutorRoute } from './tutor-launch.js';
+import { gradeSignature, gradeChangedAt } from './grade-seen.js';
 
 /**
  * Why the interactive path is not launchable yet, in words a student can act on.
@@ -310,6 +311,11 @@ export async function loadLessonStatuses(ctx) {
       due: item.due, isPast: item.isPast, isExtended: item.dueSource === 'extension',
       draft: savedAnswers ? { answers: savedAnswers } : null,
       completion,
+      // What the cadet can see of the grade, as one string, and when it last changed: the dashboard's "New"
+      // marker compares the string with the one this browser saw last (grade-seen.js, feedback 7262f935).
+      // Only for a GRADED row: a held grade reaches no cadet page, so it is never new.
+      gradeSig: state === STATE.GRADED ? gradeSignature(item.grade) : '',
+      gradeChangedAt: state === STATE.GRADED ? gradeChangedAt(item.grade) : null,
       state, dot: STATE_DOT[state],
       writtenAnswerCount: answeredCount(savedAnswers, questionsOf(written)),
 

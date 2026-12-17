@@ -36,6 +36,8 @@ as a fallback you may take yourself; see *When the interactive lesson is the ass
 
 **Dashboard** is the short version of the same thing, for one class. It opens with your next assignment, its deadline and one button to open it, then a quiet row of counts, then what else is open, what is past due and what was recently graded.
 
+**New grades and feedback.** PREP does not send email. When an assignment is graded, or your instructor changes its score or feedback, the dashboard marks it **New** under *Recently graded*, with a count beside the heading. Open the assignment to read the grade and feedback, and the mark goes away. **Mark all as read** clears every mark at once. The marks are kept in this browser only, so on another computer or phone you see the grades of the last 7 days as new the first time.
+
 **Schedule** lists every assignment of the term with its date, including the ones that have not
 opened yet. An assignment that has not opened shows when its questions open, and has no link until
 then. **My grades** lists every assignment with where it stands (graded, waiting for a grade, not
