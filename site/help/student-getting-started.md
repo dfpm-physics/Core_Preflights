@@ -17,9 +17,8 @@ The sign-in page has a **Need help signing in?** note that says the same thing a
 has no mail server — so there is no "forgot password" link to click and no code to wait for.
 
 Your password can be put back to the default, the last six digits of your cadet ID, and you then
-choose a new one as soon as you sign in. The reset itself is done by your **course director**, so
-your instructor may need to pass the request along — worth knowing so you ask early rather than the
-morning something is due.
+choose a new one as soon as you sign in. Your instructor can do this for you, and so can your
+**course director**.
 
 Nobody can look up your current password or pick a new one for you — not an instructor, not the
 course director, not a system administrator.

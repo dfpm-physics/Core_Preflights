@@ -1,14 +1,22 @@
 ## The short version
 
-A cadet who cannot sign in has one remedy: **a course director resets them to the default, from
-Course Admin → Students.** PREP has no mail server, so there is no reset link to send and no code
-to wait for.
+A cadet who cannot sign in has one remedy: **a staff member who teaches their section resets them to
+the default.** An instructor does it from the cadet's own page; a course director can also do it from
+Course Admin → Students. PREP has no mail server, so there is no reset link to send and no code to
+wait for.
 
 Nobody sees or chooses their password. Resetting puts it back to the last six digits of their
 cadet ID — a value already printed on the roster — and PREP then forces them to pick a new one
 before they can do anything else.
 
 ## Resetting a student's password
+
+**As an instructor** (since 17 December 2026):
+
+1. Open the cadet's page: select their name in the **Gradebook**.
+2. Select **Reset password**, at the top right, and confirm.
+
+**As a course director**, you can do the same, or:
 
 1. Open **Admin** → the **Students** tab.
 2. Find the cadet — the search box matches name, cadet ID, squadron or section.
@@ -18,15 +26,20 @@ Tell them their password is back to the last six digits of their cadet ID. Say i
 than emailing it: for the few minutes before they sign in, that value is a working credential.
 
 The button only appears for cadets who already have an account. If it is missing, they have not
-been provisioned yet — the **Auth** column reads `—` rather than `✓`, and **Provision accounts** on
-the same tab creates the logins.
+been provisioned yet — the cadet's page shows **no sign-in yet**, the **Auth** column on Admin →
+Students reads `—` rather than `✓`, and a course director creates the logins with **Provision
+accounts** on that tab.
 
-**This is a course-director action.** The underlying `reset-student-password` function would accept
-any staff member of the offering for a cadet of their own section (or of the whole course, for
-somebody assigned to the whole course) — it derives the password from a cadet ID you are already looking
-at, so it reveals nothing — but the only page carrying the button has always been director-only, so
-in practice an instructor asks their director. If that turns out to make lockouts last a day, the
-fix is to expose the Students tab read-only to instructors, not to hand out a password field.
+**You can reset only the cadets you teach.** An instructor assigned to one or more sections reaches
+the cadets of those sections. Somebody assigned to the whole course, and every course director,
+reaches every cadet in the course. For any other cadet the reset is refused with "That student is not
+in a section you teach", and nothing changes. The check is made by the server, not by the page. Every
+reset is recorded with who did it.
+
+*(Changed 17 December 2026. Until then this was a course-director action in practice: the server
+already accepted an instructor for their own sections, but the only page with the button was
+director-only. The course director decided instructors should have it, so the button was added to the
+cadet's page.)*
 
 ## Why you cannot choose a password for anyone
 
