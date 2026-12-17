@@ -6,6 +6,47 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-17 — Matthew Recker via Claude (Rollover day: v2 is live on the live project)
+
+Ran `docs/operations/V2-ROLLOVER-IN-PLACE.md` against the live project `shzvpmlnqfmzfmuxkowi`. The agent ran steps 2 to 6
+and 8 with a time-limited production key, under a rule the course director granted for this rollover only. Before each
+write step (4, 5 and 6) the agent stated the step and its expected result, and the director typed "yes". The director
+typed the live ref at every prompt, ran step 7 himself, and did the by-hand smoke test. It passed.
+
+- **Step 1, freeze.** No session was connected to the live project. The only scheduled writer is the nightly
+  `lesson-cycle` run (08:33 UTC), which found no work and wrote one `skipped` row in `analysis_runs` on 2026-12-16 and
+  2026-12-17. The director chose to leave it running. The newest daily backup is 2026-12-17 09:13 UTC.
+- **Step 2, backup.** One snapshot: 47 tables, 128,572 rows, 170 Storage files, and `no table changed while it ran`. The
+  check says `the backup and the database agree`. It is kept on the director's machine, outside every repository.
+- **Step 3.** The live schema fingerprint is identical to the 022 reference.
+- **Step 4, 58 migrations (023 to 098).** Every file applied. The ledger has 80 app rows. The path backfill wrote 213
+  rows, and its second run planned 0. The training offering was set inactive. The live schema equals staging except
+  six functions of 091 and 093, whose staging bodies hold Windows line endings (equal once those are removed). The
+  before/after compare: no grade changed a score column, and no deadline moved. Each of the 133 rows it flagged has a
+  named cause: 128 `activities` rows from 047, whose answer keys moved to `questions`/`question_keys` (all 128 are in
+  `content_key_archive`); `courses` and `terms` rows from the new columns of 086 and 092 (no row was rewritten); and one
+  `course_offerings` row, the training offering.
+- **Step 5, staff logins.** 11 staff: 10 already on the live project kept their live password and role, and 1 was
+  copied with the staging password. Every person read back, and the undo file was written first. There is 1
+  `staff_login_created` row.
+- **Step 6, class content.** 56 rows were copied (spring-2027: 5 courses, 5 offerings, 2 sections, 4 assignments, 4
+  activities with their questions and keys, 6 deadlines, 7 staff rows, 3 study files, 3 tutor bundles), and every
+  table read back. All 7 staff rows link to a live login. The Spring offerings stay inactive until the director turns
+  them on.
+- **Feedback, added on the day.** Steps 5 and 6 do not copy `app.feedback`. The director asked for the 5 staging
+  feedback rows to be copied and widened the rule to include them. The new tool `scripts/staging/feedback_copy.py`
+  matches each person by email and keeps each row's id. It inserts a row and then sets its workflow columns back,
+  because the 090 insert guard resets them. One independent review found no high-severity issue. The dry run was
+  rolled back, then the commit copied 5 rows, and they read back. Live feedback went from 64 to 69 rows.
+- **Step 7, by the director.** He deployed 10 Edge Functions with the Supabase CLI. `log-tutor-error` was deployed
+  without a gateway sign-in check, as on staging. Then he pushed `v2` to `main` as a fast-forward (21ddff3..2f1da83).
+  GitHub Pages built 2f1da83.
+- **Step 8.** `step1_cadet_api_check.py --project production`: `0 probe(s) not OK`.
+- **Not done here.** The Spring offerings were not activated, the Spring roster was not imported, and the 23 real
+  cadets on staging were not removed. Step 9 of the runbook lists these. The time-limited rule ends when the director
+  resets the database password, deletes the rollover secret key and deletes the key file.
+- **Not built.** No tool undoes the content copy. The Supabase daily backup has never been restored as a test.
+
 ## 2026-12-16 — Matthew Recker via Claude (Rollover plan: v2 onto the live project, in place; tools and rehearsal)
 
 - **Decision.** The course director chose to upgrade the live project `shzvpmlnqfmzfmuxkowi` **in place**, not to

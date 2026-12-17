@@ -208,6 +208,17 @@ bundles: **56 rows**, 0 figures, no refusal. A refusal names its row and writes 
 Then add `--commit` and type the live ref. It snapshots the live content tables first, writes in one transaction,
 and reads every row back. **Expect:** `every table reads back`. A second `--commit` inserts 0.
 
+Feedback is not class content, so step 6 leaves `app.feedback` alone. To copy the staging feedback rows too (done on
+2026-12-17, on the director's word):
+
+```powershell
+py -3.14 scripts/staging/feedback_copy.py --target-ref shzvpmlnqfmzfmuxkowi --target-url-env PROD_PG_URL
+```
+
+It matches each person by email, keeps each row's id and its workflow state, and refuses on any person it cannot
+match. **Expect:** every row `COPY`, then `copied and read back, then rolled back`. Then add `--commit` and type the
+live ref. A second `--commit` copies 0 (`already on the target`).
+
 ### Step 7. Switch the site
 
 1. Deploy the Edge Functions first, from the `v2` checkout at the commit you will merge (the repository root). Then
