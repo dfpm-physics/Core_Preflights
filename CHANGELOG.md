@@ -6,6 +6,26 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-17 — Matthew Recker via Claude (instructors can reset a cadet's password)
+
+- **What.** The cadet's page (`site/faculty/student.html`, reached from the Gradebook) has a **Reset password** button
+  beside **Log extra instruction**. It shows when the cadet has a sign-in. It asks for confirmation, then calls the
+  existing `reset-student-password` function through `resetStudentPassword` in `site/js/faculty-roster.js`, and shows
+  the result or the server's refusal in the dialog. The page does not decide who may reset: the server does, as before
+  (a staff row for one section reaches that section's cadets; an offering-wide row reaches the whole course).
+- **Why.** Feedback `95c80d07`, accepted by the course director: let an instructor, not only a director, restore the
+  default for cadets in their own sections, with "the least intrusive change". Until now the only button was on Course
+  Admin, which is director-only, although the server already admitted an instructor.
+- **Docs.** `instructor-accounts.md` (how an instructor does it, and who can be reset) and `student-getting-started.md`
+  (a cadet's instructor can do it). The comment in `site/faculty/admin.html` that called this an open decision now
+  records it. `docs/DOC-SOURCES.json`: `instructor-accounts.md` reviewed today and gains `student.html` as a source.
+  CSP hashes rebuilt for the two edited pages (`csp_pages.py --write`).
+- **Checked.** Offline suites 93/93, syntax check, secret scan, CSP check, doc-sources check. In a browser on the local
+  staging copy, `student.html` loads and its script runs (it sends a signed-out visitor to sign in).
+- **Not checked.** The signed-in page and a real reset were not seen in a browser. Staging has no test logins since
+  2026-12-04 (the made-up data was removed on the director's word) and now holds real Spring classes, so no instructor
+  account was available to test with. No edge function, policy, table or production data changed.
+
 ## 2026-12-17 — Matthew Recker via Claude (Rollover day: v2 is live on the live project)
 
 Ran `docs/operations/V2-ROLLOVER-IN-PLACE.md` against the live project `shzvpmlnqfmzfmuxkowi`. The agent ran steps 2 to 6

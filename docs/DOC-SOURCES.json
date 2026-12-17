@@ -322,8 +322,9 @@
       "doc": "site/help/instructor-accounts.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-10",
+      "reviewed": "2026-12-17",
       "sources": [
+        "site/faculty/student.html",
         ".ai/instructions/PROJECT.md",
         "site/js/roster-import.js",
         "site/js/faculty-roster.js",

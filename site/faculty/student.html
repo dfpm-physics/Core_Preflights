@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-Nc/ZdCZHFTr/yo3dgGmbmKluwEZ91rl6WP1pEZLyW+0=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-vnaJOR7rf2q/SmyL3LU+tYPjSdOdZBNC4lDJ1k9nGRg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -80,6 +80,26 @@
     </div>
   </div>
 
+  <!-- Reset one cadet's password to the default, from the cadet's own page (feedback 95c80d07, 2026-12-17). The
+       same edge function as Course Admin -> Students; the server decides who may, so an instructor reaches the
+       cadets of their own sections and is refused for anyone else. -->
+  <div class="modal-backdrop" id="pw-modal">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-head"><h2>Reset password</h2><button class="modal-close" data-close>×</button></div>
+      <p id="pwm-name" style="font-weight:600;margin-bottom:6px"></p>
+      <p class="muted" style="font-size:0.88em;margin-bottom:14px">
+        This sets their password back to the <strong>default</strong>: the last 6 digits of their
+        cadet ID. They must choose a new one the next time they sign in.
+        You cannot set a specific password, and you will not be shown theirs.</p>
+      <div class="error-msg" id="pwm-error" style="min-height:1em"></div>
+      <div class="alert alert-success" id="pwm-done" hidden></div>
+      <div class="row" style="gap:10px;margin-top:8px">
+        <button class="btn btn-primary" id="pwm-confirm">Reset to default</button>
+        <button class="btn btn-secondary" data-close id="pwm-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { bootstrap } from '../js/auth.js';
     import { renderNav } from '../js/nav.js';
@@ -87,6 +107,7 @@
     import { runPage, esc, lastFirst, fmtDate, fmtDateTime, wireModalDismiss } from '../js/util.js';
     import * as S from '../js/faculty-student.js';
     import * as EI from '../js/faculty-ei.js';
+    import { resetStudentPassword } from '../js/faculty-roster.js';
     import * as G from '../js/faculty-grade.js';
     import { questionsOf, submissionLateness, lateBy, effortSignal } from '../js/schema.js';
     import {
@@ -114,6 +135,7 @@
       renderNav(ctx, { active: '' });
       wireEiModal();
       wireGradeModal();
+      wirePwModal();
       await load();
     }
 
@@ -166,7 +188,10 @@
               ${en.status !== 'active' ? `<span class="tag danger">${esc(en.status)}</span>` : ''}
             </div>
           </div>
-          <button class="btn btn-primary btn-sm" id="ei-add">＋ Log extra instruction</button>
+          <div class="row" style="gap:8px">
+            ${st.auth_user_id ? '<button class="btn btn-secondary btn-sm" id="pw-reset">Reset password</button>' : ''}
+            <button class="btn btn-primary btn-sm" id="ei-add">＋ Log extra instruction</button>
+          </div>
         </div>
 
         <div class="stat-grid" style="margin-bottom:20px">
@@ -185,6 +210,7 @@
         ${commentCardHTML()}`;
 
       document.getElementById('ei-add').addEventListener('click', () => openEi(null));
+      document.getElementById('pw-reset')?.addEventListener('click', openPwModal);
       document.querySelectorAll('[data-grade]').forEach(b =>
         b.addEventListener('click', () => openGrade(b.dataset.grade)));
       document.querySelectorAll('[data-ei-edit]').forEach(b =>
@@ -348,6 +374,48 @@
         st.style.color = 'var(--muted)'; st.textContent = 'Selected — press Ctrl+C';
       }
       setTimeout(() => { st.textContent = ''; }, 3000);
+    }
+
+    /* ── Password reset ─────────────────────────────────────────────────────
+     * Shown to every staff member who can open this page, when the cadet has a sign-in. The button does not try to
+     * work out whether the viewer teaches this cadet's section: reset-student-password decides that on the server
+     * (section-scoped staff row: that section only; offering-wide row: the whole course) and its refusal is shown
+     * here as it comes. A second copy of that rule in the page could only disagree with the one that counts.
+     */
+    function wirePwModal() {
+      const m = document.getElementById('pw-modal');
+      wireModalDismiss(m, () => m.classList.remove('open'));
+      document.getElementById('pwm-confirm').addEventListener('click', doPwReset);
+    }
+    function openPwModal() {
+      document.getElementById('pwm-name').textContent =
+        `${vm.student.name || ''} · ${vm.enrollment.studentId}`;
+      document.getElementById('pwm-error').textContent = '';
+      document.getElementById('pwm-done').hidden = true;
+      const btn = document.getElementById('pwm-confirm');
+      // style.display, not .hidden: .btn sets display:inline-flex, which wins over the hidden attribute.
+      btn.style.display = ''; btn.disabled = false; btn.textContent = 'Reset to default';
+      document.getElementById('pwm-cancel').textContent = 'Cancel';
+      document.getElementById('pw-modal').classList.add('open');
+    }
+    async function doPwReset() {
+      const err = document.getElementById('pwm-error'), btn = document.getElementById('pwm-confirm');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner on-dark"></span> Resetting…';
+      err.textContent = '';
+
+      const { data, error } = await resetStudentPassword(ctx, vm.enrollment.studentId);
+      const res = data || {};
+      if (error || res.error) {
+        btn.disabled = false; btn.textContent = 'Reset to default';
+        err.textContent = '⚠ ' + (res.error || error.message);
+        return;
+      }
+      btn.style.display = 'none';
+      document.getElementById('pwm-cancel').textContent = 'Close';
+      const done = document.getElementById('pwm-done');
+      done.textContent = 'Done. Their password is back to the default: the last 6 digits of their cadet ID. ' +
+        'Tell them in person. They must choose a new password when they sign in.';
+      done.hidden = false;
     }
 
     /* ── EI ────────────────────────────────────────────────────────────── */
