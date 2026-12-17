@@ -110,6 +110,13 @@ SCHEDULE = {
 }
 YEAR = 2026
 
+# The source DOCX numbers the last lessons the OLD way (36 Intro to Nuclear, 37 Double-Slit,
+# 38 Diffraction, 39 LAB). Keying it by its own "Lesson N" heading put each of those four Q3s and
+# reference PDFs on the wrong lesson for all of Fall 2026 until 2026-11-14
+# (scripts/fall2026/fix_215_q3_rotation.py). syllabus lesson -> DOCX heading number.
+# Delete an entry only once the DOCX itself is renumbered.
+DOCX_LESSON = {36: 37, 37: 38, 38: 39, 39: 36}
+
 # Standard reading-reflection questions (verbatim from the original preflight-1).
 Q1_TEXT = "How much time did you spend reading the book in preparation for this lesson?"
 Q2_TEXT = ("What did you find most confusing or most interesting about the reading? "
@@ -223,7 +230,7 @@ def build_rows():
     rows = []
     for n in sorted(SCHEDULE):
         topic, m_day, t_day, is_lab = SCHEDULE[n]
-        p = parsed.get(n)
+        p = parsed.get(DOCX_LESSON.get(n, n))
         if not p or not p["jitt_question"]:
             print(f"  !! Lesson {n}: no JiTT question parsed from docx", file=sys.stderr)
             continue
