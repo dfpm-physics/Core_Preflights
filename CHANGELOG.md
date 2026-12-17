@@ -6,6 +6,18 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-17 — Matthew Recker via Claude (Course setup: the default letter scale counts as done)
+
+- **Feedback `4ebf2585`.** The course setup checklist on `site/faculty/terms.html` showed the **Letter scale** step as
+  not done for a course that simply uses the default scale. A course with no saved scale uses the default one (the
+  scale page already says so), so nothing is missing. `checklistSteps` in `site/js/faculty-terms.js` now marks the
+  step done either way, with "Default scale in use" when no scale is saved and "A letter scale is saved" when one is.
+  The "Go to the letter scale" button stays, so a director can still change it.
+- **Effect.** A new course now shows "3 of 4 steps left" where it showed 4, and a course with a roster, assignments
+  and the active switch on shows "All four steps are done." without a saved scale.
+- **Tests.** `tests/app-schema/test-faculty-terms.mjs` checks both details and the done flag. Not changed: the
+  database, the scale page, and what a saved scale does.
+
 ## 2026-12-17 — Matthew Recker via Claude (Rollover day: v2 is live on the live project)
 
 Ran `docs/operations/V2-ROLLOVER-IN-PLACE.md` against the live project `shzvpmlnqfmzfmuxkowi`. The agent ran steps 2 to 6

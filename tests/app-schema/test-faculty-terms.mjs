@@ -544,7 +544,10 @@ section('the checklist');
 {
   const steps = T.checklistSteps({ enrolled: 0, assignments: 3, scaleSaved: false, isActive: false });
   eq('four steps in order', steps.map(s => s.key), ['roster', 'assignments', 'scale', 'active']);
-  eq('done and not done come from the counts', steps.map(s => s.done), [false, true, false, false]);
+  eq('done and not done come from the counts', steps.map(s => s.done), [false, true, true, false]);
+  eq('no saved letter scale means the default is in use, and that step is done (4ebf2585)',
+    [steps[2].done, steps[2].detail], [true, 'Default scale in use']);
+  eq('a saved letter scale is done and says so', T.checklistSteps({ scaleSaved: true })[2].detail, 'A letter scale is saved');
   eq('all done', T.checklistSteps({ enrolled: 5, assignments: 1, scaleSaved: true, isActive: true }).every(s => s.done), true);
   reset();
   const html = read('site/faculty/terms.html');
