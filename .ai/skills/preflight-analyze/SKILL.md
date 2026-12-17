@@ -303,6 +303,12 @@ For each submission, find the embedded `submission_activities` entry whose
 `activity_id = WRITTEN_ACTIVITY_ID`. Its `content` **is** the answers object — the same
 `{ "q1": "…", "q2": "…" }` shape `responses.answers` used to hold.
 
+**The key `documentation` is not an answer.** Since 2026-12-17 the student page adds a documentation statement (the
+help the cadet received) to every typed question set and stores it under that key. It is not in `QUESTIONS`. Never
+score it, never write it into `question_scores` or the diagnostic, never quote it, and never send it to the grading
+prompt. Iterate over `QUESTIONS`, not over the keys of `content`. A cadet whose only text is the statement has no
+answers: grade the questions as blank.
+
 Compute:
 - `submittedEnrollments` = enrollments with a written activity row whose `content` has at least one non-empty answer
 - `missingEnrollments` = filtered roster enrollments with no such row

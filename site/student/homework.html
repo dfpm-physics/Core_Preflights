@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-UdfHq6XI9gfzIHA+AIdiEbyz+ZwnvunlN+uskAl0HfU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-UxrdUQM1B0U++LoR5qWPZ58Fke4I03mf7gy7Ept5qE8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Homework · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -35,7 +35,8 @@
     import { bootstrap } from '../js/auth.js';
     import { renderNav } from '../js/nav.js';
     import { initTheme } from '../js/theme.js';
-    import { loadAssignmentStatuses } from '../js/student-data.js';
+    import { loadAssignmentStatuses, saveWrittenAnswers, rememberWrittenAnswers } from '../js/student-data.js';
+    import { DOCUMENTATION_KEY } from '../js/schema.js';
     import { runPage } from '../js/util.js';
     import { mountHomework, GRADE_SOURCE, GRADE_COLUMNS } from '../js/homework.js';
 
@@ -54,10 +55,12 @@
         return;
       }
 
+      let item = null;
+      let docStored = null;                                          // the statement as last read from the database
       await mountHomework(document.getElementById('hw-root'), {
         offeringId: id,
         // The loader drops an item that is not released yet; a miss here means "not open", not an error.
-        loadItem: async () => (await loadAssignmentStatuses(ctx)).find(x => String(x.offeringId) === String(id)) || null,
+        loadItem: async () => (item = (await loadAssignmentStatuses(ctx)).find(x => String(x.offeringId) === String(id)) || null),
         loadQuestions: async () => {
           const { data, error } = await db.rpc('student_homework', { p_assignment_offering: id });
           if (error) throw new Error(error.message);
@@ -70,6 +73,22 @@
           return data?.[0] || null;
         },
         invoke: (name, body) => db.functions.invoke(name, { body }),
+        // The documentation statement, kept on the homework path's own answers (migration app/099). Before 099 is
+        // applied the read fails and homework.js draws no box.
+        loadDocumentation: async () => {
+          const { data, error } = await db.rpc('my_documentation_statement', { p_assignment_offering: id });
+          if (error) throw new Error(error.message);
+          docStored = data || '';
+          return docStored;
+        },
+        saveDocumentation: async (text) => {
+          const path = (item?.activities || []).find(x => x.delivery === 'online_questions' && x.grading === 'auto_checked');
+          if (!path) return { error: new Error('This homework has no auto-checked path.') };
+          // The autosave sends only what changed since the last read; tell it what is stored, once, so that
+          // clearing a saved statement is sent too.
+          if (docStored !== null) { rememberWrittenAnswers(id, path.id, { [DOCUMENTATION_KEY]: docStored }); docStored = null; }
+          return saveWrittenAnswers(ctx, id, path.id, { [DOCUMENTATION_KEY]: text });
+        },
       });
     }
   </script>

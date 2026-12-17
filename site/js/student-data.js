@@ -490,6 +490,16 @@ export async function ensureSubmission(ctx, offeringId, chosenActivityId = null)
 }
 
 /**
+ * Tell the autosave what the database already holds for one activity, when this page read it some other way than
+ * loadAssignmentStatuses (the homework page reads its documentation statement through my_documentation_statement).
+ * Without it, clearing a stored value looks like "no change" and is never sent.
+ */
+export function rememberWrittenAnswers(offeringId, activityId, answers) {
+  const key = `${offeringId}:${activityId}`;
+  WRITTEN_BASE.set(key, { ...(WRITTEN_BASE.get(key) || {}), ...(answers || {}) });
+}
+
+/**
  * Save (autosave) written answers for one activity, without committing.
  * The submission row is created on first save so a draft is never orphaned.
  */

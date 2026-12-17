@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-rV6waH0MRqbih8yIGO9ClxQYfoGlWFfCTQvj6ouNZto='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-9lz3lWVJu6NuWV8SRoDQkFn20ixyDDTptBm31fxxZK8=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Grade · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -106,7 +106,7 @@
     import { esc, lastFirst, fmtDate, fmtDateTime, runPage, wireModalDismiss } from '../js/util.js';
     // Questions now live in the written activity's content, not on the assignment row.
     import { questionsOf, submissionLateness, lateBy, actionableSections,
-             cardKindFor, effortSignal } from '../js/schema.js';
+             cardKindFor, effortSignal, documentationOf } from '../js/schema.js';
     // The 3-state control lives in its own module because student.html grades too now — see its
     // header on why one copy matters more than the eight lines it saves. The points control beside
     // it is the same idea for a card that has no questions to chip.
@@ -385,6 +385,17 @@
         submission; the toggle on those cards overrides that score.</div>`;
     }
 
+    /* The documentation statement (schema.js, DOCUMENTATION_KEY): what help the cadet says they had. Shown to staff
+       on the card, with the cadet's name, because it is an integrity statement about this cadet and not a class
+       diagnostic (unlike Q1, CORE.md section 2). Worth nothing and has no control: the grader and the totals never see it. */
+    function documentationRow(answers) {
+      const d = documentationOf(answers);
+      return `<div class="grade-q" data-doc>
+        <div class="gq-head"><span class="gq-label">Documentation statement · not graded</span></div>
+        <div class="grade-answer ${d ? '' : 'empty'}">${d ? esc(d) : 'No documentation statement.'}</div>
+      </div>`;
+    }
+
     function render(students) {
       const qs = questions;
       const displayQs = qs.filter(q => !isZeroPointQuestion(q));
@@ -503,7 +514,7 @@
             ${headExtras}
             <span class="gc-total" id="tot-${sid}">${esc(totalText(total))}</span>
           </div>
-          <div class="gc-body">${staleNote(sid, finalized)}${rows}</div>
+          <div class="gc-body">${staleNote(sid, finalized)}${rows}${documentationRow(responseMap[sid])}</div>
         </div>`;
       }).join('');
       applyFilters();
@@ -667,7 +678,9 @@
         // `[data-effort]` is excluded because the lamps count ANSWERS, and a non-written card has
         // none. Folding it into the tallies would make "No credit — 4 answers" describe three
         // answers and a cadet. The card still honours the lamps, via `data-card-filter` below.
-        const rows = card.querySelectorAll('.grade-q:not([data-effort])');
+        // `[data-doc]` (the documentation statement) is excluded too: it is not an answer and has no status, and counting
+        // it would keep every card on screen under "Flagged only".
+        const rows = card.querySelectorAll('.grade-q:not([data-effort]):not([data-doc])');
         if (rows.length) anyRows = true;
         let shown = 0;
         rows.forEach(row => {

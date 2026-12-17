@@ -14,7 +14,9 @@ moment a student submits. *How effort becomes points*, below, covers it.
 Run against one assignment and one day (M or T). It fetches the submitted responses, reads the
 relevant textbook sections to ground itself, and writes back **one thing**: a **suggested score and
 feedback per question**, always `is_finalized = false`, plus the hidden per-student assessment
-described below.
+described below. It grades the assignment's questions only: the cadet's documentation statement
+(the help they received, stored beside the answers since 2026-12-17) is not a question, and it is
+never scored, quoted or sent to the model.
 
 **It also zeroes the students who submitted nothing** (added 2026-07-30). Anyone past their own
 deadline with no work in and **no active extension** gets a zero — no points, understanding 0,

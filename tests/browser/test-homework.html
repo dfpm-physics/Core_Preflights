@@ -16,6 +16,7 @@
     This proves the page's behaviour in a browser. It does NOT prove the real function, the real database, or the
     release rule. Query flags:  ?past=1  deadline passed    ?past=1&late=1  late work allowed    ?down=1  the network
     fails    ?gradefail=load|after  the score read fails    ?slow=1  each reply takes a second    ?limit=2  tries per question    ?rule=last
+    ?nodoc=1  the documentation statement cannot be read (migration 099 not applied): no box    ?docfail=1  saving it fails
   -->
   <main class="page" id="main">
     <div class="alert alert-info">Test page. The answers below are checked by a stand-in, not by the real system.</div>
@@ -58,6 +59,14 @@
       loadItem: async () => ({ title: 'Homework 3: free fall', due: new Date(Date.now() + (past ? -86400000 : 172800000)), isPast: past, pointsPossible: 4, offeringId: AO }),
       loadQuestions: async () => ({ status: 'ok', attempt_limit: limit, attempt_rule: rule, late_allowed: late,
         questions: questions.map(q => ({ ...q, attempts_used: tries[q.qid].length })) }),
+      // The documentation statement: a stand-in for my_documentation_statement and save_written_answers (migration 099).
+      ...(qs.has('nodoc') ? { loadDocumentation: async () => { throw new Error('function my_documentation_statement does not exist'); } }
+                          : { loadDocumentation: async () => window.__doc ?? '' }),
+      saveDocumentation: async (text) => {
+        (window.__docSaves ||= []).push(text);
+        if (qs.has('docfail')) return { error: new Error('Could not save.') };
+        window.__doc = text; return { error: null };
+      },
       readGrade: async () => { reads++; if (qs.has('gradefail') && (qs.get('gradefail') === 'load' || reads > 1)) throw new Error('grades unavailable'); return gradeRow(); },
       invoke: async (name, body) => {
         window.__sent.push([name, body]);

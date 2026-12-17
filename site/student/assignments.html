@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-z411a9202m639iErqcIGbM5Ikv2JeKhUMV5Xs3vncyM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-xQy+DqqwJea3gpVo6Plk3ozLVY/SPKlyelD2J+QKK/o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Written assignment · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -51,7 +51,8 @@
     import {
       loadAssignmentStatuses, saveWrittenAnswers, commitSubmission,
     } from '../js/student-data.js';
-    import { questionsOf, readingLinkOf, displayPoints, isGradedPath } from '../js/schema.js';
+    import { questionsOf, readingLinkOf, displayPoints, isGradedPath, documentationOf } from '../js/schema.js';
+    import { documentationBoxHtml, DOCUMENTATION_MISSING } from '../js/documentation-box.js';
     import { esc, fmtDateTime, runPage, guarded } from '../js/util.js';
     import { mathHtml, watchMath } from '../js/math-text.js';
     watchMath();                                  // LaTeX in question text is typeset wherever this page draws it
@@ -228,7 +229,7 @@
           <div class="question-number">Question ${idx+1}</div>
           <div class="question-text">${mathHtml(q.text)}</div>${fig}
           <div class="question-pts">${pts}</div>${input}</div>`;
-      }).join('');
+      }).join('') + documentationBoxHtml({ value: answers.documentation, readOnly });
     }
 
     function wireInputs() {
@@ -282,6 +283,15 @@
       const status = document.getElementById('submit-status');
       const qs = questionsOf(current.written);
       const answered = qs.filter(q => answers[q.id] && String(answers[q.id]).trim()).length;
+
+      // The documentation statement is required (feedback d50b34f5). "None" is an answer; an empty box is not.
+      if (!documentationOf(answers)) {
+        status.textContent = '⚠ ' + DOCUMENTATION_MISSING;
+        status.style.color = 'var(--red)';
+        const box = document.getElementById('documentation-input');
+        box?.scrollIntoView({ block: 'center' }); box?.focus();
+        return;
+      }
 
       // Submitting is now a commitment, not just a flag: it locks the answers and, on a
       // choice lesson, decides which path is graded. Say that plainly before they click.
@@ -347,7 +357,7 @@
             <span class="review-score-badge ${status}">${labels[status]||labels.full}</span>
             <span class="muted" style="font-size:0.9em">${qs.score ?? '—'} / ${Number(q.points) || 0} pts</span>
           </div>${ansHTML}${fbHTML}</div>`;
-      }).join('');
+      }).join('') + documentationBoxHtml({ value: studentAnswers.documentation, readOnly: true });
     }
   </script>
 </body>

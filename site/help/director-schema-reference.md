@@ -396,7 +396,7 @@ What each student did, and what it was worth:
 | Table | Holds |
 |---|---|
 | `submissions` | One row per student per scheduled assignment. The chosen activity and the lock |
-| `submission_activities` | The actual work, one row per activity they engaged with |
+| `submission_activities` | The actual work, one row per activity they engaged with. For typed questions, `content` holds the answers by question id. The key `documentation` holds the documentation statement, which is not a question and is never graded. On auto-graded homework that key is the only thing `content` holds (migration 099), because the answers themselves are stored as attempts |
 | `grades` | One row per student per scheduled assignment. The score |
 | `grade_events` | An append-only log of grade changes and who made them |
 

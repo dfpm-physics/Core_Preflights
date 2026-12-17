@@ -25,7 +25,7 @@ import { db } from './supabase.js';
 import {
   GRADE_SELECT, SUBMISSION_SELECT, shapeSubmission, shapeOffering, shapeOfferings, OFFERING_SELECT,
   EXTENSION_SELECT, effectiveDue, submissionLateness, lateBy, writtenReport, writtenSignals,
-  effortSignal, questionsOf, chunked, int05,
+  effortSignal, questionsOf, chunked, int05, documentationOf,
 } from './schema.js';
 import { canonMisconceptionId } from './faculty-rollup.js';
 import { cellState, CELL, shortCode, dbCellView, totalView } from './faculty-gradebook.js';
@@ -146,6 +146,10 @@ export function lessonRows({ offerings, grades, submissions, extensions, enrollm
       const interactiveWork = o.interactive ? sub?.activities?.[o.interactive.id] : null;
       const writtenWork = o.written ? sub?.activities?.[o.written.id] : null;
       const reportData = interactiveWork?.content || null;
+      // The documentation statement (schema.js, DOCUMENTATION_KEY): on the typed answers, or on the answers of an
+      // auto-checked homework path, which hold nothing else.
+      const autoPath = (o.activities || []).find(x => x.delivery === 'online_questions' && x.grading === 'auto_checked');
+      const autoWork = autoPath ? sub?.activities?.[autoPath.id] : null;
 
       const lateness = sub?.committedAt
         ? submissionLateness(o, sectionId, extensionISO, sub.committedAt)
@@ -172,6 +176,7 @@ export function lessonRows({ offerings, grades, submissions, extensions, enrollm
           : int05(report?.overall_understanding),
         report,
         writtenAnswers: writtenWork?.content || null,
+        documentation: documentationOf(writtenWork?.content) || documentationOf(autoWork?.content),
         writtenQuestions: o.written ? questionsOf(o.written) : [],
         reportMarkdown: interactiveWork?.reportMarkdown || null,
         modality: interactiveWork ? (writtenWork ? 'both' : 'interactive')

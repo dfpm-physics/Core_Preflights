@@ -20,6 +20,9 @@ graded normally.
 arrives in your instructor's grading panel marked as *not final*. An instructor reviews it and
 finalizes it. No written score reaches you until a person has looked at it.
 
+**It does not read your documentation statement.** The statement of help you received is for your
+instructor. It is worth no points and the AI grader leaves it out.
+
 **Interactive lessons work differently, and you should know which one you are doing.** When an
 interactive lesson counts for credit, finishing it grades you straight away — the points appear
 without an instructor step, because the lesson is scored on effort and there is nothing for a

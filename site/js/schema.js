@@ -450,10 +450,39 @@ export function cardKindFor({ offering, submission, writtenAnswers }) {
   return hasAnyAnswer(writtenAnswers) ? 'written' : 'nosubmission';
 }
 
-/** Has this student typed anything at all into the written activity? Blank strings do not count. */
+/** Has this student typed anything at all into the written activity? Blank strings do not count, and neither does
+ *  the documentation statement: it is required on every submit, so a cadet who answered nothing still has one, and
+ *  that must stay a blank (a counted zero, and one the no-submission tools still zero). The gradebook total asks the
+ *  same question in SQL (`nosub_work` in `_cells_at`, migration app/099) and scripts/fall2026/zero_non_submitters.py
+ *  asks it too; all three skip the same key. See DOCUMENTATION_KEY below. */
 export function hasAnyAnswer(answers) {
   if (!answers || typeof answers !== 'object') return false;
-  return Object.values(answers).some(v => String(v ?? '').trim().length > 0);
+  return Object.entries(answers).some(([k, v]) => k !== DOCUMENTATION_KEY && String(v ?? '').trim().length > 0);
+}
+
+/* ── The documentation statement (feedback d50b34f5, 2026-12-17) ───────────────────────────────────────────────────
+ *
+ * The USAFA statement of help received. Every typed question set and every auto-checked homework shows one box for it,
+ * after the last question. It is NOT a question: it is not in `content.questions`, so the editor, the bulk import,
+ * the grader, the totals and the rollup never see it. It is the same box for every item, old and new, and nobody turns
+ * it off. The interactive tutor asks for it inside its own conversation, so the tutor path has no box.
+ *
+ * Where it is kept: the cadet's answers object, under the key below (`submission_activities.content.documentation`).
+ * On a typed question set that is the same object as the answers. On auto-checked homework it is the answers object
+ * of the homework path, which holds nothing else; migration app/099 lets save_written_answers write that one key there
+ * and adds my_documentation_statement() to read it back.
+ */
+export const DOCUMENTATION_KEY = 'documentation';
+export const DOCUMENTATION_TEXT =
+  'Documentation statement: List all help you received on this assignment (people, websites, AI tools, other sources) '
+  + 'and say how you used it. If you received no help, write None.';
+/** The most characters the box takes. Migration 099 refuses a longer one on auto-checked homework. */
+export const DOCUMENTATION_MAX = 4000;
+
+/** The cadet's documentation statement from an answers object, trimmed, or '' when there is none. */
+export function documentationOf(answers) {
+  if (!answers || typeof answers !== 'object') return '';
+  return String(answers[DOCUMENTATION_KEY] ?? '').trim();
 }
 
 /** Normalize a submission row (with its submission_activities) for rendering. */
