@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { check, eq, section, installBrowser, summary } from './harness.mjs';
 import {
   writtenSignals, writtenReport, effortSignal, FREE_RESPONSE_KEY, FREE_RESPONSE_LABEL, int05,
-  minutes, median, pinnedQuestion, reflectionQuestionId, freeResponseQuestion,
+  minutes, median, pinnedQuestion, reflectionQuestionId, reflectionQuestion, freeResponseQuestion,
 } from '../../site/js/schema.js';
 
 
@@ -512,6 +512,12 @@ eq('reading time is ABSENT, not the q1 that happens to be the reflection',
 // reading-time question that does not exist.
 eq('…so the free-response panel gets the real question',
    freeResponseQuestion(REFLECTION_ONLY)?.id, 'q2');
+// The rollup prints the reflection question above its panel too (feedback a30a3dfd): the object,
+// from the same resolver as the id, so the line and the answers under it name one question.
+eq('reflectionQuestion returns the question object the id names',
+   [reflectionQuestion(REFLECTION_ONLY)?.id, reflectionQuestion(REFLECTION_ONLY)?.text],
+   ['q1', 'What did you find most confusing or most interesting about the reading?']);
+eq('reflectionQuestion is null with no written half', reflectionQuestion(null), null);
 
 const TIME_ONLY = act([
   { id: 'q1', type: 'free_response', points: 0, role: 'reading_time',
@@ -1004,6 +1010,11 @@ await resolves('buildLessonCorpus(ctx, offeringId)',
 // from a query that is still running.
 const reportSrc = readFileSync(
   new URL('../../site/faculty/report.html', import.meta.url), 'utf8');
+// Feedback a30a3dfd (2026-12-17): every PREP response list carries its question, both panels.
+check('report.html prints the reflection question above the reflection panel',
+      /responsePanel\('sr',[\s\S]{0,200}?prompt: promptBlock\(lesson\?\.reflectionQuestion/.test(reportSrc));
+check('…and the free-response question above the free-response panel',
+      /responsePanel\('fr',[\s\S]{0,200}?prompt: promptBlock\(lesson\?\.freeQuestion/.test(reportSrc));
 check('report.html catches a loadInteractionData rejection',
       /loadInteractionData\(ctx,[\s\S]{0,600}?\.catch\(/.test(reportSrc));
 check('…and renders it as an error rather than leaving "Computing…" up',

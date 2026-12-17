@@ -588,6 +588,16 @@ export function pinnedQuestion(activity, role) {
 export const reflectionQuestionId = activity => pinnedQuestion(activity, 'reading_reflection').id;
 
 /**
+ * The reading-reflection question ITSELF (prompt text, `figure_url`), or null. The rollup prints it
+ * above the reflection panel, as it prints the free-response question above that one (feedback
+ * a30a3dfd, 2026-12-17). Same resolver as reflectionQuestionId, so the two cannot disagree.
+ */
+export function reflectionQuestion(activity) {
+  const id = reflectionQuestionId(activity);
+  return id ? (questionsOf(activity).find(q => q && typeof q === 'object' && q.id === id) || null) : null;
+}
+
+/**
  * The free-response question — the JiTT one, `q3` in every Fall 2026 preflight.
  *
  * DEFINED BY ELIMINATION, and that is not laziness. The two pinned questions above can be found

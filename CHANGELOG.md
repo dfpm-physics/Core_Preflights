@@ -6,6 +6,22 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-17 — Matthew Recker via Claude (Rollup: the question above every PREP response list)
+
+- **Feedback `a30a3dfd`.** On the lesson rollup (`site/faculty/report.html`), the question now sits right above
+  **both** lists of PREP (written) answers: the *Student Reading Reflections* panel and the *Student Free Responses*
+  panel. Before, only the free-response panel showed its question. The reflection panel left it out on purpose
+  (2026-07-30: "the same fixed question every lesson"); the course director reversed that today, so an instructor
+  does not have to look the question up. The comment above `promptBlock()` now says so.
+- **How.** New `reflectionQuestion()` in `site/js/schema.js` returns the reflection question object from the same
+  resolver as `reflectionQuestionId()`, so the line and the answers under it name one question. `loadManager` in
+  `site/js/faculty-rollup.js` puts it on the lesson as `reflectionQuestion`, beside `freeQuestion`.
+- **Not changed.** The interactive (iPREP) panels show no question; they have no single question to show. Nothing
+  in the database.
+- **Docs and tests.** `site/help/instructor-grading.md` says both panels carry their question.
+  `tests/app-schema/test-rollup.mjs` checks the new helper and that both panels pass their question. The other
+  documents flagged by the `schema.js` change were read and are still correct; their `reviewed` dates are bumped.
+
 ## 2026-12-17 — Matthew Recker via Claude (Course setup: the default letter scale counts as done)
 
 - **Feedback `4ebf2585`.** The course setup checklist on `site/faculty/terms.html` showed the **Letter scale** step as
