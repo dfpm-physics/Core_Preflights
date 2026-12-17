@@ -877,8 +877,10 @@ export function checklistSteps(c) {
       detail: (c.enrolled || 0) > 0 ? `${c.enrolled} cadet${c.enrolled === 1 ? '' : 's'} enrolled` : 'No cadets yet' },
     { key: 'assignments', title: 'Assignments', done: (c.assignments || 0) > 0,
       detail: (c.assignments || 0) > 0 ? `${c.assignments} assignment${c.assignments === 1 ? '' : 's'} entered` : 'No assignments yet' },
-    { key: 'scale', title: 'Letter scale', done: !!c.scaleSaved,
-      detail: c.scaleSaved ? 'A letter scale is saved' : 'No letter scale saved yet' },
+    // A course with no saved scale uses the default one (scale.html says so too), so the step is done either way.
+    // Until 2026-12-17 it showed "not done" for a course that simply kept the default (feedback 4ebf2585).
+    { key: 'scale', title: 'Letter scale', done: true,
+      detail: c.scaleSaved ? 'A letter scale is saved' : 'Default scale in use' },
     { key: 'active', title: 'Go active', done: !!c.isActive,
       detail: c.isActive ? 'Active' : 'Not active yet' },
   ];
