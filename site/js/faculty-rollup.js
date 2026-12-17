@@ -74,7 +74,8 @@ import {
   shapeOfferings, withResolvedDue, offeringSections,
   shapeOffering, shapeSubmission, artifactUrlOf, chunked, fetchAll,
   int05, writtenSignals, writtenReport, effortSignal, FREE_RESPONSE_KEY, FREE_RESPONSE_LABEL,
-  minutes, median, READING_BUCKETS, reflectionQuestionId, freeResponseQuestion, tutorRulePoints, pinnedQuestion,
+  minutes, median, READING_BUCKETS, reflectionQuestionId, reflectionQuestion, freeResponseQuestion, tutorRulePoints,
+  pinnedQuestion,
 } from './schema.js';
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -226,6 +227,8 @@ export async function loadManager(ctx) {
       // OFFERING_SELECT) and report.html holds only this shape. Null on an interactive-only
       // assignment, which is what tells the page it has no free-response panel to draw.
       freeQuestion: freeResponseQuestion(o.written),
+      // The reading-reflection question, for the line above that panel. Null with no written half.
+      reflectionQuestion: reflectionQuestion(o.written),
       title: o.interactive?.title || o.title,
       description: o.interactive?.content?.description || o.description || null,
       artifact_url: artifactUrlOf(o.interactive),   // already null-safe on a written-only lesson

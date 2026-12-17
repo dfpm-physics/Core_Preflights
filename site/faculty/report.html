@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.17/purify.min.js https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-T7c6kYc5Tysdx1gKA6aAjm90lmJqir9nCTUvox1dbg8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.17/purify.min.js https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js 'sha256-Iq7XRZhU1IjSYF+IQzlqyOtl1xfEnAKfDi3jNZR9xsY=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Report · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -962,20 +962,23 @@
       </div>`;
     }
     /**
-     * The prompt the responses below are answers TO — rendered above the free-response panel only.
+     * The prompt the responses below are answers TO, rendered right above EVERY list of PREP
+     * (written) question responses: the reading reflections and the free responses.
      *
-     * WHY ONLY THERE. The reading reflection asks the identical fixed question every lesson of the
-     * term ("what did you find confusing or most interesting"), so printing it above its own panel
-     * would be forty repetitions of a sentence the reader has memorised. The free-response
-     * question is the lesson's actual physics and is different every time — an instructor reading
-     * eighteen answers three days later genuinely cannot recall which one they were to. It is
-     * there to jog a memory, not to be studied, which is why the figure is capped rather than
-     * shown at its authored size (director, 2026-07-30).
+     * Until 2026-12-17 it sat above the free-response panel only. The reasoning then (director,
+     * 2026-07-30) was that the reading reflection asks the same fixed question every lesson, so
+     * printing it would repeat a sentence the reader knows. The course director reversed that on
+     * 2026-12-17 (feedback a30a3dfd): an instructor should not have to look up which question a
+     * list of answers is for, so every PREP response list now carries its question. Not the
+     * interactive (iPREP) panels: those have no single question to show.
+     *
+     * It is there to jog a memory, not to be studied, which is why the figure is capped rather
+     * than shown at its authored size (director, 2026-07-30).
      */
-    function promptBlock(q) {
+    function promptBlock(q, figAlt = 'Figure accompanying the question') {
       if (!q || !String(q.text || '').trim()) return '';
       const fig = q.figure_url
-        ? `<img class="sr-prompt-fig" src="${esc(q.figure_url)}" alt="Figure accompanying the free-response question" loading="lazy">`
+        ? `<img class="sr-prompt-fig" src="${esc(q.figure_url)}" alt="${esc(figAlt)}" loading="lazy">`
         : '';
       return `<div class="sr-prompt">
         <div class="sr-prompt-q">${mathHtml(String(q.text).trim())}</div>${fig}
@@ -1057,10 +1060,11 @@
       const refl = buildResponses(rows, roster, analysis);
       const free = buildFreeResponses(rows, roster);
       return responsePanel('sr', {
-             title: 'Student Reading Reflections', ...refl, note: reflectionNote })
+             title: 'Student Reading Reflections', ...refl, note: reflectionNote,
+             prompt: promptBlock(lesson?.reflectionQuestion, 'Figure accompanying the reading-reflection question') })
            + responsePanel('fr', {
              title: 'Student Free Responses', ...free, note: freeNote,
-             prompt: promptBlock(lesson?.freeQuestion) });
+             prompt: promptBlock(lesson?.freeQuestion, 'Figure accompanying the free-response question') });
     }
     // Selection is keyed on the quote TEXT, not on DOM identity, so it survives a re-render —
     // which the names toggle now performs (see srCard on why hiding is not enough).

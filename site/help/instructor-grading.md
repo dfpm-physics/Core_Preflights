@@ -478,12 +478,13 @@ switch would mean two different things could set the same pill.
 One limit: the decision is recorded on the student's grade, so a student whose work has not been
 graded yet has nowhere to put it. The panel says so instead of offering a button that would fail.
 
-**There are two response panels, and they answer different questions.** *Student Reading
-Reflections* is what the class made of the reading — this is the one the AI picks showcase quotes
-from, marked **AI pick** and pinned at the top. *Student Free Responses* is what they wrote for the
-lesson's own physics question, with **the question and any figure printed above it** so you can see
-what they were answering. That second panel has no AI picks — nothing has argued for one — so it is
-a straight random sample, and it is absent entirely on an assignment with no written half.
+**There are two response panels, and they answer different questions.** Each one has **its question
+and any figure printed above it**, so you can see what the students were answering without looking it
+up. *Student Reading Reflections* is what the class made of the reading — this is the one the AI picks
+showcase quotes from, marked **AI pick** and pinned at the top. *Student Free Responses* is what they
+wrote for the lesson's own physics question. That second panel has no AI picks — nothing has argued for
+one — so it is a straight random sample, and it is absent entirely on an assignment with no written
+half.
 
 **Show all** on either panel switches from the sample to every response in the section, with any AI
 picks still at the top — useful when you are looking for a particular student rather than something

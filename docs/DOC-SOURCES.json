@@ -34,7 +34,7 @@
       "doc": "site/help/student-all-classes.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-17",
       "sources": [
         "site/js/student-summary.js",
         "site/student/summary.html",
@@ -48,7 +48,7 @@
       "doc": "site/help/student-getting-started.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-17",
       "sources": [
         "site/js/student-view.js",
         "site/student/schedule.html",
@@ -249,7 +249,7 @@
       "doc": "site/help/director-course-structure.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-17",
       "sources": [
         "supabase/migrations/app/001_core_model.sql",
         "supabase/migrations/app/003_term_calendar.sql",
@@ -289,7 +289,7 @@
       "doc": "site/help/director-schema-reference.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-15",
+      "reviewed": "2026-12-17",
       "sources": [
         "supabase/migrations/app/001_core_model.sql",
         "supabase/migrations/app/002_rls.sql",
@@ -489,7 +489,7 @@
       "doc": "docs/operations/COURSE-AI-KEY.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-16",
+      "reviewed": "2026-12-17",
       "sources": [
         "supabase/migrations/app/095_course_ai_key.sql",
         "supabase/functions/gemini-course-proxy/handler.js",
