@@ -6,6 +6,18 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-17 — Matthew Recker via Claude (the published test site is retired)
+
+- **What.** The test copy of the site, `https://dfpm-physics.github.io/iPREP-staging/` (repository
+  `dfpm-physics/iPREP-staging`), is retired now that v2 is live on the production project. Nothing more is published
+  to it, and its GitHub Pages site is to be switched off by a repository admin. It is not to be started again until
+  the next major update work begins, on the course director's word.
+- **Why.** v2 is live; the test site only served v2 before go-live. A second public copy of the site, signed in against
+  a second database, invites a director or cadet to work in the wrong place.
+- **Not changed.** The staging database (`wkibeptktbnaddfynrwr`) is a separate thing and stays. The live site, the
+  frozen contract URLs, and `scripts/staging/serve_local.py` (the local copy against staging) are unchanged. Docs that
+  still name the test site describe how it was used; read them as history.
+
 ## 2026-12-17 — Matthew Recker via Claude (migration app/099 applied to production)
 
 - **What.** `supabase/migrations/app/099_documentation_statement.sql` was applied to production
