@@ -34,7 +34,7 @@
       "doc": "site/help/student-all-classes.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-17",
       "sources": [
         "site/js/student-summary.js",
         "site/student/summary.html",
@@ -48,7 +48,7 @@
       "doc": "site/help/student-getting-started.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-17",
       "sources": [
         "site/js/student-view.js",
         "site/student/schedule.html",
@@ -67,6 +67,8 @@
         "site/student/backup.html",
         "site/student/lessons.html",
         "site/js/homework.js",
+        "site/js/documentation-box.js",
+        "site/student/assignments.html",
         "site/js/symbolic-view.js",
         "site/js/symbolic-answer.js",
         "site/js/tutor-launch.js"
@@ -77,7 +79,7 @@
       "doc": "site/help/ai-and-your-work.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-17",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -116,7 +118,7 @@
       "doc": "site/help/director-ai-rules.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-17",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -249,7 +251,7 @@
       "doc": "site/help/director-course-structure.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-09",
+      "reviewed": "2026-12-17",
       "sources": [
         "supabase/migrations/app/001_core_model.sql",
         "supabase/migrations/app/003_term_calendar.sql",
@@ -266,8 +268,9 @@
       "doc": "site/help/director-assignment-setup.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-15",
+      "reviewed": "2026-12-17",
       "sources": [
+        "site/js/documentation-box.js",
         "site/faculty/items.html",
         "site/js/faculty-items.js",
         "site/js/tutor-setup-file.js",
@@ -289,7 +292,7 @@
       "doc": "site/help/director-schema-reference.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-15",
+      "reviewed": "2026-12-17",
       "sources": [
         "supabase/migrations/app/001_core_model.sql",
         "supabase/migrations/app/002_rls.sql",
@@ -312,6 +315,7 @@
         "supabase/migrations/app/018_feedback_completed.sql",
         "supabase/migrations/app/019_effort_partial_credit_flat.sql",
         "supabase/migrations/app/086_course_meeting_days.sql",
+        "supabase/migrations/app/099_documentation_statement.sql",
         "site/js/schema.js",
         "site/js/faculty-grade.js",
         "site/js/faculty-rollup.js"
@@ -489,7 +493,7 @@
       "doc": "docs/operations/COURSE-AI-KEY.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-16",
+      "reviewed": "2026-12-17",
       "sources": [
         "supabase/migrations/app/095_course_ai_key.sql",
         "supabase/functions/gemini-course-proxy/handler.js",

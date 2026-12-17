@@ -6,6 +6,55 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-17 — Matthew Recker via Claude (documentation statement on typed questions and auto-graded homework)
+
+- **What.** Every typed question set (question preflights and typed homework) and every auto-graded homework now ends with
+  a **documentation statement** box: the USAFA statement of help received. Feedback item `d50b34f5`, accepted by the
+  course director 2026-12-17 ("a standard final question for all homework assignments and question preflights.
+  Interactive preflights already have it built in to the process."). He chose, in this session: a fixed box (not a
+  stored question), **required** before Submit on typed questions ("None" is an answer), auto-graded homework included
+  now with a migration, and the drafted wording.
+- **How it is kept.** Not a question. The text is one more key, `documentation`, in the cadet's answers
+  (`submission_activities.content`). So the editor, the bulk import, the AI grader, the totals and the lesson report
+  never see it, and no stored assignment changed. **Existing assignments get the box at once**, at render time; work
+  already submitted has none and is not touched. Code: `site/js/schema.js` (`DOCUMENTATION_KEY`, the text, the reader),
+  new `site/js/documentation-box.js` (the one drawing of the box), `site/student/assignments.html` (box after the last
+  question; Submit stops while it is empty), `site/js/homework.js` and `site/student/homework.html` (box with autosave).
+- **Staff see it** as the last row of the written card on the Grade page (no toggle, 0 points, not counted by the
+  lamps) and under **Show work** on the student page. Not on the lesson report.
+- **Migration `app/099_documentation_statement.sql`, NOT APPLIED anywhere.** Auto-graded homework answers go only
+  through check-answer, and a student cannot read or write that path's answers row. 099: (1) `save_written_answers`
+  also takes the auto-checked path, but only `{"documentation": text}` of at most 4000 characters; (2) new
+  `my_documentation_statement(assignment)` reads the cadet's own; (3) `get_study_file` (098) no longer counts the
+  statement as work; (4) `_cells_at` (066) no longer counts it as work either (`nosub_work`, one expression changed, the
+  rest of 066's body byte for byte). Point 3 closes a gap this change would have opened: with the box required, every commit holds text,
+  and "None" alone would have unlocked a tutor's study file (the scratch test shows it did, before 099). Until 099 is
+  applied, auto-graded homework shows no box (the read fails quietly) and point 3 stays open on any lesson with a study
+  file. Rollback in `rollback/` (puts back the 048, 066 and 098 bodies).
+- **A statement is not work.** Because Submit now needs one, a cadet who answers nothing still has text. So three places
+  that ask "did this cadet type anything?" now skip the `documentation` key, and still agree: `hasAnyAnswer` (site),
+  `nosub_work` in the gradebook totals (099 point 4), and `scripts/fall2026/zero_non_submitters.py`. Without this, "None"
+  alone would have turned a counted no-submission zero into "submitted, ungraded", and the zero tool would have skipped
+  that cadet. Found by an independent review before commit. Until 099 is applied, the site and the gradebook totals
+  disagree on that one case (a statement-only submission under a no-submission zero). The interactive tutor has no box.
+- **Homework autosave fixes from the same review.** Clearing a saved statement is now sent (the page tells the autosave
+  what is stored, new `rememberWrittenAnswers` in `site/js/student-data.js`). Saves run one after another. The box locks
+  if the homework closes while the page is open.
+- **Checked.** `scripts/staging/test_documentation_scratch.py` on a throwaway database on the staging server (dropped
+  after): 35 passed, 0 failed, rollback and re-apply fingerprints identical; it shows the statement-only zero reading
+  differently from a blank commit's before 099 and the same after. Offline suites: 94 of 94 clean, with the new
+  `tests/app-schema/test-documentation.mjs` (43 checks, added to the CI list). `csp_pages.py --write` re-pinned four
+  pages. In a browser on the local staging copy: the homework box through `tests/browser/test-homework.html` (new flags
+  `?nodoc=1`, `?docfail=1`): saves, shows Saved, read-only after the deadline, no box and no error without 099, a failed
+  save says so, clearing the box is saved too. The four changed pages load with no script error. **Not checked signed in:** staging has no test logins
+  since the 2026-12-04 clean-up, so the typed page's box and Submit stop, and the staff rows, were not seen with real
+  data.
+- **Docs.** Help: `student-getting-started.md`, `director-assignment-setup.md`, `instructor-grading.md`,
+  `director-schema-reference.md`, `ai-and-your-work.md`, `director-ai-rules.md`. Skill: `preflight-analyze` (the key is
+  not an answer; never scored, quoted or sent to the model). `docs/decisions/V2-DATA-MODEL.md` lists 099.
+- **Not done.** 099 not applied (staging or production; that is the course director's coordination event). No stored
+  assignment, submission or grade changed. Feedback row status not changed.
+
 ## 2026-12-16 — Matthew Recker via Claude (Rollover plan: v2 onto the live project, in place; tools and rehearsal)
 
 - **Decision.** The course director chose to upgrade the live project `shzvpmlnqfmzfmuxkowi` **in place**, not to

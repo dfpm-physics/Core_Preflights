@@ -208,7 +208,10 @@ assignment alone. A short line above the cards says how the roster splits, so th
 can be reconciled against the roster.
 
 **The written card** — the question rows described above. Shown to anyone who submitted written
-answers, and to everyone on a free-response-only lesson.
+answers, and to everyone on a free-response-only lesson. Its last row is the cadet's **documentation
+statement** (the help they received). That row has no toggle, adds nothing to the score and is not
+counted by the lamps; it stays on screen whichever lamps are lit. Work submitted before 2026-12-17
+has none. The student page shows the same statement under **Show work**.
 
 **The interactive card** — shown to a cadet whose grade comes from the lesson report. It carries no
 questions, because there are none to mark: the whole grade is one number. It shows the effort the

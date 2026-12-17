@@ -14,6 +14,9 @@
 //   deps.loadQuestions()      -> the document from student_homework: { status, attempt_limit, attempt_rule, questions }
 //   deps.readGrade()          -> the student's own grade row for this item, or null when there is none yet
 //   deps.invoke(name, body)   -> { data, error }, like supabase-js functions.invoke
+//   deps.loadDocumentation()  -> the student's saved documentation statement ('' when none). Optional. When it is absent
+//                                or throws (migration app/099 not applied yet), the page has no documentation box.
+//   deps.saveDocumentation(t) -> { error }. Saves the statement. Optional, with loadDocumentation.
 // A failed read throws and the page shows the failure; it never shows an empty page or a score of 0 in its place.
 //
 // NOT PROVEN LIVE   check-answer is not deployed, so the call in sendAnswer() has only run against a stand-in.
@@ -26,6 +29,7 @@ import { esc, fmtDateTime } from './util.js';
 import { parseSymbolic, foldName } from './symbolic-answer.js';
 import { buttonsFor, insertSnippet, loadKatex, katexNow, showMath, PLAIN_NOTE } from './symbolic-view.js';
 import { mathHtml, typesetMath } from './math-text.js';
+import { documentationBoxHtml } from './documentation-box.js';
 
 export const ANSWER_FUNCTION = 'check-answer';
 /** The relation the grade row is read from: the student's view of their own grades (see the header). */
@@ -216,8 +220,13 @@ export function renderHomework(view) {
     </div>
     ${view.banner ? `<div class="alert ${view.readOnly ? 'alert-warn' : 'alert-info'}">${esc(view.banner)}</div>` : ''}
     ${view.heldBack > 0 ? `<div class="alert alert-info">${esc(heldBackText(view.heldBack))}</div>` : ''}
-    <div id="hw-questions">${view.questions.map(q => questionHTML(q, view.readOnly)).join('')}</div>`;
+    <div id="hw-questions">${view.questions.map(q => questionHTML(q, view.readOnly)).join('')}</div>
+    ${view.documentation ? `${documentationBoxHtml({ value: view.documentation.value, readOnly: view.readOnly, required: true })}
+      <div class="muted" style="font-size:0.85em;margin-top:-8px" id="doc-status" role="status" aria-live="polite"></div>` : ''}`;
 }
+
+/** How long the documentation box waits after the last key before it saves, in ms. */
+export const DOC_SAVE_DELAY = 1200;
 
 /* ── the page ────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -252,7 +261,15 @@ export async function mountHomework(root, deps) {
     return null;
   }
 
+  // The documentation statement (schema.js, DOCUMENTATION_KEY). Its own read, and a failure is not the page's failure:
+  // before migration app/099 is applied the read function does not exist, and the homework must still work.
+  let documentation = null;
+  if (deps.loadDocumentation && deps.saveDocumentation) {
+    try { documentation = { value: String((await deps.loadDocumentation()) ?? '') }; } catch { documentation = null; }
+  }
+
   const view = buildView({ item, doc, grade });
+  view.documentation = documentation;
   root.innerHTML = renderHomework(view);
   typesetMath(root);                                   // LaTeX in question and choice text; the source shows until it is typeset
   const byId = Object.fromEntries(view.questions.map(q => [q.id, q]));
@@ -321,8 +338,10 @@ export async function mountHomework(root, deps) {
         drawReply(q, 'bad', `${reply.text} ${TEXT.scoreMissing}`.trim());
       }
     }
-    if (view.readOnly) view.questions.forEach(x => setLocked(x, true));
-    else setLocked(q, closedOrSpent(q));
+    if (view.readOnly) {
+      view.questions.forEach(x => setLocked(x, true));
+      const d = $('#documentation-input'); if (d) d.readOnly = true;                // closed while open: lock the box too
+    } else setLocked(q, closedOrSpent(q));
   }
 
   // The typeset reading under the box. KaTeX is loaded once, only for a page that has a symbolic question; until it arrives, or
@@ -385,6 +404,30 @@ export async function mountHomework(root, deps) {
     if (!q || q.format !== 'symbolic') return;
     drawPreview(q);
   });
+  // The documentation box saves itself a moment after the student stops typing, like the typed question page.
+  // Saves run one after another, so a slow older save can never land after a newer one.
+  let docTimer = null;
+  let docChain = Promise.resolve();
+  const docBox = $('#documentation-input');
+  if (docBox && view.documentation && !view.readOnly) {
+    docBox.addEventListener('input', () => {
+      if (view.readOnly) return;
+      const st = $('#doc-status');
+      if (st) { st.textContent = 'Saving…'; st.style.color = ''; }
+      $('#qb-documentation')?.classList.toggle('answered', docBox.value.trim().length > 0);
+      clearTimeout(docTimer);
+      docTimer = setTimeout(() => { docChain = docChain.then(async () => {
+        const text = docBox.value;
+        let error = null;
+        try { ({ error } = (await deps.saveDocumentation(text)) || {}); } catch (e) { error = e; }
+        const el = $('#doc-status');
+        if (!el) return;
+        if (error) { el.textContent = `Your documentation statement was not saved: ${error.message || error}`; el.style.color = 'var(--red, #c62828)'; }
+        else { view.documentation.value = text; el.textContent = 'Saved.'; el.style.color = 'var(--green, #2e7d32)'; }
+      }); }, DOC_SAVE_DELAY);
+    });
+  }
+
   root.addEventListener('change', (e) => {
     const r = e.target.closest?.('input[type="radio"][data-entry], input[type="checkbox"][data-entry]');
     if (!r) return;

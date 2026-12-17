@@ -474,7 +474,10 @@ def main():
             for sa in (sub or {}).get("submission_activities") or []:
                 if sa.get("activity_id") == o["written_id"] and isinstance(sa.get("content"), dict):
                     content = sa["content"]
-            if any(str(v).strip() for v in content.values()):
+            # The documentation statement (key "documentation", required on every submit) is not an answer:
+            # a cadet who wrote only that still answered nothing. site/js/schema.js hasAnyAnswer and the
+            # gradebook's nosub_work (migration app/099) skip the same key.
+            if any(str(v).strip() for k, v in content.items() if k != "documentation"):
                 tally["submitted" if (sub or {}).get("status") == "committed" else "draft_with_content"] += 1
                 continue
 

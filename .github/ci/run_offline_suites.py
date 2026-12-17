@@ -73,6 +73,7 @@ OFFLINE = [
     "test-course-tutor-page.mjs",
     "test-tutor-launch.mjs",
     "test-homework.mjs",
+    "test-documentation.mjs",
     "test-student-homework-link.mjs",
     "test-roll-in-pages.mjs",
     "test-form-layout.mjs",
