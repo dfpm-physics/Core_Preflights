@@ -6,6 +6,21 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-17 — Matthew Recker via Claude (migration app/099 applied to production)
+
+- **What.** `supabase/migrations/app/099_documentation_statement.sql` was applied to production
+  (`shzvpmlnqfmzfmuxkowi`) as `prep_app_owner`, with `scripts/staging/step1_apply.py` (dry run, then `--commit`),
+  and recorded in `app.migration_ledger` (now 81 rows). The API schema cache was reloaded. Auto-graded homework now
+  shows the documentation statement box. It changed four functions and added none of a table, column or policy; no
+  row moved.
+- **Why.** The course director asked for it once the documentation statement went live, and said to skip staging:
+  "why on staging... apply to production we are now production".
+- **Checked.** Read back on production: the ledger row, `app.my_documentation_statement(uuid)` present and callable by
+  signed-in users, and the three replaced functions carry the new bodies. Before the run, the three old function
+  bodies were saved outside the repository as an extra undo copy.
+- **Not done.** Not applied to staging (a pre-migration staging snapshot was taken, then the step was dropped on the
+  director's word). Not tried by a signed-in cadet. Undo: `rollback/099_documentation_statement_ROLLBACK.sql`.
+
 ## 2026-12-17 — Matthew Recker via Claude (documentation statement on typed questions and auto-graded homework)
 
 - **What.** Every typed question set (question preflights and typed homework) and every auto-graded homework now ends with
