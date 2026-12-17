@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-lAldOMtLdXkb8/KGMyE2cbmyjWdVKN3y22t0XIRtvNU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-b5L4DhMf4J/b53LJ4i0dJaAeW9zgU6cJk2C9l5jkzeU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assignments · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -68,9 +68,12 @@
     import { loadStudyFile, downloadStudyFile } from '../js/study-file.js';
     import { pointsText, scoreText, gradingNote, modeLabel as sharedModeLabel } from '../js/student-view.js';
     import { esc, deadlineClass, relativeDue, fmtDateTime, iconHTML, runPage, brandMark, guarded } from '../js/util.js';
+    import { storeKey, syncSeen, markSeen } from '../js/grade-seen.js';
 
     const ctx = await bootstrap({ require: 'student' });
     runPage(ctx, init);
+    // Read at each use: the course can change on this page (the nav's course menu).
+    const seenKey = () => storeKey(ctx?.studentRow?.student_id, ctx.currentOffering);
 
     let list = [];
     let current = null;
@@ -89,6 +92,9 @@
       }
       root.innerHTML = `<div class="center-load"><span class="spinner"></span><span>Loading…</span></div>`;
       list = await loadLessonStatuses(ctx);
+      // The dashboard's "New" marker: this page shows the grade and its feedback, so opening a graded assignment
+      // marks it read (grade-seen.js). syncSeen first, so a first visit in this browser starts from the whole list.
+      syncSeen(seenKey(), list.filter(l => l.gradeSig));
 
       const wanted = new URLSearchParams(location.search).get('l');
       const hit = wanted && list.find(l => l.id === wanted);
@@ -408,6 +414,9 @@
     function openLesson(l) {
       if (!l) return renderList();
       current = l;
+      // An auto-checked set shows its feedback on homework.html, so it is marked read when the cadet follows that link
+      // (wire, below), not when this page opens.
+      if (l.gradeSig && !l.homeworkHref) markSeen(seenKey(), [l]);
       history.replaceState(null, '', `?l=${encodeURIComponent(l.id)}`);
       const root = document.getElementById('main');
 
@@ -637,6 +646,7 @@
       document.getElementById('choice-claude')?.addEventListener('click', () => launchInteraction(l));
       document.getElementById('study-gemini')?.addEventListener('click', () => launchBackup(l));
       document.getElementById('choice-gemini')?.addEventListener('click', () => launchBackup(l));
+      if (l.gradeSig) document.getElementById('homework-link')?.addEventListener('click', () => markSeen(seenKey(), [l]));
     }
   </script>
 </body>

@@ -48,6 +48,7 @@ OFFLINE = [
     "test-provision-students.mjs",
     "test-course-days.mjs",
     "test-student-view.mjs",
+    "test-grade-seen.mjs",
     "test-student-loader.mjs",
     "test-review-pass.mjs",
 

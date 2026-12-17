@@ -698,6 +698,13 @@ a.stat-tile:focus-visible { outline: 2px solid var(--blue-lt); outline-offset: 2
   padding: 1px 10px; font-size: 0.76em; font-weight: 700;
 }
 .section-head .grow { flex: 1; }
+/* New grades or feedback on the student dashboard (grade-seen.js). Filled colours from the --action set. */
+.section-head .new-pill, .new-badge {
+  background: var(--action); color: var(--on-action); border-radius: 999px;
+  padding: 1px 9px; font-size: 0.76em; font-weight: 700; white-space: nowrap;
+}
+.new-badge { font-size: 0.72em; padding: 1px 7px; vertical-align: 1px; }
+.list-item.is-new { border-left: 4px solid var(--action); }
 
 /* to-do / list items */
 .list { display: flex; flex-direction: column; gap: 10px; }
