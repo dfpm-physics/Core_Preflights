@@ -6,6 +6,22 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-28 — Matthew Recker via Claude (the tutor error log no longer stores Gemini keys)
+
+- **What.** `log-tutor-error` now removes anything shaped like a Google AI Studio key from every text field before it
+  stores a row: `AIza…`, `AQ.…` and Google's `api_key:` label, the shapes `site/gemini/key-check.html` already scrubs.
+  The rule is in a new plain file, `supabase/functions/log-tutor-error/redact.js`, which `index.ts` imports.
+- **Why.** When Google suspends a key, its 401/403 message repeats the key in full, and the Gemini lesson pages send up
+  to 300 characters of that message as `detail`. A read-only count on production (2026-12-28, counts only, no value
+  printed) found 76 rows holding a whole key, 60 different keys, logged from 26 August to 2 November 2026; 59 of those
+  rows also hold the last name the cadet typed. Any signed-in staff member can read the log (policy `tel_read_staff`,
+  migration `app/020`). All 76 are 401/403 refusals; the 29 keys examined on 2026-08-27 were keys Google had
+  already suspended (`docs/ROADMAP.md` P1.19). The other rows were not examined one by one.
+- **Not changed.** The 76 stored rows are untouched: cleaning them is a separate decision. The 80 lesson pages are not
+  changed; the server is the one place every page's report passes through. No database change.
+- **Checked.** Offline: the new `tests/app-schema/test-log-redact.mjs` (both key shapes, a key cut short, Google's
+  label, text left alone, and that every stored text field passes through the rule). Not deployed yet.
+
 ## 2026-12-28 — Matthew Recker via Claude (migration app/100 applied to production)
 
 - **What.** `supabase/migrations/app/100_department_ai_key.sql` was applied to production (`shzvpmlnqfmzfmuxkowi`) as

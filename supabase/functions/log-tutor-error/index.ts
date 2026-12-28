@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { redactKeys } from "./redact.js";
 
 // log-tutor-error — record one tutor request failure a cadet actually saw.
 //
@@ -28,6 +29,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // the server forgot to strip. CORE.md §3 bars free-text student writing paired with an
 // identity, and this endpoint is on the wrong side of that line unless it is built this way.
 // `detail` holds GOOGLE's error message, capped, never anything the cadet typed.
+// Google's message can repeat the cadet's whole key (it does when it suspends one), so every string field
+// passes through redactKeys() (redact.js) before its cap. Before 2026-12-28 nothing did, and the log held keys.
 //
 // ── ABUSE POSTURE ────────────────────────────────────────────────────────────────────────────
 // It is a public write endpoint, so assume it will be hit. Every field is length-capped, the
@@ -60,7 +63,7 @@ const MAX_MODELS = 12;           // the ladder is 6; twice that is generous
 
 const str = (v: unknown, n: number): string | null => {
   if (typeof v !== "string") return null;
-  const s = v.trim();
+  const s = redactKeys(v).trim();
   return s ? s.slice(0, n) : null;
 };
 const int = (v: unknown, lo: number, hi: number): number => {
@@ -86,7 +89,7 @@ const models = (v: unknown) => {
     const k = o.kinds;
     if (k && typeof k === "object") {
       for (const [name, count] of Object.entries(k as Record<string, unknown>).slice(0, 10)) {
-        kinds[String(name).slice(0, 40)] = int(count, 0, 100000);
+        kinds[redactKeys(String(name)).slice(0, 40)] = int(count, 0, 100000);
       }
     }
     // WHICH quota Google named, verbatim from the 429 body's QuotaFailure violation -- e.g.
@@ -103,7 +106,7 @@ const models = (v: unknown) => {
     const q = o.quota_ids;
     if (q && typeof q === "object") {
       for (const [name, count] of Object.entries(q as Record<string, unknown>).slice(0, 10)) {
-        quota_ids[String(name).slice(0, 120)] = int(count, 0, 100000);
+        quota_ids[redactKeys(String(name)).slice(0, 120)] = int(count, 0, 100000);
       }
     }
     return {

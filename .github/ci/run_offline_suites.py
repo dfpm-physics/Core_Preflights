@@ -73,6 +73,7 @@ OFFLINE = [
     "test-gemini-course-proxy.mjs",
     "test-department-ai-key.mjs",
     "test-roster-add.mjs",
+    "test-log-redact.mjs",
     "test-course-tutor-page.mjs",
     "test-tutor-launch.mjs",
     "test-homework.mjs",

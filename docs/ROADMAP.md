@@ -253,8 +253,13 @@ one-off cleanup of the 34 existing rows (DML tier, dry-run by default). Two patt
 not one — `AIza…` and `AQ.…`, the latter containing a dot, which a naive character class stops at
 (the same near-miss `site/gemini/key-check.html` records in its `scrub()`).
 
-**Not started, at the course director's instruction** — raised while the autofill fix set was
-landing, and deliberately deferred so that change could settle on its own.
+**Status 2026-12-28: the server scrub is built, not yet deployed; the cleanup is still open.** A count on
+production that day (counts only, no value printed) found 76 rows with a whole key, 60 different keys, logged
+26 August to 2 November 2026, all 401/403 refusals. `log-tutor-error` now passes every text field through
+`supabase/functions/log-tutor-error/redact.js` before it stores a row (CHANGELOG 2026-12-28). The one-off
+cleanup of the stored rows is a separate, snapshot-gated decision, and a snapshot of those rows would itself
+hold the keys. *(Raised 2026-08-27 and deferred that day at the course director's instruction, so the autofill
+fix set could settle first.)*
 
 ---
 
