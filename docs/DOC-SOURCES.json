@@ -95,7 +95,7 @@
       "doc": "site/help/instructor-grading.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-18",
+      "reviewed": "2026-12-28",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -135,7 +135,7 @@
       "doc": "site/help/admin-system-operations.md",
       "kind": "help",
       "tier": "admin",
-      "reviewed": "2026-12-18",
+      "reviewed": "2026-12-28",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -162,7 +162,7 @@
       "doc": "docs/operations/SYSTEM_GUIDE.md",
       "kind": "operations",
       "tier": null,
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-28",
       "sources": [
         ".ai/instructions/PROJECT.md",
         ".ai/instructions/CORE.md",
@@ -271,7 +271,7 @@
       "doc": "site/help/director-assignment-setup.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-18",
+      "reviewed": "2026-12-28",
       "sources": [
         "site/js/documentation-box.js",
         "site/faculty/items.html",
@@ -329,7 +329,7 @@
       "doc": "site/help/instructor-accounts.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-18",
+      "reviewed": "2026-12-28",
       "sources": [
         "site/faculty/student.html",
         ".ai/instructions/PROJECT.md",
@@ -497,7 +497,7 @@
       "doc": "docs/operations/COURSE-AI-KEY.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-18",
+      "reviewed": "2026-12-28",
       "sources": [
         "supabase/migrations/app/095_course_ai_key.sql",
         "supabase/functions/gemini-course-proxy/handler.js",
@@ -671,7 +671,7 @@
       "doc": "docs/operations/V2-ROLLOVER-IN-PLACE.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-18",
+      "reviewed": "2026-12-28",
       "sources": [
         ".ai/instructions/CORE.md",
         "docs/operations/V2-PAID-PROJECT-CUTOVER.md",
