@@ -6,6 +6,17 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-28 — Matthew Recker via Claude (the 76 stored error-log rows no longer hold Gemini keys)
+
+- **What.** On production, the key text in the 76 `app.tutor_error_log` rows that held a whole Gemini key was replaced
+  with `[key removed]`, using the same three patterns as `supabase/functions/log-tutor-error/redact.js`. Only `detail`
+  changed; every other column and all 1,950 rows are kept. This closes the cleanup half of `docs/ROADMAP.md` P1.19.
+- **How.** Read-only count first, then a dry run in a transaction (76 updated, 0 left, then rolled back), then the
+  same run committed. The undo file keeps each row's id, time and the text after redaction, and holds no key by
+  design: the removed key text is not kept anywhere by this change. Read back: 0 rows with key-shaped text in any column.
+- **Not changed.** Supabase's own daily backups still hold the old rows until they expire; a backup cannot be edited.
+  Two local rollover dump files outside the repo also hold them, and are the operator's to delete.
+
 ## 2026-12-28 — Matthew Recker via Claude (the tutor error log no longer stores Gemini keys)
 
 - **What.** `log-tutor-error` now removes anything shaped like a Google AI Studio key from every text field before it
