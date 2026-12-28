@@ -95,7 +95,7 @@
       "doc": "site/help/instructor-grading.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-28",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -161,7 +161,7 @@
       "doc": "docs/operations/SYSTEM_GUIDE.md",
       "kind": "operations",
       "tier": null,
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-28",
       "sources": [
         ".ai/instructions/PROJECT.md",
         ".ai/instructions/CORE.md",
@@ -328,7 +328,7 @@
       "doc": "site/help/instructor-accounts.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-28",
       "sources": [
         "site/faculty/student.html",
         ".ai/instructions/PROJECT.md",

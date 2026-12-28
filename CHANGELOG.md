@@ -6,6 +6,27 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-28 — Matthew Recker via Claude (a course director who is not a site administrator can import new cadets)
+
+- **What.** The roster import and the one-cadet add on Course Admin → Students now create new cadets with a plain insert
+  that asks for nothing back (`insertNewPeople` in `site/js/faculty-roster.js`). If a cadet already exists (one in a
+  course the director cannot see), the list is inserted again one cadet at a time, skipping each existing one. The
+  "Use the file" update of a returning cadet now runs after the enrollments, and counts only the rows it changed.
+- **Why.** A roster import on the live site failed with "new row violates row-level security policy for table students".
+  A director may create a cadet, but may read only a cadet already enrolled in a course they direct, and a new cadet is
+  enrolled one step later. Postgres checks that read rule on new rows for `ON CONFLICT` and for `RETURNING <column>`,
+  which the old `upsert(..., ignoreDuplicates).select()` sent. PostgREST's own `RETURNING 1` is not checked. Site
+  administrators pass every rule, and until now they ran every import; since migration 091 any faculty member can direct
+  a course. Proved on staging in rolled-back transactions: as a director, the plain insert and `RETURNING 1` pass;
+  `ON CONFLICT DO NOTHING` and `RETURNING student_id` are refused. For the same reason, "Use the file" on a returning cadet
+  the director can see but does not direct (one in a course they only teach) changed no row before, while the screen
+  counted it. A "Use the file" update that fails (for example on an e-mail another cadet has) no longer stops the import
+  half-way: the rest is saved and the screen names the cadets that kept their old details.
+- **Not changed.** No database change and no policy. A migration (an `add_students` function) was written first and
+  dropped once the plain insert was shown to pass.
+- **Checked.** Offline: the new `tests/app-schema/test-roster-add.mjs`. The rule on staging, as SQL. Not checked: a real
+  import by a director through the live REST path.
+
 ## 2026-12-17 — Matthew Recker via Claude (the published test site is retired)
 
 - **What.** The test copy of the site, `https://dfpm-physics.github.io/iPREP-staging/` (repository

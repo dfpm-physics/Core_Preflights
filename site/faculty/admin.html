@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-NdtM36h1l/NGy3yRx5eTAR26ukfNUFL8heQwp2CVFkw=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-6IpEADaT073wodlBx8nhZemyCbhR7B08r0p3CTC8uNE=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Course administration · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -1031,7 +1031,7 @@
       btn.disabled = true;
       st.style.color = 'var(--muted)'; st.textContent = 'Importing…';
 
-      const { error, counts, invisible, dropped, reactivated, moved, auditWarning } = await R.commitRoster(
+      const { error, counts, invisible, notUpdated, dropped, reactivated, moved, auditWarning } = await R.commitRoster(
         ctx, staged.fresh, staged.conflicts,
         { departing: removing, returning: staged.returning, moves: staged.moves },
         { filename: staged.filename, rowsInFile: staged.summary.inFile,
@@ -1059,7 +1059,13 @@
       // Straight into provisioning rather than leaving a button for it. An imported roster with no
       // logins is a roster nobody can use, and the second step was easy to walk away from — see
       // autoProvision().
-      await autoProvision(`✓ ${counts.students_created} added, ${counts.students_updated} updated`);
+      // The import's own notes go in this line too: clearImport() above has just emptied the box the
+      // status was written in, so this is the line that stays on screen.
+      await autoProvision(`✓ ${counts.students_created} added, ${counts.students_updated} updated`
+        + (invisible ? ` · ${invisible} of the new students already had a record from another course and were `
+                     + `enrolled without changing it` : '')
+        + (notUpdated?.length ? ` · ⚠ ${notUpdated.length} returning cadet(s) marked “Use the file” kept their old `
+                              + `details: ${notUpdated.map(n => `${n.student_id} (${n.reason})`).join('; ')}` : ''));
     }
 
     /* ── Add one cadet ────────────────────────────────────────────────────────
@@ -1073,9 +1079,9 @@
      *   TYPE A NEW ONE         — the transfer nobody has a record for. Both writes happen.
      *
      * A cadet the search cannot see (they only ever took somebody else's course — see
-     * searchStudents' header on RLS) is still reachable through the second path: the upsert keys
-     * on the cadet ID, which is a primary key, so it merges onto their existing record rather than
-     * creating a second one.
+     * searchStudents' header on RLS) is still reachable through the second path: the insert skips
+     * a cadet ID that already exists (a primary key), so it merges onto their existing record rather
+     * than creating a second one.
      */
     function wireAddStudentModal() {
       const m = document.getElementById('add-stu-modal');

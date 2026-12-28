@@ -152,9 +152,9 @@ export function updateStudentSection(enrollmentId, sectionId) {
  * keeps the two courses' work from colliding. Adding an existing cadet to a second course MERGES:
  * it enrolls the record that is already there and leaves the person untouched.
  *
- * That is not a new property of this function — `commitRoster()` has always upserted people on
- * `student_id` with `ignoreDuplicates` for the same reason. It is stated here because this is the
- * screen where somebody will wonder.
+ * That is not a new property of this function — `commitRoster()` merges the same way, through the
+ * same insertNewPeople(), which skips a cadet ID that already exists. It is stated here because
+ * this is the screen where somebody will wonder.
  */
 
 /**
@@ -165,8 +165,8 @@ export function updateStudentSection(enrollmentId, sectionId) {
  * the caller staffs. So this returns cadets from the caller's OTHER offerings — the case the
  * picker exists for, a director who runs both courses — and returns nothing for a cadet who has
  * only ever taken somebody else's class. That cadet is not unreachable: typing their cadet ID into
- * the new-student fields still merges onto their existing record, because the upsert below keys on
- * a primary key RLS does not hide.
+ * the new-student fields still merges onto their existing record, because insertNewPeople() skips
+ * a cadet ID that already exists (a primary key RLS does not hide) and leaves the record as it is.
  *
  * @param {string} query  a name fragment or a (partial) cadet ID
  * @param {number} [limit]
@@ -186,6 +186,49 @@ export async function searchStudents(query, limit = 20) {
     .limit(limit);
   return data || [];
 }
+
+/**
+ * Create the cadets who do not exist yet, and say which ones were created. An existing cadet is left exactly as they
+ * are, also one in a course this director cannot see.
+ *
+ * A PLAIN insert that asks for nothing back, never an upsert and never `.select()`. A director who is not a site
+ * administrator may create a cadet (policy students_write), but may READ only a cadet already enrolled in a course they
+ * direct, and a new cadet is enrolled one step later. Postgres checks the read rule on new rows for ON CONFLICT and for
+ * RETURNING <column>, so `upsert(..., { ignoreDuplicates })` and `.select('student_id')` were both refused with "new
+ * row violates row-level security policy". PostgREST's own minimal read-back (`RETURNING 1`) is not checked. All three
+ * proved on staging, in rolled-back transactions (2026-12-28). A site administrator passes every rule, which is why
+ * imports worked until the first director who is not one ran an import.
+ *
+ * Without ON CONFLICT, a cadet who already exists makes the insert fail on the primary key. That is rare (the preview
+ * finds every cadet this director can see; only one they cannot see gets here), so the whole list goes in one
+ * request, and only when the key collides is it done again one cadet at a time, skipping each collision.
+ *
+ * @returns {{ error, created: Set<number> }}
+ */
+export async function insertNewPeople(people) {
+  const created = new Set();
+  if (!people.length) return { error: null, created };
+  const { error } = await db.from('students').insert(people);
+  if (!error) {
+    people.forEach(p => created.add(Number(p.student_id)));
+    return { error: null, created };
+  }
+  if (!cadetIdTaken(error)) return { error, created };
+  for (const p of people) {
+    const { error: one } = await db.from('students').insert([p]);
+    if (!one) created.add(Number(p.student_id));
+    else if (!cadetIdTaken(one)) {
+      return { error: { ...one, message: `Adding cadet ${p.student_id} failed: ${one.message}`
+                                        + (created.size ? ` ${created.size} cadet(s) before it were added but not yet `
+                                                        + `enrolled; importing the file again enrolls them.` : '') },
+               created };
+    }
+  }
+  return { error: null, created };
+}
+
+/** The insert collided with a cadet who already exists: the primary key, not the e-mail index. */
+const cadetIdTaken = (e) => e?.code === '23505' && /students_pkey/.test(`${e.message || ''} ${e.details || ''}`);
 
 /**
  * Enroll one cadet in one section of the current offering, creating the person if they are new.
@@ -210,11 +253,9 @@ export async function addStudentToOffering(ctx, { student_id, name, email, squad
   }
   if (!section_id) return { error: { message: 'Choose a section.' } };
 
-  const { data: person, error: pErr } = await db.from('students')
-    .upsert([{ student_id: sid, name: String(name || '').trim() || String(sid),
-               email: (email || '').trim() || null, squadron: (squadron || '').trim() || null }],
-            { onConflict: 'student_id', ignoreDuplicates: true })
-    .select('student_id');
+  const { created: made, error: pErr } = await insertNewPeople(
+    [{ student_id: sid, name: String(name || '').trim() || String(sid),
+       email: (email || '').trim() || null, squadron: (squadron || '').trim() || null }]);
   if (pErr) return { error: pErr };
 
   const { error: eErr } = await db.from('enrollments').upsert(
@@ -222,10 +263,10 @@ export async function addStudentToOffering(ctx, { student_id, name, email, squad
     { onConflict: 'student_id,section_id', ignoreDuplicates: true });
   if (eErr) return { error: eErr };
 
-  // Empty `person` means ON CONFLICT DO NOTHING fired: the cadet already existed, here or in a
-  // course this director cannot see. Their record was not touched, and they are now enrolled —
-  // which is the merge the header describes, and worth saying out loud on screen.
-  return { error: null, created: (person || []).length > 0 };
+  // Not in `made` means the cadet already existed, here or in a course this director cannot see.
+  // Their record was not touched, and they are now enrolled — which is the merge the header
+  // describes, and worth saying out loud on screen.
+  return { error: null, created: made.has(sid) };
 }
 
 /* ── Roster import ───────────────────────────────────────────────────────────
@@ -244,9 +285,9 @@ export async function addStudentToOffering(ctx, { student_id, name, email, squad
  * Note what this can and cannot see: RLS lets a director read a student row only through an
  * enrollment in an offering they direct (students_read_staff), so a cadet who exists in the
  * database but has never been in one of your sections comes back EMPTY here and is staged as
- * new. The upsert then updates them anyway. That is the correct outcome — the alternative is
- * showing one director another director's roster — but it means "fresh" honestly means "not
- * visible to you", and an overwrite can still touch a row you were never shown.
+ * new. insertNewPeople() then skips their cadet ID and leaves their record as it is, and the
+ * import enrolls them. That is the correct outcome — the alternative is showing one director
+ * another director's roster — but it means "fresh" honestly means "not visible to you".
  */
 export async function loadExistingStudents(studentIds) {
   const ids = [...new Set(studentIds.map(Number))];
@@ -391,14 +432,17 @@ export async function createSections(ctx, codes) {
  *
  * FIVE WRITES, IN THIS ORDER, AND THE ORDER MATTERS.
  *
- *   1. INSERT the people we do not have. Never an upsert: an insert that collides tells us
- *      the reconciliation was computed against a roster that has since changed (another
- *      director importing the same cadet in a parallel session — CORE.md §0 is a convention,
- *      not a lock). Failing loudly there is better than silently overwriting a row the
- *      operator was never shown and never approved.
+ *   1. INSERT the people we do not have, through insertNewPeople(): a plain insert, never an
+ *      upsert and never a read-back (see there for why a director may not use either). A cadet
+ *      who already exists, one in a course this director cannot see or one another director added
+ *      while this one reviewed, is skipped and left exactly as it is; step 4 still enrolls them.
  *   2. UPDATE only the conflicts explicitly resolved as `overwrite`, one statement each. A
  *      bulk upsert cannot express "these ten yes, those thirty no" without also re-writing the
- *      thirty, which is exactly the data loss `attach` exists to prevent.
+ *      thirty, which is exactly the data loss `attach` exists to prevent. It runs AFTER step 5,
+ *      not here (2026-12-28): a director who is not a site administrator may change only a cadet
+ *      enrolled in a course they direct, and a returning cadet from another course is enrolled
+ *      here only by step 4. Before, that update changed no row, with no error, and the screen
+ *      still counted it. Each update now reads back what it changed, and only that is counted.
  *   3. MOVE the enrollments the file puts in a different section, BEFORE the upsert below and not
  *      after it. The upsert keys on `(student_id, section_id)`, so once it has inserted a row in
  *      the target section the move becomes a UNIQUE violation — and if it somehow did not, the
@@ -448,22 +492,10 @@ export async function commitRoster(ctx, fresh, conflicts, plan = {}, meta = {}) 
 
   let created = 0, invisible = 0;
   if (freshPeople.length) {
-    const { data, error } = await db.from('students')
-      .upsert(freshPeople, { onConflict: 'student_id', ignoreDuplicates: true })
-      .select('student_id');
+    const { created: made, error } = await insertNewPeople(freshPeople);
     if (error) return { error };
-    created = (data || []).length;
+    created = made.size;
     invisible = freshPeople.length - created;
-  }
-
-  // 2 — the conflicts the operator chose to refresh.
-  const toOverwrite = conflicts.filter(c => c.resolution === 'overwrite');
-  for (const c of toOverwrite) {
-    const { error } = await db.from('students')
-      .update(pick(c.row)).eq('student_id', c.row.student_id);
-    if (error) {
-      return { error: { message: `Updating ${c.row.name} (${c.row.student_id}) failed: ${error.message}` } };
-    }
   }
 
   // 3 — cadets the file places in a different section. Before the upsert; see the header.
@@ -490,6 +522,21 @@ export async function commitRoster(ctx, fresh, conflicts, plan = {}, meta = {}) 
     await reactivateEnrollments((plan.returning || []).map(e => e.enrollment_id));
   if (rErr) return { error: rErr };
 
+  // 2 — the conflicts the operator chose to refresh. After the enrollments; see the header.
+  const toOverwrite = conflicts.filter(c => c.resolution === 'overwrite');
+  // A failed update (for example an e-mail another cadet already has) does not stop the import:
+  // everything above is written by then, so stopping here would skip the departures and the audit
+  // row and leave a half-applied import that the same file cannot finish. It is reported instead.
+  let updated = 0;
+  const notUpdated = [];
+  for (const c of toOverwrite) {
+    const { data, error } = await db.from('students')
+      .update(pick(c.row)).eq('student_id', c.row.student_id).select('student_id');
+    if (error) notUpdated.push({ student_id: c.row.student_id, reason: error.message });
+    else if ((data || []).length) updated += 1;
+    else notUpdated.push({ student_id: c.row.student_id, reason: 'this account may not change this cadet' });
+  }
+
   // 6 — the departures the operator confirmed, one at a time in the UI or in bulk. `dropped`,
   // never deleted: their work stays, and every other reader in the app already ignores them.
   const { dropped, error: dErr } =
@@ -503,13 +550,13 @@ export async function commitRoster(ctx, fresh, conflicts, plan = {}, meta = {}) 
   // `created` is what the database actually inserted, not what we asked it to. The two differ
   // when a "fresh" cadet already existed but was invisible to this director — RLS only exposes
   // a student through an enrollment in an offering you direct, so someone who has only ever
-  // taken another course reads as new here. ON CONFLICT DO NOTHING leaves their record intact
-  // and step 3 still enrolls them, which is exactly the `attach` outcome. Recording the attempt
+  // taken another course reads as new here. insertNewPeople() skips their cadet ID, leaving the
+  // record intact, and step 4 still enrolls them, which is exactly the `attach` outcome. Recording the attempt
   // count instead would put a number in the audit trail that never happened.
   const counts = {
     students_created: created,
-    students_updated: toOverwrite.length,
-    students_untouched: (conflicts.length - toOverwrite.length) + invisible,
+    students_updated: updated,
+    students_untouched: (conflicts.length - updated) + invisible,
     enrollments_created: enrollments.length,
   };
 
@@ -523,6 +570,8 @@ export async function commitRoster(ctx, fresh, conflicts, plan = {}, meta = {}) 
     // the file is not kept, so this sentence is the only surviving evidence that these rows
     // named another course or term and a human said take them anyway.
     meta.overrides || null,
+    notUpdated.length ? `${notUpdated.length} returning cadet(s) marked "Use the file" were not updated: `
+                      + notUpdated.map(n => `${n.student_id} (${n.reason})`).join('; ') + '.' : null,
     invisible ? `${invisible} cadet(s) already existed outside this director's visibility and `
               + `were enrolled without changing their record.` : null,
     dropped ? `${dropped} enrollment(s) dropped — on the roster but not in this file. Their `
@@ -547,7 +596,7 @@ export async function commitRoster(ctx, fresh, conflicts, plan = {}, meta = {}) 
     ...counts,
   });
 
-  return { error: null, counts, invisible, dropped, reactivated, moved,
+  return { error: null, counts, invisible, notUpdated, dropped, reactivated, moved,
            auditWarning: aErr ? aErr.message : null };
 }
 
