@@ -6,6 +6,20 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-28 — Matthew Recker via Claude (migration app/100 applied to production)
+
+- **What.** `supabase/migrations/app/100_department_ai_key.sql` was applied to production (`shzvpmlnqfmzfmuxkowi`) as
+  `postgres` (it writes to Vault), with `scripts/staging/step1_apply.py` (dry run, then `--commit`), and recorded in
+  `app.migration_ledger` (now 82 rows). The API schema cache was reloaded. It added three tables, the functions behind
+  the department key screens, and `course_ai_usage.key_source`.
+- **Why.** The course director approved the department AI key change and then typed "Yes, apply 100".
+- **Checked.** Read back on production: the ledger row; no `postgres`-owned function in `app` names anything in `app`;
+  only `service_role` may read the key and only `prep_app_owner` may write it; all 19 earlier usage rows are
+  `key_source = 'course'`; the three new tables exist and are empty; the three new functions exist.
+- **Not done.** No department key is set and no class is listed. The new `gemini-course-proxy` is not deployed and
+  `main` does not have the new pages yet: deploy the function before any class is listed. Not applied to staging.
+  Undo: `rollback/100_department_ai_key_ROLLBACK.sql`, as `postgres`.
+
 ## 2026-12-28 — Matthew Recker via Claude (a course director who is not a site administrator can import new cadets)
 
 - **What.** The roster import and the one-cadet add on Course Admin → Students now create new cadets with a plain insert
