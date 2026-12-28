@@ -1,8 +1,8 @@
-# Course AI key and the server-held tutor (staging)
+# Course AI key, the department AI key, and the server-held tutor
 
-*Written 2026-12-09, updated 2026-12-10. Everything here is built for the STAGING project (`wkibeptktbnaddfynrwr`).
-Nothing is on production. On staging, 095, 096, 097 and 098 are applied, the function is deployed, and two paid test runs are
-done (§8).*
+*Written 2026-12-09, updated 2026-12-18. 095 to 099 are applied on production, which went to v2 on 2026-12-17. §4, §5 and §8
+describe the work on the staging project (`wkibeptktbnaddfynrwr`), where two paid test runs were done. The department key
+(§3d, migration 100) is written and proved on a throwaway database; it is applied on no project yet.*
 
 **Who this is for:** the course director or an operator who runs the staging tools. **The question it answers:** how
 does a course pay for its own Gemini tutor, so a cadet needs no key of their own, and how is that tested?
@@ -30,6 +30,7 @@ parsed, not the copy in the page's URL, so a cadet who edits the URL changes not
 | Set, replace, remove the key | `set_course_ai_key`, `remove_course_ai_key` | A director of that offering, or a global admin. The key is never returned; only its last 4 characters are kept in the table |
 | Caps | `set_course_ai_caps` | Directors and global admins. Per person per month, per offering per month, per offering per day (the day cap may be empty) |
 | Status | `course_ai_key_status` | Any staff member of the offering: is a key there, its last 4, the caps, the spend so far, the grading rule |
+| The department key | `supabase/migrations/app/100_department_ai_key.sql`, `site/faculty/department-ai-key.html`, `site/js/department-ai-key.js` | One key the department pays for, and the list of classes that may use it (§3d). **Run 100 as `postgres`** |
 | Grading rule | `set_tutor_grading`, on the same tab | Directors and global admins. Four class values (§3a). Also sets the total of the class's server-held tutor assignments that have no grade yet |
 | The server's report | trigger `submission_activities_tutor_server_report` | For a slug in `tutor_bundles`, the saved report is the one in `tutor_sessions`, whatever the URL carried |
 | The key box | `site/js/faculty-ai-key.js`, on **Course Admin → AI key** (`site/faculty/admin.html`) | Write-only. A text box masked with dots and marked so browsers and password managers do not fill it (a password-type box filled itself with a saved password). It is cleared after Save. Shows the last 4 only |
@@ -138,6 +139,33 @@ falls back to "No reflection was recorded." or "No answer was recorded.", and "Y
 payload has one. This report is shorter than the tutor-written report the frozen data contract describes (§4), and
 `integrity_answer` is not in its §5 tables: both are additive, course-key only.
 
+## 3d. The department key, and which classes may use it
+
+Added 2026-12-18 (migration 100), at the course director's request. There is **one** department key, in Vault under the name
+`prep-department-ai-key`, beside the course keys. It does not replace them.
+
+| Who | Where | What they can do |
+|---|---|---|
+| Site administrator | your name → **Department AI key** | Set, replace or remove the key. Set its limit per month over all classes. Allow a class, set that class's limits, take it off the list |
+| Director of a listed class | **Course Admin → AI key** | Choose **Department key** or **This course's own key**. The limits on the department key are shown, not changed, here |
+| Director of any other class | the same tab | Only the course's own key, as before. The tab says nothing about a department key |
+
+- **Allowing a class does not switch it.** It keeps the key it has until its director chooses. Pasting a course key on the tab
+  also chooses the course key.
+- **Two budgets.** `course_ai_usage.key_source` says which key paid for each call. What the department paid never counts
+  against a course's own caps, or the other way round. On the department key four limits apply: per person, per class per
+  month, per class per day (the caps of §3, set by an administrator), and the department's month over all classes. The
+  defaults are $1, $30, $5 and $100.
+- **No silent change of payer.** If the department key is removed, a class that chose it has no tutor until an administrator
+  sets a key or its director chooses the course's own. It never falls back to the course's key by itself.
+- **Taking a class off the list** puts it back on its own key if it has one; if not, its tutor stops. The page says which
+  before it asks.
+- Every change is in `department_ai_key_events`, which administrators can read. No table holds a key.
+
+**Putting it on a project, in this order:** apply 100 as `postgres`; deploy `gemini-course-proxy`; publish the site; then set the
+key and allow classes. The function works with the database before or after 100. The older function does not know the
+department key, so no class may be allowed before the new one is deployed.
+
 ## 4. Running it on staging, in order
 
 Each step marked **ASK** changes staging or spends money. Do it only after the course director (or the operator
@@ -210,8 +238,8 @@ What that rests on:
 
 ## 7. Carrying it to the new project at cutover
 
-The rollover is now in place, on the live project (`V2-ROLLOVER-IN-PLACE.md`, 2026-12-16). 095 and 096 go across with
-the other migrations, run as `postgres`. The **key does not**: Vault secrets stay in the project they were written
+The rollover is now in place, on the live project (`V2-ROLLOVER-IN-PLACE.md`, 2026-12-16). 095, 096 and 100 go across
+with the other migrations, run as `postgres`. The **key does not**: Vault secrets stay in the project they were written
 in. `content_copy.py` copies `tutor_bundles` for the copied lessons (since 2026-12-16), and `course_offering_settings`,
 so a class's grading rule goes across with its class. It copies no other 095 table. After the rollover a director
 pastes the key again. The "Socratic test" class is
@@ -228,6 +256,9 @@ the class for an hour). The prompt cache did its job: over 90% of the prompt tok
 
 **Still not verified:**
 
+- The department key (§3d) is proved on a throwaway database with a stand-in for Vault
+  (`scripts/staging/test_department_ai_key_scratch.py`), offline (`test-department-ai-key.mjs`, `test-gemini-course-proxy.mjs`), and in a
+  local browser against a fake database. No signed-in person has used it, and no paid call has been made with it.
 - The cache-error retry is proved only against fakes (`tests/app-schema/test-gemini-course-proxy.mjs`).
 - Google's bill against our estimate. On 2026-12-10 the billing page rose by $0.47 over the afternoon. Our two rows
   for that day came to $0.11. The rest matches, by time and size, the bundle author's own live tests on the same

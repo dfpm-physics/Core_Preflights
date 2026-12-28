@@ -169,6 +169,12 @@ export const USER_MENU_LINKS = [
    * tab has a "+ Add staff" button that opens the same page with that course chosen. */
   { key: 'add-staff', label: 'Add staff', href: 'add-staff.html', icon: 'roster', emoji: '➕',
     facultyOnly: true, staffAdder: true, group: 'admin' },
+  /* Department AI key (2026-12-18, the course director): the one key the department pays for, its monthly limit, and the
+   * list of classes that may use it. Site administrators only; the gate is is_admin() in migration 100's functions. Beside
+   * Add staff, because it also hands something out to a course; what a listed class does with it is its director's
+   * choice, on Course Admin's AI key tab. */
+  { key: 'department-ai-key', label: 'Department AI key', href: 'department-ai-key.html', icon: 'settings', emoji: '🔑',
+    adminOnly: true, facultyOnly: true, group: 'admin' },
   { key: 'system',  label: 'System',  href: 'system.html',  icon: 'settings', emoji: '🛠️',
     adminOnly: true, facultyOnly: true, group: 'admin' },
   /* System health -- completion and what is currently broken, across every active course.

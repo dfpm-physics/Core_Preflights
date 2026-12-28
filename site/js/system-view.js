@@ -53,10 +53,10 @@ export const GROUPS = [
   },
   {
     key: 'ai', label: 'Tutor and AI',
-    blurb: 'Analysis runs, the course AI key, and tutor records.',
+    blurb: 'Analysis runs, the course and department AI keys, and tutor records.',
     tables: ['analysis_runs', 'analysis_reports', 'tutor_error_log', 'tutor_sessions',
-             'course_ai_keys', 'course_ai_key_events', 'course_ai_usage', 'tutor_bundles',
-             'tutor_caches'],
+             'course_ai_keys', 'course_ai_key_events', 'course_ai_usage', 'department_ai_key',
+             'course_ai_department', 'department_ai_key_events', 'tutor_bundles', 'tutor_caches'],
   },
   {
     key: 'site', label: 'Site',

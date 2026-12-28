@@ -236,7 +236,7 @@ reading reflection that is not meaningful caps effort at 2 — so at that one po
 engagement elsewhere.
 
 **One exception: a server-held tutor lesson in a class with a tutor grading rule.** Those lessons use
-the course's own AI key (**Course admin → AI key**), and their report carries two levels instead of
+the course's AI key or the department's (**Course admin → AI key**), and their report carries two levels instead of
 one: the reading and the conversation, each 0–5. Each part earns its points when its level reaches
 the floor the course director set, and nothing below it. The reflection cap applies to the reading
 part. A class with no rule keeps the effort rule above.

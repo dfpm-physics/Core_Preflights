@@ -103,6 +103,21 @@ an admin site for a web framework does. Changes there are live at once.
 The page grants nothing. Every read and write runs as you, so the database's own rules decide what
 you may change. A few tables are read-only by design, and the page says why above the list.
 
+## The department AI key
+
+The department can pay for a course's AI tutor with one key. Open the menu under your name and select **Department AI key**.
+
+1. Paste the key and select **Save key**. PREP stores it encrypted, shows only its last 4 characters, and nobody can read it back.
+2. Set the limit for all classes together, per month.
+3. Find the class and select **Allow**. Change its limits if you need to, then select **Save limits**.
+
+Allowing a class changes nothing by itself. Its director then sees a choice on **Admin → AI key**: the department key, or the
+course's own. A course you have not allowed sees only the box for its own key.
+
+**Take off the list** puts a class back on its own key, if it has one. If it has none, its tutor stops; the page tells you
+before you confirm. **Remove key** stops the tutor of every class that uses the department key until you set a new one. The
+spending shown is an estimate; the Google billing page is the record.
+
 ## Deploys
 
 The site is static, served by GitHub Pages from `main`. **Pushing to `main` changes the production

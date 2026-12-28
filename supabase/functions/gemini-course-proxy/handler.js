@@ -79,6 +79,7 @@ export const MESSAGES = {
   person_cap: 'You have reached this month\'s AI limit for this course. Tell your instructor.',
   offering_cap: 'Your course has reached this month\'s AI limit. Tell your instructor.',
   offering_day_cap: 'Your course has reached today\'s AI limit. Try again tomorrow, or tell your instructor.',
+  department_cap: 'The department has reached this month\'s AI limit. Tell your instructor.',
   session_gone: 'That conversation was not found. Reload the page to start again.',
   session_closed: 'This conversation is finished. Your report is below.',
   session_limit: 'This conversation has reached its time or length limit.',
@@ -121,14 +122,23 @@ function capProblem(g) {
   if (g.offering_day_cap_usd != null && Number(g.offering_day_usd) >= Number(g.offering_day_cap_usd)) {
     return 'offering_day_cap';
   }
+  // Sent only for a class that uses the department key (migration 100): the limit over every such class.
+  if (g.department_month_cap_usd != null && Number(g.department_month_usd) >= Number(g.department_month_cap_usd)) {
+    return 'department_cap';
+  }
   return null;
 }
+
+/** Which key pays for this class, as a column of a usage row. Before migration 100 the gate does not say, and the
+ *  table has no such column, so the row must not name it. */
+const paidBy = (g) => (g.key_source ? { key_source: g.key_source } : {});
 
 /**
  * deps = {
  *   getUser(jwt)                      -> { id, app_metadata } | null
  *   gate(authUserId, slug)            -> jsonb from app.course_ai_gate
  *   keyValue(offeringId)              -> string | null           (app.course_ai_key_value)
+ *   departmentKeyValue()              -> string | null           (app.department_ai_key_value)
  *   bundle(slug)                      -> { bundle_sha256, bundle } | null
  *   getCache(offering, sha, model)    -> row | null
  *   putCache(row)                     -> void                    (upsert)
@@ -396,10 +406,11 @@ async function turn(user, body, deps, budget) {
 // ── Google ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 async function callTutor(s, turns, bundle, g, kind, deps, budget) {
-  const key = await deps.keyValue(s.course_offering_id);
+  // The gate says which key this class uses. Never the other one when it is missing: that would spend the wrong budget.
+  const key = g.key_source === 'department' ? await deps.departmentKeyValue() : await deps.keyValue(s.course_offering_id);
   if (!key) return { ok: false, code: 'no_key' };
   const contents = renderContents(turns, bundle, s.identity_name, s.local_time);
-  let cache = await liveCache(s, bundle, key, deps, budget);
+  let cache = await liveCache(s, bundle, g, key, deps, budget);
   for (let cacheTry = 0; cacheTry < 2; cacheTry++) {
     const reqBody = cache
       ? { cachedContent: cache, contents, generationConfig: bundle.generation_config }
@@ -407,7 +418,7 @@ async function callTutor(s, turns, bundle, g, kind, deps, budget) {
         generationConfig: bundle.generation_config };
     const res = await googleCall(`${GOOGLE}/models/${bundle.model}:generateContent`, key, reqBody, deps, budget);
     const base = { course_offering_id: s.course_offering_id, auth_user_id: s.auth_user_id, session_id: s.id,
-      activity_slug: s.activity_slug, kind, charged_to: 'person', model: bundle.model };
+      activity_slug: s.activity_slug, kind, charged_to: 'person', model: bundle.model, ...paidBy(g) };
     await logLost(res, base, deps);
     if (res.skipped) return { ok: false, code: 'upstream' };   // out of time before this call: nothing more to log
     const data = res.data;
@@ -432,7 +443,7 @@ async function callTutor(s, turns, bundle, g, kind, deps, budget) {
       .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[key]');
     if (cache && [400, 403, 404].includes(res.status) && /cach/i.test(msg)) {
       await deps.killCache(s.course_offering_id, s.bundle_sha256, bundle.model);
-      cache = await liveCache(s, bundle, key, deps, budget);
+      cache = await liveCache(s, bundle, g, key, deps, budget);
       continue;
     }
     deps.log({ fn: 'gemini-course-proxy', who: s.auth_user_id, status: res.status, error: msg.slice(0, 160) });
@@ -445,7 +456,7 @@ async function callTutor(s, turns, bundle, g, kind, deps, budget) {
 }
 
 /** The live cache name for this offering, bundle and model, making one if needed; null if making one fails. */
-async function liveCache(s, bundle, key, deps, budget) {
+async function liveCache(s, bundle, g, key, deps, budget) {
   const now = deps.now();
   const row = await deps.getCache(s.course_offering_id, s.bundle_sha256, bundle.model);
   if (row && !row.is_dead && new Date(row.expire_time).getTime() - now.getTime() > LIMITS.cacheReuseMarginMs) {
@@ -458,7 +469,7 @@ async function liveCache(s, bundle, key, deps, budget) {
     ttl: `${LIMITS.cacheTtlSec}s`,
   }, deps, budget);
   await logLost(res, { course_offering_id: s.course_offering_id, auth_user_id: s.auth_user_id, session_id: s.id,
-    activity_slug: s.activity_slug, kind: 'cache_create', charged_to: 'offering', model: bundle.model }, deps);
+    activity_slug: s.activity_slug, kind: 'cache_create', charged_to: 'offering', model: bundle.model, ...paidBy(g) }, deps);
   if (res.skipped) return null;
   const d = res.data || {};
   const tokens = d.usageMetadata && Number.isFinite(d.usageMetadata.totalTokenCount)
@@ -466,7 +477,7 @@ async function liveCache(s, bundle, key, deps, budget) {
   // Cache cost goes to the offering, not the cadet who happened to start the hour.
   await deps.logUsage({
     course_offering_id: s.course_offering_id, auth_user_id: s.auth_user_id, session_id: s.id,
-    activity_slug: s.activity_slug, kind: 'cache_create', charged_to: 'offering', model: bundle.model,
+    activity_slug: s.activity_slug, kind: 'cache_create', charged_to: 'offering', model: bundle.model, ...paidBy(g),
     model_version: null, http_status: res.status, prompt_tokens: tokens, cached_tokens: null, output_tokens: null,
     thoughts_tokens: null, cache_ttl_sec: res.status === 200 ? LIMITS.cacheTtlSec : null,
     est_cost_usd: res.status === 200 ? round6(cacheCost(tokens ?? 0, LIMITS.cacheTtlSec, bundle.model, now))

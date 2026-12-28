@@ -6,6 +6,10 @@
 // site/gemini-course/ use it through the gemini-course-proxy edge function, for enrolled cadets and staff of this
 // offering only, up to the monthly caps set here.
 //
+// THE DEPARTMENT KEY (migration 100). A site administrator holds one department key and lists the classes that may use it
+// (site/faculty/department-ai-key.html). For a listed class this tab first asks which key pays: the department's, or
+// the course's own. A class that is not listed gets `department: null` from the database and sees only its own key.
+//
 // Every value shown here comes from course_ai_key_status, which returns presence, last 4, caps, the month's
 // ESTIMATED spend and the class's tutor grading rule, and never the key or its Vault id.
 //
@@ -37,6 +41,39 @@ export function statusLines(s) {
   ];
 }
 
+/** Which key the cards show as chosen: 'department' or 'course'. Before migration 100 the answer is always 'course'. */
+export const keySource = (s) => (s && s.department && s.key_source === 'department' ? 'department' : 'course');
+
+/** What the department key means for this class. Limits are set by an administrator, so they are text, not boxes. */
+export function departmentLines(d) {
+  if (!d) return [];
+  return [
+    d.in_use && !d.ready
+      ? 'The department has no AI key right now, so the tutor does not work. Tell a site administrator, or choose this course\'s own key.'
+      : d.in_use ? 'The department pays for this course\'s tutor. You do not need a key.'
+        : 'The department can pay for this course\'s tutor.',
+    `Limits per calendar month (UTC): ${money(d.person_month_cap_usd)} per person, ${money(d.offering_month_cap_usd)} for the course`
+      + (d.offering_day_cap_usd == null ? '.' : `, and ${money(d.offering_day_cap_usd)} per day for the course.`)
+      + ' A site administrator sets them.',
+    `Estimated spend on the department key: ${money(d.offering_month_usd)} this month, ${money(d.offering_day_usd)} today.`,
+  ];
+}
+
+/** The two cards, for a class on the department's list. `shown` is the card the page shows as picked. */
+export function sourceCardsHtml(s, shown, manage) {
+  const d = s.department;
+  if (!d) return '';
+  const deptOff = !d.ready && !d.in_use;
+  const card = (src, title, body, off) => `
+      <button type="button" class="choice-card${shown === src ? ' selected' : ''}${off ? ' is-off' : ''}" data-key-source="${src}"
+        aria-pressed="${shown === src}"${off || !manage ? ' disabled' : ''}>
+        <span class="choice-title">${title}</span><span class="choice-body">${body}</span></button>`;
+  return `<div class="choice-grid" id="key-source" style="margin:12px 0 4px">
+      ${card('department', 'Department key', deptOff ? 'The department has no AI key yet.' : 'The department pays, up to the limits it set.', deptOff)}
+      ${card('course', 'This course\'s own key', 'This course pays, with a key you enter here.', false)}
+    </div>`;
+}
+
 export function ruleLines(rule) {
   if (!rule) {
     return ['No tutor grading rule is set. A tutor report is graded on the one effort level: 3 to 5 earns the '
@@ -50,7 +87,7 @@ export function ruleLines(rule) {
   ];
 }
 
-export async function renderAiKeyPanel(panel, { db, offeringId, esc }) {
+export async function renderAiKeyPanel(panel, { db, offeringId, esc, show = null }) {
   panel.innerHTML = `<div class="center-load"><span class="spinner"></span><span>Loading…</span></div>`;
   const { data: s, error } = await db.rpc('course_ai_key_status', { p_offering: offeringId });
   if (error) {
@@ -58,14 +95,19 @@ export async function renderAiKeyPanel(panel, { db, offeringId, esc }) {
     return;
   }
   const manage = !!s.may_manage;
+  // `show` is the card a director just opened to enter a key, before anything is saved. The class changes only on Save.
+  const current = keySource(s), shown = show || current, own = shown === 'course';
   panel.innerHTML = `
     <div class="card" id="aikey-card">
       <div class="card-title">Course AI key</div>
-      <div class="card-meta">One paid Gemini API key for this course offering. Cadets and staff of this course use it
+      ${s.department ? `<div class="card-meta" style="margin-bottom:0">Choose which key pays for this course's tutor. Cadets and staff need no key of
+        their own.</div>${sourceCardsHtml(s, shown, manage)}` : ''}
+      ${own ? `<div class="card-meta">One paid Gemini API key for this course offering. Cadets and staff of this course use it
         through the course-key tutor pages, so they need no key of their own. The key is stored encrypted on the server.
-        Nobody can read it back, including you: this box only sets, replaces or removes it.</div>
-      <div id="aikey-status" style="margin-top:10px">${statusLines(s).map((l) => `<div>${esc(l)}</div>`).join('')}</div>
-      ${manage ? `
+        Nobody can read it back, including you: this box only sets, replaces or removes it.</div>` : ''}
+      <div id="aikey-status" style="margin-top:10px">${(own ? statusLines(s) : departmentLines(s.department)).map((l) => `<div>${esc(l)}</div>`).join('')}</div>
+      ${own && current === 'department' ? '<div class="card-meta" id="aikey-pending" style="margin:10px 0 0">This course stays on the department key until you save a key here.</div>' : ''}
+      ${manage && own ? `
       <div style="margin-top:14px">
         <label for="aikey-input" class="field-label">${s.present ? 'Replace the key' : 'Paste the key'}</label>
         <div class="row wrap" style="gap:10px;align-items:center">
@@ -89,7 +131,7 @@ export async function renderAiKeyPanel(panel, { db, offeringId, esc }) {
           <label>Course, per day <input id="cap-day" type="number" min="0" step="0.5" style="width:90px" value="${esc(s.offering_day_cap_usd ?? '')}" placeholder="none"></label>
           <button class="btn btn-secondary" id="cap-save">Save caps</button>
         </div>
-      </div>` : ''}` : `<div class="card-meta" style="margin-top:10px">Only a director of this course can change the key.</div>`}
+      </div>` : ''}` : manage ? '' : `<div class="card-meta" style="margin-top:10px">Only a director of this course can change the key.</div>`}
       <div id="aikey-msg" style="margin-top:10px;font-size:0.9em"></div>
     </div>
     <div class="card" id="grading-card" style="margin-top:16px">
@@ -120,7 +162,19 @@ export async function renderAiKeyPanel(panel, { db, offeringId, esc }) {
     el.textContent = t;
     el.style.color = bad ? 'var(--danger, #d1242f)' : '';
   };
-  const again = () => renderAiKeyPanel(panel, { db, offeringId, esc });
+  const again = (opts = {}) => renderAiKeyPanel(panel, { db, offeringId, esc, ...opts });
+
+  panel.querySelectorAll('[data-key-source]').forEach((b) => b.addEventListener('click', async () => {
+    const to = b.dataset.keySource;
+    if (to === shown) return;
+    // No own key yet: open the box first. Nothing changes until a key is saved there.
+    if (to === current || (to === 'course' && !s.present)) { await again({ show: to }); return; }
+    msg('Saving…');
+    const { error: e } = await db.rpc('set_course_ai_key_source', { p_offering: offeringId, p_source: to });
+    if (e) { msg(errorText(e), true); return; }
+    await again();
+    panel.querySelector('#aikey-msg').textContent = to === 'department' ? 'Saved. The department key pays now.' : 'Saved. This course\'s own key pays now.';
+  }));
 
   panel.querySelector('#aikey-save')?.addEventListener('click', async () => {
     const input = panel.querySelector('#aikey-input');
@@ -134,7 +188,9 @@ export async function renderAiKeyPanel(panel, { db, offeringId, esc }) {
     panel.querySelector('#aikey-msg').textContent = 'Saved. Only the last 4 characters are shown.';
   });
   panel.querySelector('#aikey-remove')?.addEventListener('click', async () => {
-    if (!window.confirm('Remove the course AI key? The course-key tutor pages stop working for this course until a key is set again.')) return;
+    if (!window.confirm(current === 'department'
+      ? 'Remove the course AI key? The department key still pays, so the tutor keeps working.'
+      : 'Remove the course AI key? The course-key tutor pages stop working for this course until a key is set again.')) return;
     const { error: e } = await db.rpc('remove_course_ai_key', { p_offering: offeringId });
     if (e) { msg(errorText(e), true); return; }
     await again();

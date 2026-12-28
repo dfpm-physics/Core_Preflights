@@ -6,6 +6,26 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-18 — Matthew Recker via Claude (a department AI key, and the classes that may use it)
+
+- **What.** The department can now pay for a class's AI tutor with one key. A site administrator sets the key, its
+  monthly limit, and the list of classes that may use it, on a new page (your name → **Department AI key**,
+  `site/faculty/department-ai-key.html`). The director of a listed class chooses, on **Course Admin → AI key**, the
+  department key or the course's own key. A class that is not listed sees only the box for its own key, as before.
+- **Why.** The course director's request: "allow classes to be funded with a department API key. This will be managed by
+  admins who will be able to authorize specific classes to use the department API key."
+- **How.** Migration `app/100_department_ai_key.sql` (run as `postgres`, with a rollback): the key in Vault, three tables, the
+  functions behind both screens, and `course_ai_usage.key_source`, which records which key paid so the two budgets never
+  mix. `gemini-course-proxy` uses the key the database names and stops at the department's limit. It never changes payer by
+  itself: with the department key removed, a class that chose it stops until somebody chooses.
+- **Checked.** On a throwaway database with a stand-in for Vault, `test_department_ai_key_scratch.py`: 95 passed, 0 failed,
+  with the rollback and a second apply giving identical schemas. Offline: the new `test-department-ai-key.mjs` and a new section in
+  `test-gemini-course-proxy.mjs`. Both screens in a local browser against a fake database.
+- **Not done.** Migration 100 is applied on no shared database, the edge function is not deployed, and no paid call was
+  made. The order is in `docs/operations/COURSE-AI-KEY.md` §3d: the migration, the function, the site, then the key and the
+  list. `site/js/db-schema.js` was generated from the throwaway database, so its check against staging fails until
+  staging has 100.
+
 ## 2026-12-17 — Matthew Recker via Claude (the published test site is retired)
 
 - **What.** The test copy of the site, `https://dfpm-physics.github.io/iPREP-staging/` (repository

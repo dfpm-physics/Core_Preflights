@@ -10,7 +10,7 @@
 //
 // tests/app-schema/test-db-schema.mjs fails when this file drifts from staging.
 //
-// Source: scripts/app/gen_db_schema.py · schema `app` · 56 tables
+// Source: scripts/app/gen_db_schema.py · schema `app` · 59 tables
 // Shape per table: { name, comment, rls, primaryKey[], labelColumn, columns[], foreignKeys[],
 //                    enums{col:[values]}, policyCommands[], writable }
 //
@@ -1608,6 +1608,123 @@ export const DB_SCHEMA = {
       "policyCommands": [],
       "writable": false
     },
+    "course_ai_department": {
+      "name": "course_ai_department",
+      "comment": "The classes that may use the department AI key, one row each. in_use is the class director's choice. The limits apply to that class on the department key, and only an administrator sets them. Migration 100.",
+      "rls": true,
+      "primaryKey": [
+        "course_offering_id"
+      ],
+      "labelColumn": "course_offering_id",
+      "columns": [
+        {
+          "name": "course_offering_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "in_use",
+          "type": "boolean",
+          "udt": "bool",
+          "nullable": false,
+          "default": "false",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "person_month_cap_usd",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": false,
+          "default": "1.00",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "offering_month_cap_usd",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": false,
+          "default": "30.00",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "offering_day_cap_usd",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": true,
+          "default": "5.00",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "allowed_by",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "allowed_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "course_ai_department_course_offering_id_fkey",
+          "columns": [
+            "course_offering_id"
+          ],
+          "refTable": "course_offerings",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "enums": {},
+      "policyCommands": [
+        "SELECT"
+      ],
+      "writable": false
+    },
     "course_ai_key_events": {
       "name": "course_ai_key_events",
       "comment": "Append-only: who set, replaced or removed a course AI key, or changed its caps or the tutor grading rule. Last 4 characters only. Migration 095.",
@@ -2031,6 +2148,17 @@ export const DB_SCHEMA = {
           "generated": false,
           "comment": null,
           "pk": false
+        },
+        {
+          "name": "key_source",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": "'course'::text",
+          "maxLength": null,
+          "generated": false,
+          "comment": "Which key paid: the course's own, or the department's. Migration 100.",
+          "pk": false
         }
       ],
       "foreignKeys": [
@@ -2050,6 +2178,10 @@ export const DB_SCHEMA = {
         "charged_to": [
           "person",
           "offering"
+        ],
+        "key_source": [
+          "course",
+          "department"
         ],
         "kind": [
           "turn",
@@ -2651,6 +2783,206 @@ export const DB_SCHEMA = {
           "staff_reset_done",
           "staff_login_created",
           "student_login_created"
+        ]
+      },
+      "policyCommands": [
+        "SELECT"
+      ],
+      "writable": false
+    },
+    "department_ai_key": {
+      "name": "department_ai_key",
+      "comment": "The department's AI key: one row at most. The key itself is in Vault, under the name prep-department-ai-key; this row holds the last 4 characters and the monthly limit in USD over every class that uses it. Migration 100.",
+      "rls": true,
+      "primaryKey": [
+        "id"
+      ],
+      "labelColumn": "id",
+      "columns": [
+        {
+          "name": "id",
+          "type": "boolean",
+          "udt": "bool",
+          "nullable": false,
+          "default": "true",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "provider",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": "'gemini'::text",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "last4",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "month_cap_usd",
+          "type": "numeric",
+          "udt": "numeric",
+          "nullable": false,
+          "default": "100.00",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "set_by",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "set_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        }
+      ],
+      "foreignKeys": [],
+      "enums": {},
+      "policyCommands": [
+        "SELECT"
+      ],
+      "writable": false
+    },
+    "department_ai_key_events": {
+      "name": "department_ai_key_events",
+      "comment": "Append-only: who changed the department AI key, its limit or its list of classes, and each class's choice of key. Last 4 characters only. Migration 100.",
+      "rls": true,
+      "primaryKey": [
+        "id"
+      ],
+      "labelColumn": "event",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "udt": "int8",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": true,
+          "comment": null,
+          "pk": true
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "udt": "text",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "course_offering_id",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "last4",
+          "type": "text",
+          "udt": "text",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "detail",
+          "type": "jsonb",
+          "udt": "jsonb",
+          "nullable": true,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "actor",
+          "type": "uuid",
+          "udt": "uuid",
+          "nullable": false,
+          "default": null,
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        },
+        {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "udt": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "maxLength": null,
+          "generated": false,
+          "comment": null,
+          "pk": false
+        }
+      ],
+      "foreignKeys": [],
+      "enums": {
+        "event": [
+          "key_set",
+          "key_replaced",
+          "key_removed",
+          "cap_set",
+          "class_listed",
+          "class_limits_set",
+          "class_removed",
+          "class_chose_department",
+          "class_chose_own"
         ]
       },
       "policyCommands": [

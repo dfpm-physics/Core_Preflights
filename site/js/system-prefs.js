@@ -120,8 +120,13 @@ export const CURATED_COLUMNS = {
   course_ai_keys:        ['course_offering_id', 'provider', 'last4', 'person_month_cap_usd', 'offering_month_cap_usd',
                           'offering_day_cap_usd', 'set_at'],
   course_ai_key_events:  ['course_offering_id', 'event', 'last4', 'actor', 'at'],
-  course_ai_usage:       ['at', 'course_offering_id', 'activity_slug', 'kind', 'charged_to', 'model', 'http_status',
+  course_ai_usage:       ['at', 'course_offering_id', 'activity_slug', 'kind', 'charged_to', 'key_source', 'model', 'http_status',
                           'est_cost_usd'],
+  // The department AI key, its list of classes and its log (migration 100).
+  department_ai_key:     ['provider', 'last4', 'month_cap_usd', 'set_at'],
+  course_ai_department:  ['course_offering_id', 'in_use', 'person_month_cap_usd', 'offering_month_cap_usd',
+                          'offering_day_cap_usd', 'allowed_at'],
+  department_ai_key_events: ['event', 'course_offering_id', 'last4', 'actor', 'at'],
   tutor_bundles:         ['activity_slug', 'lesson', 'bundle_sha256', 'uploaded_at'],
   tutor_caches:          ['course_offering_id', 'model', 'expire_time', 'is_dead'],
   // Migration 098: a tutor lesson's study file. Never its text: it holds the worked answers.
@@ -236,6 +241,10 @@ export const DEFAULT_HIDDEN_TABLES = new Set([
   'tutor_bundles',
   'tutor_caches',
   'tutor_sessions',
+  // Migration 100: the department AI key's tables. The Department AI key page is where they are used.
+  'department_ai_key',
+  'course_ai_department',
+  'department_ai_key_events',
   // Migration 098: no browser session may read it at all; a cadet gets the file only through get_study_file.
   'study_files',
 ]);

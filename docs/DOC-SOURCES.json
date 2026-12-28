@@ -95,7 +95,7 @@
       "doc": "site/help/instructor-grading.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-18",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -135,14 +135,15 @@
       "doc": "site/help/admin-system-operations.md",
       "kind": "help",
       "tier": "admin",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-18",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
         "docs/operations/SYSTEM_GUIDE.md",
         "site/js/term-days.js",
         "site/faculty/system.html",
-        "site/js/system-view.js"
+        "site/js/system-view.js",
+        "site/js/department-ai-key.js"
       ],
       "note": "Summarises the shared-state rules and the operating contract. Must never contain what SYSTEM_GUIDE.md may contain — help docs are public at every tier."
     },
@@ -270,7 +271,7 @@
       "doc": "site/help/director-assignment-setup.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-18",
       "sources": [
         "site/js/documentation-box.js",
         "site/faculty/items.html",
@@ -328,7 +329,7 @@
       "doc": "site/help/instructor-accounts.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-18",
       "sources": [
         "site/faculty/student.html",
         ".ai/instructions/PROJECT.md",
@@ -496,7 +497,7 @@
       "doc": "docs/operations/COURSE-AI-KEY.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-18",
       "sources": [
         "supabase/migrations/app/095_course_ai_key.sql",
         "supabase/functions/gemini-course-proxy/handler.js",
@@ -517,9 +518,11 @@
         "site/css/course-tutor.css",
         "supabase/migrations/app/097_put_tutor_bundle.sql",
         "site/js/tutor-lesson.js",
-        "site/js/tutor-setup-file.js"
+        "site/js/tutor-setup-file.js",
+        "supabase/migrations/app/100_department_ai_key.sql",
+        "site/js/department-ai-key.js"
       ],
-      "note": "The runbook for the course AI key and the server-held tutor on staging. The migration owns section 2's roles and section 3's default caps; tutor.js owns the price table section 3 cites; handler.js owns the refusal rules and the retry behaviour; course-tutor.js owns the button names quoted in the tester instructions of section 5, so a renamed button makes section 5 wrong; the two staging scripts and deploy_functions.py own the commands in section 4; the cutover plan owns section 7's claim that every missing migration is applied in number order and that content_copy.py copies none of these tables, while content_copy.py copies course_offering_settings, which now carries the tutor grading rule. schema.js (tutorRulePoints, displayPoints) and the submit page own the grading-rule display that section 8 describes."
+      "note": "Section 3d (2026-12-18) is the department key: migration 100 owns its rules and default limits, department-ai-key.js the administrator's page. The runbook for the course AI key and the server-held tutor on staging. The migration owns section 2's roles and section 3's default caps; tutor.js owns the price table section 3 cites; handler.js owns the refusal rules and the retry behaviour; course-tutor.js owns the button names quoted in the tester instructions of section 5, so a renamed button makes section 5 wrong; the two staging scripts and deploy_functions.py own the commands in section 4; the cutover plan owns section 7's claim that every missing migration is applied in number order and that content_copy.py copies none of these tables, while content_copy.py copies course_offering_settings, which now carries the tutor grading rule. schema.js (tutorRulePoints, displayPoints) and the submit page own the grading-rule display that section 8 describes."
     },
     {
       "doc": "docs/operations/PUBLISH-ARTIFACT.md",
@@ -668,7 +671,7 @@
       "doc": "docs/operations/V2-ROLLOVER-IN-PLACE.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-16",
+      "reviewed": "2026-12-18",
       "sources": [
         ".ai/instructions/CORE.md",
         "docs/operations/V2-PAID-PROJECT-CUTOVER.md",

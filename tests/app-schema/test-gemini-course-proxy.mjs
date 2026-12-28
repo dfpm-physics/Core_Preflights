@@ -46,12 +46,13 @@ const BUNDLE = {
     hard_cap_tutor_turns: 40 },
 };
 const SHA = 'a'.repeat(64);
+const DEPT_KEY = 'invented-department-key-not-real-0000';
 
 function world({ gate, spend = {} } = {}) {
   const t0 = new Date('2026-12-10T14:00:00Z');
   const w = {
     clock: t0, sessions: [], caches: [], usage: [], logs: [], calls: [], cacheCalls: 0, replies: [],
-    googleStatus: [], gateCalls: 0,
+    googleStatus: [], gateCalls: 0, askedFor: [],
   };
   const g = gate || {
     status: 'ok', course_offering_id: OFF, assignment_offering_id: AO, role: 'student', student_id: 3009999001,
@@ -63,7 +64,8 @@ function world({ gate, spend = {} } = {}) {
       : jwt === 'other' ? { id: OTHER, app_metadata: {} }
       : jwt === 'rotate' ? { id: UID, app_metadata: { must_change_password: true } } : null),
     gate: async (uid) => { w.gateCalls++; return uid === OTHER ? { status: 'not_member' } : g; },
-    keyValue: async () => KEY,
+    keyValue: async () => { w.askedFor.push('course'); return KEY; },
+    departmentKeyValue: async () => { w.askedFor.push('department'); return w.noDepartmentKey ? null : DEPT_KEY; },
     bundle: async (slug) => (slug === SLUG ? { bundle_sha256: SHA, bundle: BUNDLE } : null),
     getCache: async () => w.caches[w.caches.length - 1] || null,
     putCache: async (row) => { w.caches.push(row); },
@@ -162,6 +164,48 @@ section('start, cache, key handling');
 
   const again = await call(w, 'start', { slug: SLUG, local_time: 'x' });
   check('start again resumes, no new call', again.j.resumed === true && w.calls.length === 2);
+}
+
+section('which key pays (migration 100)');
+{
+  const old = world();
+  await call(old, 'start', { slug: SLUG, local_time: 't' });
+  eq('a database before 100: the course key, and no new column in a usage row',
+    [old.askedFor, old.usage.some((u) => 'key_source' in u)], [['course'], false]);
+
+  const own = world({ spend: { key_source: 'course' } });
+  await call(own, 'start', { slug: SLUG, local_time: 't' });
+  eq('the course key: only that key is read, and every row says so',
+    [own.askedFor, own.usage.map((u) => u.key_source)], [['course'], ['course', 'course']]);
+
+  const dep = { key_source: 'department', department_month_cap_usd: 100, department_month_usd: 3 };
+  const w = world({ spend: dep });
+  const r = await call(w, 'start', { slug: SLUG, local_time: 't' });
+  eq('the department key: only that key is read', w.askedFor, ['department']);
+  check('...and it is the key Google gets, for the cache and the turn',
+    w.calls.length === 2 && w.calls.every((c) => c.init.headers['x-goog-api-key'] === DEPT_KEY));
+  eq('...and every usage row says who paid', w.usage.map((u) => u.key_source), ['department', 'department']);
+  check('the department key is in no response, log, usage row or stored session',
+    ![r.text, ...w.logs, JSON.stringify(w.usage), JSON.stringify(w.sessions)].some((t) => t.includes(DEPT_KEY)));
+
+  const lost = world({ spend: dep });
+  lost.googleStatus = [0, 200];
+  await call(lost, 'start', { slug: SLUG, local_time: 't' });
+  check('a timed-out call is charged to the same key', lost.usage.length === 3 && lost.usage.every((u) => u.key_source === 'department'),
+    JSON.stringify(lost.usage));
+
+  const none = world({ spend: dep });
+  none.noDepartmentKey = true;
+  const n = await call(none, 'start', { slug: SLUG, local_time: 't' });
+  eq('no department key: refused, and the course key is never tried', [n.j.code, none.askedFor, none.calls.length], ['no_key', ['department'], 0]);
+
+  const full = world({ spend: { ...dep, department_month_usd: 100 } });
+  const f = await call(full, 'start', { slug: SLUG, local_time: 't' });
+  eq('the department limit stops it before Google', [f.j.code, full.calls.length], ['department_cap', 0]);
+  check('...and says whose limit it is', f.j.error.includes('department'));
+  eq('the status call reports it too', (await call(full, 'status', { slug: SLUG })).j.cap, 'department_cap');
+  eq('a course on its own key has no department limit',
+    (await call(world({ spend: { key_source: 'course' } }), 'status', { slug: SLUG })).j.cap, null);
 }
 
 section('a turn');

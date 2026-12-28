@@ -351,7 +351,8 @@ async function check() {
   if (res.cap) {
     const m = { person_cap: 'You have reached this month\'s AI limit for this course.',
       offering_cap: 'Your course has reached this month\'s AI limit.',
-      offering_day_cap: 'Your course has reached today\'s AI limit.' };
+      offering_day_cap: 'Your course has reached today\'s AI limit.',
+      department_cap: 'The department has reached this month\'s AI limit.' };
     setConn('unavailable', 'Limit reached', `${m[res.cap]} Tell your instructor.`);
   } else {
     setConn('ok', 'Ready — your course tutor');

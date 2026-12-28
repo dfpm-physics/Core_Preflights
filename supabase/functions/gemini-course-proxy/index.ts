@@ -7,7 +7,8 @@ import { handle } from "./handler.js";
 // this file only builds the service-role client and maps each database step to one query.
 //
 // The service-role client reads and writes only the tables migration 094 made for this function, and calls
-// app.course_ai_gate and app.course_ai_key_value, whose EXECUTE is service_role only. The key value is held in a
+// app.course_ai_gate, app.course_ai_key_value and app.department_ai_key_value (migration 100, called only when the gate
+// says the class uses the department key), whose EXECUTE is service_role only. The key value is held in a
 // local variable for one request and goes to Google in one header. It is never logged and never returned.
 //
 // Deploy: scripts/staging/deploy_functions.py --only gemini-course-proxy (verify_jwt true). Needs migration 094.
@@ -32,6 +33,7 @@ const deps = {
     must(await admin.rpc("course_ai_gate", { p_auth_user: uid, p_slug: slug })),
   keyValue: async (offering: string) =>
     must(await admin.rpc("course_ai_key_value", { p_offering: offering })) as string | null,
+  departmentKeyValue: async () => must(await admin.rpc("department_ai_key_value")) as string | null,
   bundle: async (slug: string) =>
     must(await admin.from("tutor_bundles").select("bundle_sha256, bundle").eq("activity_slug", slug).maybeSingle()),
   getCache: async (offering: string, sha: string, model: string) =>

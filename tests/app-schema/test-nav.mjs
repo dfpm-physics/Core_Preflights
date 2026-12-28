@@ -101,10 +101,11 @@ const STUDENT = { role: 'student', studentRow: { name: 'S' } };
 // Add staff (2026-12-10) opens the administration group: a site administrator, or a director of any course.
 eq('the dropdown holds Account, Help, Artifacts, Tutor errors, Courses and terms, Add staff, System and System health',
    USER_MENU_LINKS.map(l => l.key),
-   ['account', 'help', 'artifacts', 'tutor-errors', 'terms', 'add-staff', 'system', 'health']);
+   ['account', 'help', 'artifacts', 'tutor-errors', 'terms', 'add-staff', 'department-ai-key', 'system', 'health']);
 check('System carries the global-admin gate', USER_MENU_LINKS.find(l => l.key === 'system').adminOnly === true);
-eq('a global admin sees Add staff, System and System health', menuKeys(ADMIN),
-   ['account', 'help', 'artifacts', 'tutor-errors', 'terms', 'add-staff', 'system', 'health']);
+eq('a global admin sees Add staff, Department AI key, System and System health', menuKeys(ADMIN),
+   ['account', 'help', 'artifacts', 'tutor-errors', 'terms', 'add-staff', 'department-ai-key', 'system', 'health']);
+check('Department AI key carries the global-admin gate', USER_MENU_LINKS.find(l => l.key === 'department-ai-key').adminOnly === true);
 const STAFF_ONLY = ['account', 'help', 'artifacts', 'tutor-errors', 'terms'];  // facultyOnly entries; Courses and terms since 091
 eq('a plain instructor does NOT see System', menuKeys(FACULTY), STAFF_ONLY);
 // A director is the case the split exists for: full authority over one course, none over the
@@ -119,7 +120,7 @@ eq('a director of ANOTHER course sees Add staff, not System health',
 eq('an instructor of a course does not see Add staff',
    menuKeys({ ...FACULTY, courses: [{ offeringId: 'o1', role: 'instructor' }] }), STAFF_ONLY);
 check('one rule goes above the administration group, and only above its first entry shown',
-   USER_MENU_LINKS.filter(l => l.group === 'admin').map(l => l.key).join() === 'add-staff,system,health');
+   USER_MENU_LINKS.filter(l => l.group === 'admin').map(l => l.key).join() === 'add-staff,department-ai-key,system,health');
 eq('a student sees nothing faculty-only', menuKeys(STUDENT), ['account', 'help']);
 
 // Same href check as the bar's, split by where the target lives. Both halves matter: a bare

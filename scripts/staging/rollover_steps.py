@@ -5,14 +5,14 @@ rollover_rehearse.py runs these steps on a throwaway database; `print` turns the
 course director runs on the live project. So the order rehearsed is the order run.
 
 The order keeps the step 1 runbook for 024 to 043 (STEP1-TOOLS.md, step1_rehearse.py), with the path backfill after
-043, then applies every later file in number order. 023 was held back from step 1 and goes in with the rest. 095 and 096
+043, then applies every later file in number order. 023 was held back from step 1 and goes in with the rest. 095, 096 and 100
 run as `postgres` (they use Vault); every other file runs as prep_app_owner. Each phase is recorded in
 app.migration_ledger.
 
   py -3.14 scripts/staging/rollover_steps.py list
   py -3.14 scripts/staging/rollover_steps.py print --ref <ref> [--pg-url-env PROD_PG_URL] [--work C:\\prep-rollover]
 Every command connects with the ONE postgres URL in the variable named by --pg-url-env (typed at a hidden prompt, never
-saved), and runs as prep_app_owner through --set-role, except 095 and 096. When --ref is not the live project, the
+saved), and runs as prep_app_owner through --set-role, except 095, 096 and 100. When --ref is not the live project, the
 commands name it as a dress-rehearsal project (--rehearsal-ref) instead of passing --allow-production-write.
 Touches no database.
 """
@@ -25,7 +25,7 @@ sys.path.insert(0, str(HERE))
 import install_staging as ins  # noqa: E402
 
 PRODUCTION_REF = "shzvpmlnqfmzfmuxkowi"
-POSTGRES_FILES = ("095", "096")
+POSTGRES_FILES = ("095", "096", "100")
 TRAINING_UPDATE = ("UPDATE app.course_offerings co SET is_active = false FROM app.courses c, app.terms t "
                    "WHERE c.id = co.course_id AND t.id = co.term_id AND c.code = 'phys-215' "
                    "AND t.code = 'training-fall-2026'")
