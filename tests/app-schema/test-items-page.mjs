@@ -90,7 +90,11 @@ section('a new assignment opens short, and the rare fields sit under Advanced se
 
 section('the rules the page keeps');
 {
-  const kinds = ['preflight', 'homework', 'case_study', 'group_project', 'quiz', 'exam', 'lab'];
+  const kinds = ['preflight', 'homework', 'case_study', 'project', 'group_project', 'quiz', 'exam', 'lab'];
+  check('a long title stops at one line with an ellipsis, and the whole title is its hover text',
+    /class="item-title" title="\$\{esc\(it\.title\)\}"/.test(html));
+  check('the date cell stays on one line, with the detail as its hover text',
+    /white-space:nowrap" title="\$\{esc\(it\.dueTitle\)\}">\$\{esc\(it\.dueText\)\}/.test(html));
   for (const k of kinds) check(`no kind id '${k}' is named`, !html.includes(`'${k}'`) && !html.includes(`"${k}"`));
   check('the page never writes a literal publish true', !/is_published:\s*true/.test(script));
   {

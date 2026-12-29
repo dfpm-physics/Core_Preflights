@@ -116,7 +116,7 @@ Reusable definitions, independent of any semester:
 |---|---|
 | `courses` | The subject — code (`phys-215`), title, department, and the days of the week it meets (`meeting_days`, M and T unless set otherwise) |
 | `terms` | Fall 2026 — instruction dates, finals window, and when grades are due |
-| `assignment_kinds` | The list of work types. `preflight` today; homework and exams are added as rows, not code |
+| `assignment_kinds` | The list of work types: preflight, homework, case study, project, group project, quiz, exam, lab. A new type is a new row, not code |
 | `assignments` | **The container.** One piece of work: kind, slug, title, objectives |
 | `activities` | **What is inside it.** A written question set, an interactive lesson, or both |
 
@@ -125,7 +125,7 @@ Reusable definitions, independent of any semester:
 | Field | Holds |
 |---|---|
 | `course_id` | Owning course. Empty means shared across courses |
-| `kind_id` | `preflight`, and later homework, quiz, exam |
+| `kind_id` | One of the `assignment_kinds` ids, such as `preflight`, `homework` or `project` |
 | `slug` | Short name, unique per course — `preflight-02`. Two courses may both use it |
 | `title`, `description` | What faculty and students see |
 | `objectives` | The shared list of learning objectives both activities report against |

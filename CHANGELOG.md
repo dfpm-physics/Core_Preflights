@@ -25,6 +25,29 @@ Newest entries first. Dates are `YYYY-MM-DD`.
   the help link resolves. `.gitattributes` keeps both byte-exact.
 - **Not checked.** That claude.ai accepts this zip as uploaded. The help page does not name the claude.ai menu path,
   because it was not confirmed.
+## 2026-12-29 — Matthew Recker via Claude (Assignments page: shorter list, new labels, a Project kind)
+
+- **What.** On `site/faculty/items.html`, asked for by the course director:
+  - **Due dates fit on one line.** The list shows the day only, with no year and no time: "10 Feb", "10–11 Feb", or
+    "26 Feb–2 Mar" across a month. Hovering over the date shows the full detail as before (count, year, an unusual time).
+    `describeDates` in `site/js/faculty-items.js` makes the short form; the new `describeDatesLong` makes the hover text.
+    Feedback `cb2a3956` ("Not all of the due dates fit on one line").
+  - **Shorter labels.** Delivery "Interactive tutor" is now **iPREP**, "Done elsewhere (for example Gradescope)" is now
+    **Offsite**, and grading "Scores imported" is now **Imported**. The two cards in the form carry the same names.
+    Only words changed: the stored values (`interactive_tutor`, `elsewhere`, `imported`) are the same.
+  - **Long titles stop at one line** with an ellipsis; the whole title is the hover text (`.item-title` in `styles.css`).
+  - **A Project kind.** New migration `app/101_project_kind.sql` adds one `assignment_kinds` row: `project`, "Project",
+    sorted after Case study, with the same form defaults as a group project (Offsite, Imported). Not all projects are
+    group projects. **Written, not applied**: it reaches the site only when it is applied to production.
+- **Not changed.** The due time box in the form, the database values, and every other page but the score entry label.
+- **Checks.** 98 of 98 offline suites; syntax, secret scan, name scan (hash file), CSP (items.html hash rebuilt). The
+  rows were looked at in a browser with the new code; the full page was not, because the staging test login was refused.
+- **Docs.** `director-assignment-setup.md` uses the new card names and lists the Project kind; `COURSE-AI-KEY.md` uses
+  the name iPREP; `director-schema-reference.md` lists the kinds as they are now. The score entry page
+  (`site/js/faculty-entry.js`) also says "Imported", so it keeps the Assignments page's words. Migration 101 is
+  registered in `docs/DOC-SOURCES.json`.
+- **Release order.** Apply migration 101 to production before this reaches `main`: the help page names Project as a
+  bulk-import kind, and a CSV line with Project is refused until the row exists.
 
 ## 2026-12-29 — Matthew Recker via Claude (five built feedback items marked done)
 
