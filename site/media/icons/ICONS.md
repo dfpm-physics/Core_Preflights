@@ -76,3 +76,11 @@ Launch tutor uses `ic-rocket.png` and Remove uses `ic-error.png`, both already i
 3. Reference it in the UI: `iconHTML('<name>', '<emoji>')` (JS) or
    `url(../media/icons/ic-<name>.png)` (CSS). Until the file exists it shows the
    dashboard placeholder, so you can wire the markup first and add art later.
+
+## The First In award (added 2026-12-29)
+
+| File | Description | Used in |
+|------|-------------|---------|
+| `ic-trophy.png` | Gold cup with a white star. Flaticon 2617955, "trophy", by Freepik, lineal colour, 512×512 | First In popup (96 px) and badges (20 to 24 px), `site/js/first-in.js` |
+
+Freepik is the author, so the footer credit already covers it.

@@ -441,6 +441,11 @@ other sections appear as tabs beside yours.
 **The readiness summary covers all the sections you teach at once**, with any section that genuinely
 differs named beneath it — so you can see whether something is your whole cohort or just one class.
 
+**On an iPREP-only assignment the summary writes itself.** The first time someone on the staff opens the report after a
+deadline (from 0430 Denver time), the site writes it with the course's AI key. The panel says **Writing the summary
+now** and fills in by itself, usually in under a minute. If your course director has turned on the **First In** award,
+the person whose visit starts it gets a popup and a badge, and a count beside **Welcome** on the dashboard.
+
 **Select a misconception to see what it means.** Each bar opens a panel with a plain-language
 description of the misunderstanding and a couple of things students actually wrote, unattributed. A
 label and a percentage on their own rarely tell you what went wrong.

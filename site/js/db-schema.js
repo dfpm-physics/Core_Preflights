@@ -457,7 +457,8 @@ export const DB_SCHEMA = {
       "enums": {
         "invoked_by": [
           "human",
-          "scheduled"
+          "scheduled",
+          "automatic"
         ],
         "status": [
           "running",
@@ -2186,7 +2187,8 @@ export const DB_SCHEMA = {
         "kind": [
           "turn",
           "repair",
-          "cache_create"
+          "cache_create",
+          "aggregate"
         ]
       },
       "policyCommands": [
@@ -2451,6 +2453,17 @@ export const DB_SCHEMA = {
           "maxLength": null,
           "generated": false,
           "comment": null,
+          "pk": false
+        },
+        {
+          "name": "first_in_award",
+          "type": "boolean",
+          "udt": "bool",
+          "nullable": false,
+          "default": "false",
+          "maxLength": null,
+          "generated": false,
+          "comment": "The First In award: the staff member whose visit to a lesson report starts its iPREP summary gets a popup and a count. Off by default; a course director turns it on. Migration 102.",
           "pk": false
         }
       ],

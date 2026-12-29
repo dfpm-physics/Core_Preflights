@@ -59,6 +59,8 @@ REFUSED = {"genai-mil-proxy", "asksage-proxy"}
 # (migration 095) and spends that key, so a plain "deploy everything" run must never send it.
 OPT_IN = {
     "gemini-course-proxy": True,
+    # Writes the iPREP lesson summary with the course's AI key (migration 102). Spends that key, so the same rule.
+    "aggregate-lesson": True,
 }
 
 IMPORT_RE = re.compile(r"""(?:import|export)\s[^;]*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)""")

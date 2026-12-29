@@ -202,6 +202,12 @@ message instead of summarizing the tutor cadets alone as if they were the whole 
 `--tutor-only` only when you mean exactly that. Naming a term with `--term` also finds lessons in a
 term that is not the active one.
 
+**An iPREP-only lesson usually needs no run here** (2026-12-29). The site writes its summary itself, with the course's
+AI key, the first time a staff member opens its report after a deadline (the `aggregate-lesson` edge function). A
+lesson that also has written or online questions is never written by the site: it still needs this run. If you run
+this for an iPREP-only lesson as well, your scopes stay: the site never replaces a scope it did not write, until a
+director selects **Rewrite summary**. So a run here also stops the site's late-work updates for that lesson.
+
 ---
 
 ## 7. More than one operator

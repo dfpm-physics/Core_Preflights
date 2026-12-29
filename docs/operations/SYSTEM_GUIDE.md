@@ -526,7 +526,7 @@ This section documents what was done to deploy the system — only needed if sta
 
 ### Deploy the Edge Functions
 
-**Eight** edge functions run server-side work a browser session must not be trusted with, plus `log-tutor-error` and the AI proxy that the deploy commands below also cover. They only need to be deployed once (or after any code change to them).
+**Ten** edge functions run server-side work a browser session must not be trusted with, plus `log-tutor-error` and `genai-mil-proxy`, which the deploy commands below also cover. They only need to be deployed once (or after any code change to them).
 
 | Function | Why it cannot live in the browser |
 |---|---|
@@ -538,6 +538,8 @@ This section documents what was done to deploy the system — only needed if sta
 | `set-own-password` | Re-verifies the current password (`updateUser` does not) and clears the forced-rotation flag, which lives in `app_metadata` where a browser session cannot write it |
 | `check-answer` | Marks one cadet answer to one auto-checked online question and returns right or wrong only, so the key never reaches the browser. Needs migrations `app/070` to `app/075` applied first |
 | `remark-question` | Staff only. Re-marks every stored answer to one question against its corrected key. Needs the same migrations |
+| `gemini-course-proxy` | The course-key AI tutor. Reads the course's (or the department's) AI key from Vault, which a browser must never hold. Needs migrations `app/095` and `app/100`. Deploy it by name only |
+| `aggregate-lesson` | Writes an iPREP lesson's rollup summary with that same key, and records the First In award. Needs migration `app/102`. Deploy it by name only (2026-12-29) |
 
 **1. Install the Supabase CLI**
 
@@ -577,6 +579,8 @@ supabase functions deploy check-answer
 supabase functions deploy remark-question
 supabase functions deploy log-tutor-error
 supabase functions deploy genai-mil-proxy
+supabase functions deploy gemini-course-proxy
+supabase functions deploy aggregate-lesson
 ```
 
 `genai-mil-proxy` also needs the secret `GENAI_MIL_API_KEY` (Dashboard → Edge Functions →

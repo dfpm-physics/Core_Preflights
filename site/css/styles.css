@@ -2879,3 +2879,35 @@ details.af-adv { margin-top: 14px; }
 
 /* Assignments page: a long title stops at one line with an ellipsis; the whole title is its hover text. */
 .item-title { font-weight: 600; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ============================================================= *
+ *  First In award + the server-written iPREP summary (first-in.js) *
+ * ============================================================= */
+.award-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #f5b400 55%, var(--border)); background: color-mix(in srgb, #f5b400 12%, var(--card));
+  color: var(--text); font-size: .86em; font-weight: 600; white-space: nowrap; cursor: default; }
+.award-badge img { width: 24px; height: 24px; }
+.award-badge .ab-n { font-family: var(--font-display); font-size: 1.25em; line-height: 1; }
+.award-badge .ab-l { color: var(--muted); font-weight: 500; }
+.award-badge-sm { font-size: .8em; padding: 4px 10px 4px 6px; margin: 2px 0 8px; }
+.award-badge-sm img { width: 20px; height: 20px; }
+.page-head.has-award { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.page-head.has-award > .ph-text { flex: 1; min-width: 0; }
+.award-pop-backdrop { z-index: 1000; }
+.award-pop { margin-top: 12vh; width: min(380px, 92vw); background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 26px 26px 20px; text-align: center; box-shadow: var(--shadow-lg); animation: apop .45s cubic-bezier(.2, 1.4, .4, 1);
+  align-self: flex-start; }
+.award-pop .ap-icon img { width: 96px; height: 96px; animation: atilt 1.2s ease-in-out .45s 1; }
+.award-pop .ap-kicker { margin-top: 10px; font-size: .78em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #d99a00; }
+.award-pop h2 { font-family: var(--font-display); font-size: 1.6em; margin: 4px 0 6px; }
+.award-pop p { color: var(--muted); margin: 0 0 6px; font-size: .95em; }
+.award-pop .ap-count { margin: 12px auto 16px; display: table; padding: 4px 14px; border-radius: 999px; background: var(--surface-sunken); font-weight: 600; }
+@keyframes apop { from { transform: scale(.7); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+@keyframes atilt { 0%, 100% { transform: rotate(0) } 25% { transform: rotate(-8deg) } 75% { transform: rotate(8deg) } }
+@media (prefers-reduced-motion: reduce) { .award-pop, .award-pop .ap-icon img { animation: none; } }
+.ai-eyebrow-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ai-writing .spinner { width: 14px; height: 14px; vertical-align: -2px; margin-right: 6px; }
+.ai-agg-note { margin: 2px 0 8px; font-size: .84em; color: var(--muted); }
+.fi-board { width: 100%; border-collapse: collapse; font-size: .92em; }
+.fi-board td, .fi-board th { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+.fi-board td.n { font-family: var(--font-display); font-size: 1.1em; width: 4em; }

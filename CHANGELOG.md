@@ -6,12 +6,74 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-29 — Matthew Recker via Claude (the site writes the iPREP lesson summary, and the First In award)
+
+- **What.** An iPREP assignment's rollup summary is now written by the site, with the course's AI key, instead of by an
+  operator running `/lesson-aggregate`. The first time a staff member opens the assignment's report after a deadline,
+  the report calls the new edge function `aggregate-lesson`, shows **Writing the summary now**, and fills in by itself.
+  It writes the same scopes `/lesson-aggregate` writes, into the same `analysis_reports` row: one readiness summary per
+  instructor over all of their sections whose deadline has passed, a note for a section that departs from it, and per
+  section a one-sentence teaching recommendation and up to three reading reflections. The whole-course view is written
+  once every section's deadline has passed. A course director also gets a **Rewrite summary** button on the report.
+- **The First In award.** A course director can turn it on in a new **Course admin → First In** tab (off by default).
+  The person on the course's staff whose visit starts a lesson's first summary after a deadline gets a **First In!**
+  popup while it is written (the reward for the wait), a badge on that report, and a count beside **Welcome** on the
+  dashboard. One award per day track (M-day, T-day). A system administrator counts only when on the course's staff. **Rewrite summary**
+  never earns one. The same tab shows the leaderboard. The trophy is Flaticon 2617955 by Freepik
+  (`site/media/icons/ic-trophy.png`), so the footer credit covers it.
+- **Why.** The course director's request: "do aggregation for iPREP after the due date via API key assigned to the
+  course ... one summary each instructor across all sections of a single course + specific statements for each section
+  that needs additional detail. Then also pick recommended reading reflections." And: "give an award to the first
+  instructor" so they are happy while the data builds, off by default, with the leaderboard for the director only.
+- **When it runs.** At least one deadline passed (plus a minute); not between 00:00 and 04:30 Denver (no midnight race);
+  only when the stored summary is out of date. Late work rewrites it at most every six hours, or at once after the next
+  deadline. One run per lesson at a time (a lock in the database). An assignment that also has a written or online-questions
+  path is not written by the site: it still needs `/preflight-analyze` and `/lesson-aggregate`.
+- **How.** Migration `app/102_ipep_summary_and_first_in.sql` (as `prep_app_owner`, with a rollback): `course_ai_usage`
+  takes kind `aggregate`, `analysis_runs` takes `invoked_by = 'automatic'`, `course_offering_settings.first_in_award`, and
+  four functions only the server role may call (`aggregation_inputs`, `aggregation_start`, `aggregation_save`,
+  `aggregation_fail`). The database decides who gets the award, so a request cannot ask for one; it is a fact on the run
+  row (`detail.award`), which only server roles write. The function (`supabase/functions/aggregate-lesson/`) uses the key
+  the class uses (course or department, never a fall back), checks the caps first, makes one Gemini call per instructor
+  plus one for the course, in JSON mode, and records each call as a `course_ai_usage` row charged to the offering. No
+  student id goes to the model: reflections go under opaque references and are mapped back on the server. The prompts
+  follow the caps and voice of `.ai/skills/lesson-aggregate/SKILL.md`, which now says to change both together.
+  `deploy_functions.py` lists it as opt-in (deployed only with `--only aggregate-lesson`).
+- **Two reviews, and what they changed.** Before it was queued, two reviewers read it, one for the server and one for
+  the page. Fixed from their findings: a lesson with a written or online-questions path is never written by the site
+  (`mixed`), because it would replace a summary of the whole class with one of part of it; an automatic run never
+  replaces a scope `/lesson-aggregate` wrote (`manual`), because the two writers' fingerprints never match; freshness is
+  now what the last finished run read (`input_fp` on the run), so a lesson with no assigned instructor no longer reruns
+  forever; a failed try counts as the last try, so a call that keeps failing is not paid for on every visit; one failed
+  call stops the rest from starting; the caps are rechecked before each call; a dropped or timed-out call is recorded
+  with an estimate; the run stops within two minutes and is closed as failed, instead of being killed and left
+  `running`; the course call failing keeps the instructor answers (`partial`); an instructor who no longer teaches the
+  course has their old summary removed (a scope saved as null); the award key is the day track, not the deadline time,
+  so moving a deadline does not make another award. On the page: a second viewer or a reload during a run now sees
+  **Writing the summary now** and the result; an automatic ask and a Rewrite click cannot cross; a watch that runs out
+  says so; a director's note shows even in a scope with no reports.
+- **Checked.** Offline: the new `tests/app-schema/test-aggregate-lesson.mjs`, 131 passed (who may ask, when it runs,
+  the output shape, quotes only from their own section, no student id or key in anything sent back or stored, usage
+  rows, failure paths, each review fix above, the price table matching the tutor's), and all 100 offline suites. On a
+  throwaway database on the staging server, the new `scripts/staging/test_ipep_summary_scratch.py`, 58 passed: the
+  CHECKs, the rights, the setting (a director may turn it on, an instructor may not), the inputs (the written-path flag,
+  the last try, what the last run read), the lock (one session at a time; two at once is not tested), the award rules,
+  the merge and the removal of a null scope, and the rollback giving a schema identical to before. The popup and badges were looked at in a local browser on a mock page with the real styles.
+- **Not done.** Migration 102 is applied on no shared database; the function is deployed nowhere; no paid AI call was
+  made, so the summary's prose and its real cost are not measured (expected: a few cents per lesson on Gemini Flash).
+  The real report page was not opened signed in (the staging test login was refused). Order to go live: apply 102, deploy
+  `aggregate-lesson`, publish the site.
+- **Docs.** `director-ai-rules.md`, `instructor-grading.md`, `director-schema-reference.md`, `PROJECT.md` (Edge
+  Functions), the `lesson-aggregate` skill, `COURSE-AI-KEY.md` §3e, `ONBOARD-AGGREGATION.md`, `RESTORE-DRILL.md`,
+  `ICONS.md`, and `SYSTEM_GUIDE.md`, whose deploy list now also names `gemini-course-proxy`, which it had left out.
+  `site/js/db-schema.js` was generated from the throwaway database.
+
 ## 2026-12-29 — Matthew Recker via Claude (a surname with van, de la and the like shows correctly)
 
 - **What.** `splitName()` in `site/js/util.js` took only the last word (plus a suffix such as IV) as the surname, so a
   stored "Avery Jordan Van Sample" (invented) showed as "Sample, Avery Jordan Van". Now small surname words just before
   the last word join it (`NAME_PARTICLES`: van, von, der, den, de, del, della, dei, da, di, du, des, la, le, st, ste,
-  ter, ten; any case), so it shows as "Van Sample, Avery Jordan", and "Lee de la Example" as "de la Example, Kim". One word
+  ter, ten; any case), so it shows as "Van Sample, Avery Jordan", and "Lee de la Example" as "de la Example, Lee". One word
   is always left as a given name. Every "Last, First" list, the name sort, initials, and the Last Name column of the
   grade export use this function, so all of them change together.
 - **Why.** A cadet in the Physics 356 Spring 2027 roster has a surname that starts with Van, and the course director

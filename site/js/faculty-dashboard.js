@@ -41,6 +41,7 @@ import { loadTasks, renderTasks, renderTasksError, failedSources } from './facul
 import { actionableSections, titleTopic, dueDayDates } from './schema.js';
 import { loadEiForSections, summarizeEi, renderEiPanel } from './faculty-ei.js';
 import { esc, iconHTML, fmtDate, infoHTML } from './util.js';
+import { awardEnabled, myAwardCount, countBadgeHTML } from './first-in.js';
 
 let CTX = null, ROOT = null, MODEL = null;
 // STATE.scope is 'all', 'mine', or a section uuid. The uuid case is P1.7: the control could
@@ -59,6 +60,8 @@ let EI = null;
 // and the Reports page already use, so no total is computed here.
 let BACKLOG = null;
 let REPORTS = null;
+// The viewer's First In count this term (first-in.js), or null when the course has the award off.
+let AWARD = null;
 // Bumped on every mount. The task load is async and ctx is the SAME OBJECT across a course
 // switch, so an identity check on ctx/root cannot tell a stale response from a current one — a
 // slow phys-110 load would paint its boxes over phys-215. The generation can.
@@ -80,8 +83,10 @@ export async function mountDashboard(ctx, root) {
   EI = null;
   BACKLOG = null;
   REPORTS = null;
+  AWARD = null;
   render();
   wireGlobalObservers();
+  runAward(ctx, gen);
 
   // Deliberately AFTER the first paint and not awaited into it. These are five extra round
   // trips; blocking the whole dashboard on them would make every page load as slow as the
@@ -223,10 +228,15 @@ const statusOf = (vIdx) => vIdx < activeIdx() ? 'past' : vIdx > activeIdx() ? 'u
 
 /* ── render ─────────────────────────────────────────────────────────────────── */
 
-function render() {
+function headArgs() {
   const roleLabel = CTX.instructorRow?.is_global_admin ? 'Global admin'
     : dir() ? 'Director' : 'Instructor';
   const firstName = (MODEL.myName || '').split(/\s+/)[0] || 'Instructor';
+  return [firstName, roleLabel];
+}
+
+function render() {
+  const [firstName, roleLabel] = headArgs();
 
   if (MODEL.noCourse) {
     ROOT.innerHTML = head(firstName, roleLabel)
@@ -429,11 +439,26 @@ function paintEi() {
 
 function head(firstName, roleLabel) {
   const c = MODEL.counts || { sections: 0, students: 0, lessons: 0 };
-  return `<div class="page-head">
-    <h1>Welcome, ${esc(firstName)}</h1>
+  const text = `<h1>Welcome, ${esc(firstName)}</h1>
     <div class="sub">${esc(MODEL.courseTitle)} · ${esc(roleLabel)} · ${c.sections} section${c.sections === 1 ? '' : 's'}
-      · ${c.students} student${c.students === 1 ? '' : 's'} · ${c.lessons} assignment${c.lessons === 1 ? '' : 's'} published</div>
-  </div>`;
+      · ${c.students} student${c.students === 1 ? '' : 's'} · ${c.lessons} assignment${c.lessons === 1 ? '' : 's'} published</div>`;
+  return AWARD == null ? `<div class="page-head">${text}</div>`
+    : `<div class="page-head has-award"><div class="ph-text">${text}</div>${countBadgeHTML(AWARD)}</div>`;
+}
+
+/** The First In count badge. Only on a course whose director turned the award on, and only for a viewer on that
+ *  course's staff (a system administrator looking in from outside the course has no count to show). */
+async function runAward(ctx, gen) {
+  try {
+    const co = ctx.currentOffering;
+    const onStaff = (ctx.staff || []).some(sa => (sa.course_offering_id || sa.course_offerings?.id) === co);
+    if (!co || !onStaff || !(await awardEnabled(db, co))) return;
+    const n = await myAwardCount(db, co, ctx.user?.id);
+    if (gen !== MOUNT_GEN) return;
+    AWARD = n;
+    const h = ROOT?.querySelector('.page-head');
+    if (h) h.outerHTML = head(...headArgs());
+  } catch (e) { /* the badge is a nicety; the dashboard does not depend on it */ }
 }
 
 /* ── The inline course switcher that used to sit here (P1.7, removed 2026-07-23) ──────────────

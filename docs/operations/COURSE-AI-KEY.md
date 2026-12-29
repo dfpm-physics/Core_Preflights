@@ -166,6 +166,18 @@ Added 2026-12-18 (migration 100), at the course director's request. There is **o
 key and allow classes. The function works with the database before or after 100. The older function does not know the
 department key, so no class may be allowed before the new one is deployed.
 
+## 3e. The iPREP lesson summary spends the same key
+
+Added 2026-12-29 (migration 102). The `aggregate-lesson` function writes each iPREP lesson's rollup summary with the
+key the class uses (§3d decides which). Each call is a `course_ai_usage` row with kind `aggregate`, `charged_to`
+`offering`, no person, so it counts against the offering's month and day caps (and the department's month, on the
+department key) and never against a cadet's. Before the run, and again before each call, it checks those caps
+(counting what the run has spent) and stops if one is reached. A call that times out or drops is recorded with an
+estimate (`http_status` 0, the prompt at four characters a token, 2,000 tokens out), because Google may still bill it.
+Two lessons summarized at the same moment can each pass the check, so a cap can be passed by up to one run's cost.
+A lesson is one call per instructor plus one for the whole course, a few cents on Gemini Flash. **Deploy it with
+`--only aggregate-lesson`; a plain deploy never sends it**, the same rule as `gemini-course-proxy`.
+
 ## 4. Running it on staging, in order
 
 Each step marked **ASK** changes staging or spends money. Do it only after the course director (or the operator

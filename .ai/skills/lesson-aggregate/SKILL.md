@@ -37,6 +37,17 @@ description: >
 > It does **not** touch grades and does **not** recompute the numeric charts — those stay live in
 > the browser. It only writes the AI layer to `app.analysis_reports`.
 
+## An iPREP lesson is also written on the server (2026-12-29)
+
+The `aggregate-lesson` edge function (migration `app/102`) writes this skill's output for the **interactive path
+only**, with the course's AI key, when a staff member opens the lesson report after a deadline. It follows the caps and
+voice in Step 3, writes the same three scope kinds into the same row, and records its runs as skill `ipep-aggregate`.
+Its prompts are in `supabase/functions/aggregate-lesson/prompt.js`: **change them with this file**, so the two writers
+keep one voice. It never writes a lesson that also has a written or online-questions path (this skill is still the one
+for those), and its automatic runs never replace a scope whose `meta.generated_by` is not `ipep-aggregate@…`. So a run
+of this skill on an iPREP-only lesson replaces the function's scopes and then keeps them, until a director selects
+**Rewrite summary**.
+
 ## It aggregates a LESSON, not an interaction (renamed 2026-07-21)
 
 Named `/interaction-aggregate` until it only had one kind of input. A lesson can be worked two

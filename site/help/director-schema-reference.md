@@ -465,6 +465,12 @@ crashed run, not a busy one.
 the real question at 0400. Nothing signed in through the website can write here — an audit trail a
 user can append to is not an audit trail.
 
+An iPREP summary that the site writes itself (`ipep-aggregate`) is `automatic` when a
+staff member's visit started it and `human` when a director pressed **Rewrite summary**; its `actor` is that person,
+and `detail.award` is `true` on a run that earned the First In award (the count on the dashboard and the leaderboard
+are read from those rows). The cost of each AI call is a `course_ai_usage` row of kind `aggregate`, charged to the
+course offering. `course_offering_settings.first_in_award` turns the award on.
+
 ### grade_events
 
 Every change to a grade appends a row here — created, rescored, finalized, reopened, unlocked —

@@ -134,6 +134,46 @@ assignment's single deadline, so both tracks close the same night and the two ru
 back. Either way it is still one run per track, and the whole-course panel still appears only after
 the second.
 
+### iPREP assignments: the site writes the summary itself
+
+For an assignment with an interactive tutor (iPREP), nobody has to run anything. The site writes the same summary,
+recommendation and quotes with the course's AI key:
+
+- **It starts when a staff member opens the assignment's report** after a deadline has passed. The report shows
+  **Writing the summary now**, and fills in by itself, usually in under a minute. Nobody has to wait on the page.
+- **It writes one summary for each instructor**, over all of that instructor's sections whose deadline has passed, a
+  note under it for a section that is different, and for each section a teaching recommendation and up to three
+  reading reflections. The whole-course view is written once every section's deadline has passed.
+- **It waits until 0430 Denver time.** A deadline at 2359 is summarized the next morning, so late-night visits do not
+  race for it.
+- **Late work brings it up to date.** When new reports come in, the next visit writes it again, at most every six
+  hours, and at once after the next day track's deadline. If a try fails, the next automatic try also waits six hours.
+  A run that would pass a spending limit stops, and keeps what it already wrote.
+- **It uses the AI key on Course admin → AI key** (or the department key, if your class uses it), and its cost counts
+  against the same limits. A lesson usually costs a few cents. With no key, or with a limit reached, nothing is
+  written, and a director sees why on the report.
+- **Directors have a Rewrite summary button** on the report, to write it again now.
+- **Only an iPREP-only assignment.** The site reads only the iPREP reports, so an assignment that also has written or
+  online questions is still summarized by the aggregation run above, and has no Rewrite summary button.
+- **It never replaces a summary from the aggregation run by itself.** If someone ran the aggregation run for an iPREP
+  assignment, that summary stays until a director selects **Rewrite summary**.
+
+### The First In award
+
+A course director can turn on a small competition for the staff: **Course admin → First In**. It is off until a
+director turns it on.
+
+- The person on the course's staff whose visit to a report starts its first summary after a deadline gets a **First
+  In!** popup while the summary is written, a **First In** badge on that report, and one more on the count beside
+  **Welcome** on their dashboard.
+- There is one award for each day track: an assignment with M-day and T-day deadlines has two. Moving a deadline does
+  not make another one.
+- A system administrator counts only if they are on the course's staff. **Rewrite summary** never earns one. If the
+  first summary after a deadline is started by **Rewrite summary**, or by an administrator who is not on the staff,
+  nobody gets that award.
+- The award stays if that summary fails to write: the winner still waited for it.
+- The same tab shows the leaderboard. Only course directors open that page.
+
 **It also reconciles misconceptions.** Both the artifact and the grading run may invent a label for
 a misunderstanding that does not fit the known list, so the same misunderstanding can arrive under
 two names and split into two bars. Aggregation records which invented labels mean the same thing,

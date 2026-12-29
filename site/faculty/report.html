@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.17/purify.min.js https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js 'sha256-Iq7XRZhU1IjSYF+IQzlqyOtl1xfEnAKfDi3jNZR9xsY=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.17/purify.min.js https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-X/kp30suEPlbLbstr+ebJjEqQKi1lhfIkIfHIA6r9sg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Report · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -104,6 +104,8 @@
     import { initTheme } from '../js/theme.js';
     import { esc, lastFirst, runPage, wireModalDismiss, infoHTML } from '../js/util.js';
     import * as I from '../js/faculty-rollup.js';
+    import * as FI from '../js/first-in.js';
+    import { db } from '../js/supabase.js';
     // Extensions are granted from the "Did not submit" list. Reusing the Grade tab's writer rather
     // than composing a second upsert here: one (enrollment, offering) UNIQUE key, one code path, so
     // the two surfaces cannot drift on what an extension is.
@@ -151,6 +153,10 @@
     // Cohort AI analysis keyed by scope — a section uuid, 'instr:<uuid>', or '__all__'; null while
     // loading. Absent/empty → the rollup keeps today's "coming soon" placeholders.
     let reportAnalysis = null;
+    // The iPREP summary the server writes (first-in.js, edge function aggregate-lesson). `writing` while a run is
+    // going; `mine` when the viewer's visit started this lesson's first summary (the First In badge); `note` a line
+    // for a director about why nothing was written (no key, a cap); `stop` ends the watcher on navigation.
+    let agg = { writing: false, mine: false, note: null, stop: null, busy: false };
     // Offering-level, not per scope. `reportAliases` folds coined misconception-id variants onto a
     // canonical id (the clustering /lesson-aggregate used to do in prose and throw away);
     // `reportGlossary` backfills a label/description for ids whose raw rows carried none.
@@ -309,7 +315,71 @@
         console.error('[report] loadAnalysis failed:', err);
         renderAggregate();
       });
+      startSummary(interactionId, it);
     }
+
+    // ── The iPREP summary written on the server, and the First In award ─────────────────────────
+    // Any staff visit to an iPREP lesson asks the server; the server decides whether a summary is due (first-in.js
+    // header). The popup is the reward for the wait, so it shows here, while the summary is being written.
+    // aggSeq: only the newest call may change the page, so an automatic ask and a Rewrite click cannot cross.
+    let aggSeq = 0;
+    async function startSummary(interactionId, it, trigger = 'auto') {
+      if (agg.stop) agg.stop();
+      const seq = ++aggSeq;
+      const current = () => seq === aggSeq && reportInteraction === interactionId;
+      agg = { writing: false, mine: false, note: null, stop: null, busy: true };
+      // Only an iPREP-only lesson: the server reads the iPREP reports alone (it would also answer "mixed").
+      if (!it?.hasInteractive || it?.writtenActivityId) { agg.busy = false; return; }
+      const isDir = !!ctx.isDirectorForCurrent?.();
+      const co = ctx.currentOffering;
+      const enabled = await FI.awardEnabled(db, co).catch(() => false);
+      if (enabled) {
+        const won = await FI.myAwardOn(db, interactionId, ctx.user?.id).catch(() => null);
+        if (!current()) return;
+        if (won) { agg.mine = true; renderAggregate(); }
+      }
+      let r;
+      try { r = await FI.requestSummary(db, interactionId, trigger); }
+      catch (e) { r = { ok: false, error: e?.message || String(e) }; }
+      if (!current()) return;
+      if (r?.status === 'asked_recently') {
+        // This browser asked a few minutes ago (a reload): watch that run if it is still going.
+        const run = await FI.latestRun(db, interactionId).catch(() => null);
+        if (!current()) return;
+        r = { ok: true, status: FI.isLive(run) ? 'busy' : 'fresh' };
+      }
+      agg.busy = false;
+      if (isDir) agg.note = FI.statusNote(r);
+      if (trigger === 'button' && r?.status === 'busy') agg.note = 'A summary is already being written. This page shows it when it is done.';
+      if (r?.status === 'started' || r?.status === 'busy') {
+        agg.writing = true;
+        renderAggregate();
+        if (r.award && enabled) {
+          agg.mine = true;
+          FI.showAwardPopup({ count: r.award_count, lessonTitle: it.title });
+        }
+        agg.stop = FI.watchRun(db, interactionId, (run, info) => {
+          if (!current()) return;
+          agg.writing = false;
+          if (info?.stillRunning) agg.note = 'The summary is still being written. Reload this page in a few minutes.';
+          else if (run?.status === 'failed' && isDir) agg.note = 'The summary could not be written this time. A director can try Rewrite summary.';
+          I.loadAnalysis(interactionId).then(res => {
+            if (!current()) return;
+            reportAnalysis = res.scopes; reportAliases = res.aliases; reportGlossary = res.glossary;
+            renderAggregate();
+          }).catch(() => renderAggregate());
+        });
+      } else {
+        renderAggregate();
+      }
+    }
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest?.('[data-rewrite-summary]');
+      if (!b || agg.writing || agg.busy) return;
+      const it = vm?.interactions?.find(x => x.id === reportInteraction);
+      startSummary(reportInteraction, it, 'button');
+      renderAggregate();
+    });
 
     /**
      * The AI panels for the current scope.
@@ -1311,7 +1381,13 @@
     // Rollup body — effort + radar tiles, AI panels, per-objective rows, student responses.
     // `analysis` is the cohort AI row for the current scope (or null → "coming soon" placeholders).
     function aggregateHTML(s, rows, roster, analysis) {
-      if (!s.n) return `<div class="summary-placeholder">No reports submitted in this scope yet — the summary appears once students submit.</div>`;
+      if (!s.n) {
+        // No reports in this scope, but the summary for the lesson may still be on its way (another scope's sections),
+        // and the award or a director's note belongs on the page either way.
+        const aggNow = (agg.mine ? FI.lessonBadgeHTML() : '') + (agg.note ? `<p class="ai-agg-note">${esc(agg.note)}</p>` : '')
+          + (agg.writing ? `<p class="ai-tbd"><span class="spinner"></span> Writing the summary now.</p>` : '');
+        return aggNow + `<div class="summary-placeholder">No reports submitted in this scope yet — the summary appears once students submit.</div>`;
+      }
 
       const radar = radarSVG(s.objectives, s.radar, s.paths);
       // How this cohort worked the lesson. Every number in the rollup is read against it — the
@@ -1388,9 +1464,19 @@
       const scopeMismatch = reportScope === 'all' && Number.isInteger(allMeta) && allMeta > s.n
         ? `<p class="ai-scope-warn">This summary covers the whole course (${allMeta} students). The charts above
              show only the ${s.n} you have access to.</p>` : '';
+      const itNow = vm?.interactions?.find(x => x.id === reportInteraction);
+      const rewriteBtn = itNow?.hasInteractive && !itNow?.writtenActivityId && ctx.isDirectorForCurrent?.()
+        ? `<button class="btn btn-secondary btn-sm ai-rewrite" type="button" data-rewrite-summary
+             ${agg.writing || agg.busy ? 'disabled' : ''}
+             title="Write this lesson's iPREP summary again now, with the course AI key. Counts against the course caps.">Rewrite summary</button>` : '';
+      const aggLine = (agg.mine ? FI.lessonBadgeHTML() : '') + (agg.note ? `<p class="ai-agg-note">${esc(agg.note)}</p>` : '');
+      const writingBox = `<div class="ai-box ai-writing"><p class="ai-tbd"><span class="spinner"></span>
+          Writing the summary now. It usually takes under a minute; this page updates itself.</p>
+          <div class="sk"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div>`;
       const aiSec = `<div class="lr-sec fw-panel">
-        <div class="lr-eyebrow">AI readiness summary <span class="dim">${readiness ? aiGenNote(analysis, s.n) + whoNote : '· coming soon'}</span></div>
-        ${readiness ? combinedBar + aiProse(analysis.readiness_summary) + notesHTML + scopeMismatch
+        <div class="lr-eyebrow ai-eyebrow-row"><span>AI readiness summary <span class="dim">${agg.writing ? '· writing now' : readiness ? aiGenNote(analysis, s.n) + whoNote : '· coming soon'}</span></span>${rewriteBtn}</div>
+        ${aggLine}
+        ${agg.writing ? writingBox : readiness ? combinedBar + aiProse(analysis.readiness_summary) + notesHTML + scopeMismatch
           : aiPlaceholder('A short read on how ready the class is for this assignment — engagement, where understanding is solid vs. shaky, and what to cover in class — will be generated here once the assignment has been aggregated.')}
       </div>`;
 
