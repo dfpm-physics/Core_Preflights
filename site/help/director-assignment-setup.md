@@ -50,6 +50,24 @@ To type the details yourself, open **Enter the details by hand**. Enter the **Tu
 
 Add the questions before you publish. The page does not let you publish an assignment with questions answered on the site that has none.
 
+### Write a grounding file when you cannot share the textbook
+
+A tutor needs a source for the reading. If the textbook is not free to share (for example a copyrighted book), a **grounding file** can stand in for it: a short summary of one lesson's reading, in Claude's own words, that the tutor stays inside. The **tutor-grounding** skill writes one for you in Claude.
+
+Set it up once:
+
+1. Download [tutor-grounding.zip](../help/files/tutor-grounding.zip).
+2. In claude.ai, upload the zip as a skill. In Claude Code, unzip it into `~/.claude/skills/`, so the file is `~/.claude/skills/tutor-grounding/SKILL.md`.
+
+To use it, type `/tutor-grounding`, then the book, the author, the sections and the pages. Add `Skimmed` at the end when cadets only skim the reading: the file is then shorter and keeps only the main ideas. For example:
+
+```
+/tutor-grounding Computational Physics 2e, Mark Newman, section 3.1-3.5 (pp. 86-119)
+/tutor-grounding Computational Physics 2e, Mark Newman, section 3.1-3.5 (pp. 86-119) Skimmed
+```
+
+Give Claude the book as a file if you have it, or your own slides and notes: with neither, the file uses standard subject knowledge and says so, with no page numbers. Read the file before you use it. The tutor treats it as true, so a wrong fact in it is taught to every cadet who asks.
+
 ## Write the questions of a preflight
 
 The typed questions of a preflight are written on the Questions page, the same page as homework questions.

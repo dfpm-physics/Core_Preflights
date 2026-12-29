@@ -6,6 +6,26 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-29 — Matthew Recker via Claude (Help: the tutor-grounding skill and how to set it up)
+
+- **What.** `site/help/director-assignment-setup.md` has a new section, *Write a grounding file when you cannot share the
+  textbook*: what a grounding file is, how to set up the **tutor-grounding** skill once (claude.ai or Claude Code), and
+  how to call it, with an example. The skill is offered as a download, `site/help/files/tutor-grounding.zip`, which
+  holds one file, `tutor-grounding/SKILL.md`: the folder name both claude.ai and Claude Code expect, so nobody renames
+  anything. The source that is edited is `_builder/skills/tutor-grounding/SKILL.md` (not served).
+- **Why.** The course director had been sending these steps to people one at a time, and asked that they be on the site.
+- **Why a zip.** GitHub Pages runs Jekyll, which processes any file that starts with front matter: a plain `SKILL.md`
+  would be turned into a web page, not served as the file. A zip is never processed.
+- **One change to the skill itself.** Its front-matter `description` used angle brackets (`<book>`); Claude's skill
+  checker refuses angle brackets in a description, so a claude.ai upload could be refused. They are now square
+  brackets (`[book]`). The body of the skill is unchanged.
+- **Rebuild after an edit to the source** (stored, fixed date, so the bytes match the source):
+  `python -c "import zipfile as Z;s=open('_builder/skills/tutor-grounding/SKILL.md','rb').read();i=Z.ZipInfo('tutor-grounding/SKILL.md',(2026,12,29,0,0,0));i.create_system=0;i.external_attr=0o644<<16;Z.ZipFile('site/help/files/tutor-grounding.zip','w').writestr(i,s)"`
+  New offline suite `tests/app-schema/test-grounding-skill.mjs` fails when the zip and the source differ, and checks
+  the help link resolves. `.gitattributes` keeps both byte-exact.
+- **Not checked.** That claude.ai accepts this zip as uploaded. The help page does not name the claude.ai menu path,
+  because it was not confirmed.
+
 ## 2026-12-29 — Matthew Recker via Claude (five built feedback items marked done)
 
 - **What.** On production, five accepted `app.feedback` items that were built and went live on 2026-12-17 were marked
