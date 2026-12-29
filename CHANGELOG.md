@@ -6,6 +6,19 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-29 — Matthew Recker via Claude (five built feedback items marked done)
+
+- **What.** On production, five accepted `app.feedback` items that were built and went live on 2026-12-17 were marked
+  done: `d50b34f5` (documentation statement box), `7262f935` ("New" marks on the cadet dashboard), `95c80d07` (Reset
+  password button on the cadet page), `a30a3dfd` (the question above both PREP answer lists on the rollup) and
+  `4ebf2585` (the default letter scale counts as done). Each got `completed_at` and one added sentence in
+  `resolution_note`. `completed_by` stays NULL, as on the items closed in the 2026-12-17 triage.
+- **Why.** The course director asked that work which is done be marked done. Each item was checked against its
+  2026-12-17 entry below and against the live code.
+- **Check.** Dry run first (rolled back), then the write. Read back: 45 of 70 items done; 2 accepted items open.
+- **Not done.** `5be96a30` (the tutor must never give the final answer) was not checked: its rules are not in this
+  repository. `d0aaf799` (grades visible to students in Blackboard) has no help note yet. Both stay open.
+
 ## 2026-12-28 — Matthew Recker via Claude (the 76 stored error-log rows no longer hold Gemini keys)
 
 - **What.** On production, the key text in the 76 `app.tutor_error_log` rows that held a whole Gemini key was replaced
