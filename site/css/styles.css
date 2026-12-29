@@ -2876,3 +2876,6 @@ details.af-adv { margin-top: 14px; }
   .bulk-note-row td:first-child { display: none; }
   .bulk-note-row td { padding: 0 12px 10px; }
 }
+
+/* Assignments page: a long title stops at one line with an ellipsis; the whole title is its hover text. */
+.item-title { font-weight: 600; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

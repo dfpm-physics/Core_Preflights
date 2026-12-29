@@ -425,9 +425,14 @@ section('reading the list');
     assignment_due_dates: [{ section_id: 'a', due_at: '2026-12-11T06:59:59Z' }, { section_id: 'b', due_at: '2026-12-15T06:59:59Z' }] };
   const it = I.shapeItem(row, kinds, [{}, {}]);
   eq('kind label, delivery and grading come out as words', [it.kindLabel, it.deliveryText, it.gradingText], ['Exam', 'In person', 'Scores typed in by staff']);
-  eq('two dates read as a range', it.dueText, '2 dates by section, 10 Dec 2026 to 14 Dec 2026');
-  eq('a lone date reads plainly', I.describeDates({ due_at: '2026-12-11T06:59:59Z' }), '10 Dec 2026');
+  eq('two dates read as a short range, no year, no time', it.dueText, '10\u201314 Dec');
+  eq('the hover text keeps the detail', it.dueTitle, '2 dates by section, 10 Dec 2026 to 14 Dec 2026');
+  eq('a lone date reads plainly, without the year', I.describeDates({ due_at: '2026-12-11T06:59:59Z' }), '10 Dec');
+  eq('a range across a month names both months', I.describeDates({ due_at: '2026-12-02T06:59:59Z', assignment_due_dates: [{ due_at: '2026-11-25T06:59:59Z' }] }), '24 Nov\u20131 Dec');
+  eq('two hours of one day read as that day', I.describeDates({ due_at: '2026-12-11T06:59:59Z', assignment_due_dates: [{ due_at: '2026-12-11T00:59:59Z' }] }), '10 Dec');
+  eq('an unusual time stays out of the list, and is in the hover text', [I.describeDates({ due_at: '2026-12-11T00:59:59Z' }), I.describeDatesLong({ due_at: '2026-12-11T00:59:59Z' })], ['10 Dec', '10 Dec 2026 17:59']);
   eq('no date reads as no date', I.describeDates({}), 'No date');
+  eq('the short labels', [I.DELIVERY_LABEL.interactive_tutor, I.DELIVERY_LABEL.elsewhere, I.GRADING_LABEL.imported], ['iPREP', 'Offsite', 'Imported']);
   eq('the marker is read', it.isNew, true);
 }
 

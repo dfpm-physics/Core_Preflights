@@ -17,16 +17,16 @@ Pick one of four cards:
 
 - **AI-graded questions.** Cadets answer in writing. The AI drafts the marks overnight and you review them. You write the questions on the Questions page, as for homework.
 - **Instructor-graded questions.** The same typed answers, marked by an instructor.
-- **Interactive tutor.** Cadets work through the material in a guided conversation with an AI tutor, and are graded on effort.
+- **iPREP.** The interactive tutor. Cadets work through the material in a guided conversation with an AI tutor, and are graded on effort.
 - **Both (cadets choose).** The assignment has AI-graded questions and the tutor. Each cadet picks one. **What earns credit** says whether both count or only one. When both count, **Once a cadet commits** says whether the cadet may change their mind.
 
 ### Every other kind of assignment
 
-This includes case studies and group projects. Pick one of three cards:
+This includes case studies, projects and group projects. Pick one of three cards:
 
 - **In class.** Done in person. Staff type in the scores.
 - **Auto-graded questions.** Cadets answer on the site and it is marked for them. Only homework offers this. On any other kind the card is grayed out, and hovering over it says why. When you save a new assignment set up this way, the Questions page opens straight away so you can add the questions. To come back later, edit the assignment and select the large **Open the questions page** button under the cards.
-- **Done elsewhere.** Done in another system, such as WebAssign or Gradescope. You import the scores.
+- **Offsite.** Done in another system, such as WebAssign or Gradescope. You import the scores. The list calls the grading **Imported**.
 
 A new assignment starts on the card that suits its kind. Changing the kind of a new assignment picks that kind's cards again.
 
@@ -38,13 +38,13 @@ A saved assignment cannot switch to or from **Auto-graded questions**. On such a
 
 ### A link from a tutor builder
 
-A link that carries a tutor opens a new assignment already on a card. A link that asks for the tutor alone opens on **Interactive tutor**. Any other link with a tutor opens on **Both**, which is AI-graded questions plus the tutor. If the card is AI-graded, the Questions page tells you when a question worth points has no description of a good answer yet: add one to each, because the AI draft is checked against it. A link never changes an assignment you already saved this way.
+A link that carries a tutor opens a new assignment already on a card. A link that asks for the tutor alone opens on **iPREP**. Any other link with a tutor opens on **Both**, which is AI-graded questions plus the tutor. If the card is AI-graded, the Questions page tells you when a question worth points has no description of a good answer yet: add one to each, because the AI draft is checked against it. A link never changes an assignment you already saved this way.
 
 ### Set up a tutor from a file
 
-When the card is **Interactive tutor** or **Both**, a box says **Drop the tutor setup file here**. Drop the file your AI tutor builder gave you, or select **Choose file**. The page fills in the tutor id, link, title and description, lists what it read, and keeps the tutor's objectives for the next save. A **lesson file** from the lesson builder goes in the same box: PREP makes the id and the link itself, and stores the lesson when you save. If the lesson file holds a study file (the lesson's worked answers), PREP keeps it with the lesson, and a cadet can download it only after submitting the assignment; a new lesson file without a study file removes the old one. To change the lesson later, drop its new file on the same assignment; the reports stay. If cadets have a conversation open on the old lesson, Save asks you first, because replacing it ends those conversations. A lesson tutor needs an AI key for the course (Course Admin, **AI key** tab). If a site administrator has approved your course for the department's key, that tab lets you choose **Department key** or **This course's own key**; if not, you see only the box for your course's own key. Nothing is saved until you select **Save assignment**. If the file is wrong, the page says what is wrong and changes nothing: for example a file for a different course, or one that is not a tutor setup file.
+When the card is **iPREP** or **Both**, a box says **Drop the tutor setup file here**. Drop the file your AI tutor builder gave you, or select **Choose file**. The page fills in the tutor id, link, title and description, lists what it read, and keeps the tutor's objectives for the next save. A **lesson file** from the lesson builder goes in the same box: PREP makes the id and the link itself, and stores the lesson when you save. If the lesson file holds a study file (the lesson's worked answers), PREP keeps it with the lesson, and a cadet can download it only after submitting the assignment; a new lesson file without a study file removes the old one. To change the lesson later, drop its new file on the same assignment; the reports stay. If cadets have a conversation open on the old lesson, Save asks you first, because replacing it ends those conversations. A lesson tutor needs an AI key for the course (Course Admin, **AI key** tab). If a site administrator has approved your course for the department's key, that tab lets you choose **Department key** or **This course's own key**; if not, you see only the box for your course's own key. Nothing is saved until you select **Save assignment**. If the file is wrong, the page says what is wrong and changes nothing: for example a file for a different course, or one that is not a tutor setup file.
 
-No lesson file yet? On a preflight, when the card is **Interactive tutor** or **Both**, a button under the drop box says **Open the iPREP lesson builder**. It opens the builder in a new tab, and it needs a Claude account the course director has shared the builder with. The builder can also send the lesson to PREP for you: it opens the Assignments page in a new tab, and PREP asks whether the lesson starts a new preflight or joins one you have. Choose, check the form, and select **Save assignment**. Nothing is saved before that. The lesson rides in that page's address, so it stays in the browser's history: send it only from your own computer.
+No lesson file yet? On a preflight, when the card is **iPREP** or **Both**, a button under the drop box says **Open the iPREP lesson builder**. It opens the builder in a new tab, and it needs a Claude account the course director has shared the builder with. The builder can also send the lesson to PREP for you: it opens the Assignments page in a new tab, and PREP asks whether the lesson starts a new preflight or joins one you have. Choose, check the form, and select **Save assignment**. Nothing is saved before that. The lesson rides in that page's address, so it stays in the browser's history: send it only from your own computer.
 
 To type the details yourself, open **Enter the details by hand**. Enter the **Tutor id** (lowercase letters, numbers and hyphens) and, when you have it, the **Tutor link**. The id cannot be changed once a link is saved. To use a different tutor, select **Replace this tutor…**.
 
@@ -97,7 +97,7 @@ Only **title** and **kind** must be in the file. Leave a cell empty to use what 
 | Column | What to write | If empty |
 |---|---|---|
 | `title` | The assignment's title. Each title must be different. | The line is not made. |
-| `kind` | The kind, as the form names it: Preflight, Homework, Quiz, Lab, Exam, Group project, Case study. | The line is not made. |
+| `kind` | The kind, as the form names it: Preflight, Homework, Quiz, Lab, Exam, Project, Group project, Case study. | The line is not made. |
 | `number` | The assignment number, which puts it in order in the list. | No number. |
 | `points` | The points it is worth. Leave it empty for auto-graded questions: their points come from the questions. | The line is not made, except for auto-graded questions. |
 | `due_m`, `due_t` | On a course with M-day and T-day sections: the date for each track. | No deadline, if both are empty. One alone is refused, as on the form. |
