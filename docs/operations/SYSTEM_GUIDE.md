@@ -41,7 +41,7 @@ Being a System Admin is no longer needed to make a course. Only a System Admin c
 > - **Only a System Admin creates a login** (since 2026-12-04). A director adds people who already
 >   have one; the *create a new account* part of the form shows to System Admins only.
 > - **You no longer type a temporary password, and there is no field for one.** The account is
->   created on a derived default — the person's last name plus `1234`, lowercase, cut at the first
+>   created on a derived default — the last word of the person's name plus `1234`, lowercase, cut at the first
 >   hyphen — and PREP forces them to replace it before they can do anything. Tell them in person.
 >   A director can restore that default later with **Reset password** on the Staff row.
 > - **Adding a colleague who already has a PREP login does not create a second account.** Search

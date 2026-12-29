@@ -181,7 +181,7 @@ function newLoginHTML() {
       login for the same person splits their history.</p>
     <div class="field"><label for="nl-name">Full name</label>
       <input id="nl-name" type="text" autocomplete="off" placeholder="Jane Doe">
-      <div class="field-hint">Their first password is made from it: last name + <code>1234</code>.</div></div>
+      <div class="field-hint">Their first password is made from it: the last word of the name + <code>1234</code>.</div></div>
     <div class="field"><label for="nl-email">Email</label>
       <input id="nl-email" type="email" autocomplete="off" placeholder="jane.doe@afacademy.af.edu">
       <div class="field-hint">Becomes their sign-in address.</div></div>

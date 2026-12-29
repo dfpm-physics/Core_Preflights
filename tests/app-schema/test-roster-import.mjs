@@ -129,6 +129,21 @@ eq('splitName reports both halves', splitName('Testcadet Alpha Fixture IV'),
 eq('a lone name is all surname', splitName('Madonna'), { first: '', last: 'Madonna' });
 eq('initials skip the suffix', initials('Testcadet Alpha Fixture IV'), 'TF');
 
+section('name particles join the surname');
+eq('a particle before the surname joins it', lastFirst('Testcadet Alpha Van Fixture'), 'Van Fixture, Testcadet Alpha');
+eq('a run of particles joins it, in any case', lastFirst('Testcadet de la Fixture'), 'de la Fixture, Testcadet');
+eq('capitalized particles too', lastFirst('Testcadet De La Fixture'), 'De La Fixture, Testcadet');
+eq('the import trip keeps the particle with the surname',
+   lastFirst(normalizeName('Van Fixture,Testcadet Alpha')), 'Van Fixture, Testcadet Alpha');
+eq('a particle and a suffix together', splitName('Testcadet von Fixture Jr'), { first: 'Testcadet', last: 'von Fixture Jr' });
+eq('one word is always left to be a given name', splitName('Van Fixture'), { first: 'Van', last: 'Fixture' });
+eq('even when every word before the surname is a particle', splitName('De La Fixture'), { first: 'De', last: 'La Fixture' });
+eq('a word that only starts like a particle is not one', lastFirst('Testcadet Vance Fixture'), 'Fixture, Testcadet Vance');
+eq('Do and Al are not particles', [lastFirst('Testcadet Do Fixture'), lastFirst('Testcadet Al Fixture')],
+   ['Fixture, Testcadet Do', 'Fixture, Testcadet Al']);
+eq('initials use the particle', initials('Testcadet de la Fixture'), 'TD');
+eq('a particle with a period, such as St.', lastFirst('Testcadet Alpha St. Fixture'), 'St. Fixture, Testcadet Alpha');
+
 section('emailProblem');
 check('accepts a real address', emailProblem('jane.doe@afacademy.af.edu') === null);
 check('rejects an empty cell', emailProblem('') !== null);

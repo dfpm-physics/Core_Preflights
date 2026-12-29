@@ -69,8 +69,10 @@ It works exactly like the cadet one: it restores your default and nothing else, 
 to pick a new password before you can do anything. A system administrator's password is reset only by
 another system administrator, so on a system administrator's row a director sees the button greyed out.
 
-**A staff default is your last name followed by `1234`** — `doe1234` for Jane Doe, lowercase. A
-hyphenated or two-part surname uses the first part only: Jane Smith-Jones gets `smith1234`.
+**A staff default is the last word of your name followed by `1234`** — `doe1234` for Jane Doe, lowercase. It
+is made from the **last word** of your name as PREP stores it, cut at a hyphen: Jane Smith-Jones gets `smith1234`,
+and Lee de la Example gets `example1234`. A name that ends in Jr or a numeral such as III uses that word (`jr1234`).
+Whoever adds your account or resets your password is shown the exact default, so they can tell you.
 
 The same is true of a brand-new account: whoever adds you does not type a password, and cannot.
 You are created on that default and made to replace it the first time you sign in.

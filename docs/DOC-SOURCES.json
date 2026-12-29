@@ -20,7 +20,7 @@
       "doc": "site/help/using-tutorials.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-29",
       "sources": [
         "site/js/tutorials.js",
         "site/js/tutorials-catalog.js",
@@ -48,7 +48,7 @@
       "doc": "site/help/student-getting-started.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-29",
       "sources": [
         "site/js/student-view.js",
         "site/student/schedule.html",
@@ -81,7 +81,7 @@
       "doc": "site/help/ai-and-your-work.md",
       "kind": "help",
       "tier": "student",
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-29",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -95,7 +95,7 @@
       "doc": "site/help/instructor-grading.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-28",
+      "reviewed": "2026-12-29",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -120,7 +120,7 @@
       "doc": "site/help/director-ai-rules.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-29",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -135,7 +135,7 @@
       "doc": "site/help/admin-system-operations.md",
       "kind": "help",
       "tier": "admin",
-      "reviewed": "2026-12-28",
+      "reviewed": "2026-12-29",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -162,7 +162,7 @@
       "doc": "docs/operations/SYSTEM_GUIDE.md",
       "kind": "operations",
       "tier": null,
-      "reviewed": "2026-12-28",
+      "reviewed": "2026-12-29",
       "sources": [
         ".ai/instructions/PROJECT.md",
         ".ai/instructions/CORE.md",
@@ -254,7 +254,7 @@
       "doc": "site/help/director-course-structure.md",
       "kind": "help",
       "tier": "director",
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-29",
       "sources": [
         "supabase/migrations/app/001_core_model.sql",
         "supabase/migrations/app/003_term_calendar.sql",
@@ -329,7 +329,7 @@
       "doc": "site/help/instructor-accounts.md",
       "kind": "help",
       "tier": "instructor",
-      "reviewed": "2026-12-28",
+      "reviewed": "2026-12-29",
       "sources": [
         "site/faculty/student.html",
         ".ai/instructions/PROJECT.md",
@@ -363,7 +363,7 @@
       "doc": ".ai/patterns/python.md",
       "kind": "reference",
       "tier": null,
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-29",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -475,7 +475,7 @@
       "doc": "docs/operations/TUTOR-BEHAVIOR-PARITY.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-11",
+      "reviewed": "2026-12-29",
       "sources": [
         "scripts/artifacts/to_gemini.py",
         "scripts/artifacts/patch_artifacts.py",
@@ -581,7 +581,7 @@
       "doc": "docs/operations/MACHINE-SETUP.md",
       "kind": "operations",
       "tier": null,
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-29",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",
@@ -638,7 +638,7 @@
       "doc": "docs/operations/V2-PAID-PROJECT-CUTOVER.md",
       "kind": "operations",
       "tier": "staff",
-      "reviewed": "2026-12-16",
+      "reviewed": "2026-12-29",
       "sources": [
         ".ai/instructions/CORE.md",
         ".ai/instructions/PROJECT.md",

@@ -6,6 +6,35 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-29 — Matthew Recker via Claude (a surname with van, de la and the like shows correctly)
+
+- **What.** `splitName()` in `site/js/util.js` took only the last word (plus a suffix such as IV) as the surname, so a
+  stored "Avery Jordan Van Sample" (invented) showed as "Sample, Avery Jordan Van". Now small surname words just before
+  the last word join it (`NAME_PARTICLES`: van, von, der, den, de, del, della, dei, da, di, du, des, la, le, st, ste,
+  ter, ten; any case), so it shows as "Van Sample, Avery Jordan", and "Lee de la Example" as "de la Example, Kim". One word
+  is always left as a given name. Every "Last, First" list, the name sort, initials, and the Last Name column of the
+  grade export use this function, so all of them change together.
+- **Why.** A cadet in the Physics 356 Spring 2027 roster has a surname that starts with Van, and the course director
+  asked for it to show correctly. The stored name was right; only the display was wrong. The stored name is not repeated here.
+- **Not changed.** The staff default password. It still takes the last word (`defaultStaffPassword` in
+  `faculty-admin.js` and its two enforcing copies in `create-instructor` and `reset-staff-password`), so de la Example
+  signs in first with `example1234`, as before. No stored name and no database row changes.
+- **Help fixed.** `instructor-accounts.md` said a "two-part surname uses the first part only", which suggested
+  `de1234` for de la Example; the real rule is the last word, cut at a hyphen. It now says so, with that example and the
+  Jr case (`jr1234`). The same wrong words in `.ai/instructions/PROJECT.md` are corrected. A test pins the help's examples
+  to the password function.
+- **Wording.** Because a surname can now show as several words, every place that told a person their default is
+  "last name + 1234" now says "the last word of the name + 1234": `account.js` (the forced-change banner and the
+  forgot-password note), `add-staff.js`, `admin.html` (the reset dialog), `admin-system-operations.md`,
+  `SYSTEM_GUIDE.md` and `PROJECT.md` (two places). The examples use invented names only.
+- **Known limit.** A middle name that is one of those words now reads as part of the surname. The likeliest case is
+  Van, a common Vietnamese middle name ("An Van Nguyen", invented, would show as "Van Nguyen, An"). `do`, `dos`, `das`
+  and `al` are left out on purpose.
+- **Checked on the live roster** (read-only, 2026-12-29): of 999 cadets and 27 staff, the rule changes 8 names (De x4,
+  Van x2, St. x1, de la x1), and each of the 8 was read and now shows the right surname. None is a Vietnamese middle name.
+- **Checks.** 98 of 98 offline suites (new particle checks in `test-roster-import.mjs`), syntax, secret scan, name scan
+  (hash file), CSP. Docs flagged by the PROJECT.md edit were checked: none repeated the old claim; `reviewed` bumped.
+
 ## 2026-12-29 — Matthew Recker via Claude (five built feedback items marked done)
 
 - **What.** On production, five accepted `app.feedback` items that were built and went live on 2026-12-17 were marked

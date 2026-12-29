@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-6IpEADaT073wodlBx8nhZemyCbhR7B08r0p3CTC8uNE=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js 'sha256-DQ25VpPFrQuSjNz3j+7bTLeH/vdzhSiBk8w/b0XMGr8=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Course administration · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -1754,7 +1754,7 @@
              back on the <strong>default</strong> password and requires them to choose a new one
              the next time they sign in. Nothing else about their account changes.</p>
            <div class="alert alert-info">Their default will be
-             <code>${esc(pw || '—')}</code> — their last name plus <code>1234</code>. Tell them in
+             <code>${esc(pw || '—')}</code> — the last word of their name plus <code>1234</code>. Tell them in
              person; PREP has no mail server and cannot send it.</div>
            <p class="muted" style="font-size:0.88em">You cannot set a specific password and you are
              never shown their current one. Somebody who chooses another person's password holds

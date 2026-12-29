@@ -67,7 +67,7 @@ assignment. This needs a database update (migration 092); until it is applied th
 from the calendar, but no days are stored and the load section is not shown.
 
 **Staff accounts work the same way** (2026-07-27): a new instructor is created on a derived default
-— their last name plus `1234` — is forced to replace it before PREP will do anything, and can be
+— the last word of their name plus `1234` — is forced to replace it before PREP will do anything, and can be
 put back on it by a course director from **Admin → Staff**. **Only a site administrator creates a
 staff login** (2026-12-04); a director adds people who already have one. Nobody types or is shown a password at
 any point, for either role. There is no password reset by email anywhere in PREP — see

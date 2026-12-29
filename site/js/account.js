@@ -282,7 +282,7 @@ export async function renderAccount(ctx, root) {
     ${rotate ? `<div class="alert alert-warn">
       <strong>Choose a new password to continue.</strong>
       Your account is on its default password — ${isFaculty
-        ? 'your last name followed by <code>1234</code>'
+        ? 'the last word of your name followed by <code>1234</code>'
         : 'the last 6 digits of your ID'} — which means
       someone else knows it. Pick your own below and the rest of PREP unlocks.</div>` : ''}
 
@@ -317,7 +317,7 @@ export async function renderAccount(ctx, root) {
           // Staff recovery stopped being a Supabase-dashboard errand on 2026-07-27: a derivable
           // default (last name + 1234) means a director can restore it without choosing anything,
           // which is the same bargain cadets have always had. See faculty-admin.js.
-          : 'Ask your course director to reset it from Course administration → Staff. They can put it back to the default — your last name followed by 1234 — but cannot look up or choose a password for you.'}</div>
+          : 'Ask your course director to reset it from Course administration → Staff. They can put it back to the default — the last word of your name followed by 1234 — but cannot look up or choose a password for you.'}</div>
     </div>
 
     <div class="card">

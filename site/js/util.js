@@ -253,6 +253,21 @@ export function topmostOpenModal() {
 const NAME_SUFFIXES = new Set(['jr', 'sr', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii']);
 
 /**
+ * Small words that belong to the SURNAME when they come just before it: "Avery Van Sample" is Van Sample, and
+ * "Lee de la Example" is de la Example (both invented). Matched without regard to case, so "De La" works too.
+ *
+ * Deliberately short, and no word that is common as a given name or as a surname on its own: `do`, `dos`, `das`
+ * and `al` are left out, so a Vietnamese family name Do or a middle name Al is never pulled into a surname.
+ * The residual risk is a middle name that is one of these words: Van is a common Vietnamese middle name, so "An Van
+ * Nguyen" (invented) reads as Van Nguyen, An. On 2026-12-29 every live name this rule changes (seven cadets, one staff
+ * member) was read and each came out right; check the roster again if a Vietnamese middle name Van appears.
+ * The staff default password does not use this: it takes the last word (defaultStaffPassword, and its two
+ * enforcing copies in the edge functions), so "de la Example" still signs in first with example1234.
+ */
+const NAME_PARTICLES = new Set(['van', 'von', 'der', 'den', 'de', 'del', 'della', 'dei', 'da', 'di', 'du', 'des',
+  'la', 'le', 'st', 'ste', 'ter', 'ten']);
+
+/**
  * Split a stored First-Last name into its given names and its surname.
  *
  * ── WHY THIS EXISTS ──────────────────────────────────────────────────────────────────────
@@ -270,7 +285,9 @@ const NAME_SUFFIXES = new Set(['jr', 'sr', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 
  * this fixes, and unlike it, it is visible to whoever reads the roster.
  *
  * @param {string} name a stored `students.name` / `instructors.name`, First-Last
- * @returns {{first: string, last: string}} `last` carries any suffix; either may be ''
+ * Name particles just before the surname (NAME_PARTICLES) join it, so "Lee de la Example" is de la Example, Kim.
+ *
+ * @returns {{first: string, last: string}} `last` carries any suffix and particles; either may be ''
  */
 export function splitName(name) {
   const p = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -278,7 +295,9 @@ export function splitName(name) {
   if (p.length === 1) return { first: '', last: p[0] };
 
   const tail = p[p.length - 1].replace(/\.$/, '').toLowerCase();
-  const take = (p.length >= 3 && NAME_SUFFIXES.has(tail)) ? 2 : 1;
+  let take = (p.length >= 3 && NAME_SUFFIXES.has(tail)) ? 2 : 1;
+  // Particles just before the surname join it ("Van Sample", "de la Example"), while one word is left to be a given name.
+  while (p.length - take >= 2 && NAME_PARTICLES.has(p[p.length - take - 1].replace(/\.$/, '').toLowerCase())) take++;
   return { first: p.slice(0, -take).join(' '), last: p.slice(-take).join(' ') };
 }
 

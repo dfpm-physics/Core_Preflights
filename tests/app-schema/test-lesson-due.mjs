@@ -126,6 +126,7 @@ eq('last name plus 1234, lowercased', A.defaultStaffPassword('Jane Doe'), 'doe12
 eq('a hyphenated surname is cut at the hyphen', A.defaultStaffPassword('Jane Smith-Jones'), 'smith1234');
 eq('a multi-word name takes the last token', A.defaultStaffPassword('Ana Maria De La Cruz'), 'cruz1234');
 eq('a single name is treated as the surname', A.defaultStaffPassword('Cher'), 'cher1234');
+eq('the help page examples hold (instructor-accounts.md)', [A.defaultStaffPassword('Lee de la Example'), A.defaultStaffPassword('Jane Smith Jr')], ['example1234', 'jr1234']);
 eq('case and punctuation are stripped', A.defaultStaffPassword("Sean O'Neill"), 'oneill1234');
 eq('extra whitespace does not change the answer', A.defaultStaffPassword('  Jane   Doe  '), 'doe1234');
 
