@@ -74,6 +74,7 @@ OFFLINE = [
     "test-department-ai-key.mjs",
     "test-roster-add.mjs",
     "test-log-redact.mjs",
+    "test-grounding-skill.mjs",
     "test-course-tutor-page.mjs",
     "test-tutor-launch.mjs",
     "test-homework.mjs",

@@ -74,7 +74,7 @@ export async function loadEntry(db, courseOfferingId) {
 const HOW_GRADED = {
   auto_checked: 'Checked automatically', human_graded: 'Graded by a person',
   ai_drafted: 'Free response: AI drafts overnight, a person reviews', effort: 'Effort',
-  hand_entered: 'Scores typed in by staff', imported: 'Scores imported',
+  hand_entered: 'Scores typed in by staff', imported: 'Imported',
 };
 
 /**

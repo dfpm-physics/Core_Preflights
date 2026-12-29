@@ -39,7 +39,7 @@ export async function runK(W) {
     L.eq(await cardIds(), ['ai', 'human', 'tutor', 'both'], 'preflight cards');
     L.eq(await selected(), 'human', 'preflight starts on');
     const names = await s.page.$$eval('#i-cards .choice-title', els => els.map(e => e.innerText));
-    L.eq(names, ['AI-graded questions', 'Instructor-graded questions', 'Interactive tutor', 'Both (cadets choose)'], 'the card titles');
+    L.eq(names, ['AI-graded questions', 'Instructor-graded questions', 'iPREP', 'Both (cadets choose)'], 'the card titles');
     L.assert(await s.visible('#i-setup-info .info-btn'), 'no information control beside the heading');
     await s.select('#i-kind', 'homework');
     L.eq(await cardIds(), ['class', 'auto', 'elsewhere'], 'homework cards'); L.eq(await selected(), 'auto', 'homework starts on');

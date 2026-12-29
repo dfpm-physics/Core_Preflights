@@ -65,9 +65,9 @@ export const DELIVERY_MODALITY = {
 export const DELIVERY_LABEL = {
   online_questions: 'Questions answered on the site',
   typed_response: 'Typed response',
-  interactive_tutor: 'Interactive tutor',
+  interactive_tutor: 'iPREP',
   in_person: 'In person',
-  elsewhere: 'Done elsewhere (for example Gradescope)',
+  elsewhere: 'Offsite',
 };
 
 export const GRADING_LABEL = {
@@ -76,7 +76,7 @@ export const GRADING_LABEL = {
   ai_drafted: 'Free response: AI drafts overnight, a person reviews',
   effort: 'Effort',
   hand_entered: 'Scores typed in by staff',
-  imported: 'Scores imported',
+  imported: 'Imported',
 };
 
 export const deliveries = () => [...new Set(ALLOWED_PAIRS.map(p => p[0]))];
@@ -206,9 +206,9 @@ export const CARD_SETS = {
     { id: 'human', delivery: 'typed_response', grading: 'human_graded', withTutor: false, icon: '&#9998;',
       title: 'Instructor-graded questions', meta: 'Typed answers, marked by you', body: 'Cadets answer in writing and an instructor marks each answer.' },
     { id: 'tutor', delivery: 'interactive_tutor', grading: 'effort', withTutor: false, icon: '&#9889;',
-      title: 'Interactive tutor', meta: 'Guided conversation', body: 'Cadets work through the material with an AI tutor.' },
+      title: 'iPREP', meta: 'Interactive AI tutor', body: 'Cadets work through the material with an AI tutor.' },
     { id: 'both', delivery: 'typed_response', grading: 'ai_drafted', withTutor: true, icon: '&#8644;',
-      title: 'Both (cadets choose)', meta: 'AI tutor or AI-graded questions', body: 'Each cadet picks the one they prefer.' },
+      title: 'Both (cadets choose)', meta: 'iPREP or AI-graded questions', body: 'Each cadet picks the one they prefer.' },
   ],
   other: [
     { id: 'class', delivery: 'in_person', grading: 'hand_entered', withTutor: false, icon: '&#127979;',
@@ -219,17 +219,17 @@ export const CARD_SETS = {
     // A decided option (director's call, 2026-11-09): quizzes, labs and group projects default to work done in another system (case
     // studies too since 2026-12-07, migration 094), and the score-import tools need that setting. It is one object, so it is also one edit to remove.
     { id: 'elsewhere', delivery: 'elsewhere', grading: 'imported', withTutor: false, icon: '&#8599;',
-      title: 'Done elsewhere', meta: 'Scores imported', body: 'Done in another system, such as WebAssign or Gradescope. You import the scores.' },
+      title: 'Offsite', meta: 'Imported', body: 'Done in another system, such as WebAssign or Gradescope. You import the scores.' },
   ],
 };
 
 /** The longer explanation of each set, shown behind the information control beside the heading (never inside a card). */
 export const CHOOSER_HELP = {
   typed: 'AI-graded questions: cadets write their answers and the AI drafts the marks overnight; a person reviews every draft before it counts. '
-    + 'Instructor-graded questions: the same typed answers, marked by hand. Interactive tutor: cadets talk it through with the AI tutor and are graded on effort. '
+    + 'Instructor-graded questions: the same typed answers, marked by hand. iPREP: cadets talk it through with the AI tutor and are graded on effort. '
     + 'Both: each cadet chooses the tutor or the AI-graded questions.',
   other: 'In class: done in person, and staff type in the scores. Auto-graded questions: answered on the site and marked automatically, which only homework does. '
-    + 'Done elsewhere: done in another system, and you import the scores.',
+    + 'Offsite: done in another system, and you import the scores.',
 };
 
 /** Which set a kind gets, from the kind's own default delivery. */
@@ -940,24 +940,47 @@ export async function loadItems(db, courseOfferingId) {
   return { items, sections, kinds };
 }
 
-const fmtDue = (iso) => {
-  const z = instantToZone(iso);
-  if (!z) return '';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** One deadline's local day as { d, mon, y }, in the course time zone, or null. */
+const dueDay = (ms) => {
+  const z = instantToZone(new Date(ms).toISOString());
+  if (!z) return null;
   const [y, m, d] = z.date.split('-').map(Number);
-  const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
-  return `${d} ${mon} ${y}${z.time === DEFAULT_TIME ? '' : ' ' + z.time}`;
+  return { d, mon: MONTHS[m - 1], y, time: z.time };
 };
 
-/** The dates of one item in words: one date, "N different dates", or "No date". */
-export function describeDates(row, sections = []) {
+/** The distinct deadlines of one item, earliest first, as milliseconds. */
+const dueStamps = (row) => {
   const stamps = new Set();
   if (row.due_at) stamps.add(new Date(row.due_at).getTime());
   for (const r of row.assignment_due_dates || []) stamps.add(new Date(r.due_at).getTime());
-  const list = [...stamps].filter(n => !isNaN(n)).sort((a, b) => a - b);
+  return [...stamps].filter(n => !isNaN(n)).sort((a, b) => a - b);
+};
+
+/**
+ * The dates of one item, short enough for one line of the list: "10 Dec", "10-11 Dec", "30 Nov-1 Dec", or "No date". No year
+ * (a term sits inside one year) and no time (every deadline is the course's usual hour). describeDatesLong has the detail.
+ * The local DAY decides the text, so two sections due at different hours of one day read as that one day.
+ */
+export function describeDates(row) {
+  const list = dueStamps(row);
   if (!list.length) return 'No date';
-  if (list.length === 1) return fmtDue(new Date(list[0]).toISOString());
+  const a = dueDay(list[0]), b = dueDay(list[list.length - 1]);
+  if (!a || !b) return '';
+  if (a.d === b.d && a.mon === b.mon && a.y === b.y) return `${a.d} ${a.mon}`;
+  if (a.mon === b.mon && a.y === b.y) return `${a.d}\u2013${b.d} ${a.mon}`;
+  return `${a.d} ${a.mon}\u2013${b.d} ${b.mon}`;
+}
+
+/** The same dates in full, for the hover text: with the year, the time when it is not the usual one, and the count. */
+export function describeDatesLong(row, sections = []) {
+  const list = dueStamps(row);
+  if (!list.length) return 'No date';
+  const one = (ms) => { const v = dueDay(ms); return v ? `${v.d} ${v.mon} ${v.y}${v.time === DEFAULT_TIME ? '' : ' ' + v.time}` : ''; };
+  if (list.length === 1) return one(list[0]);
   const some = (sections || []).length > 1 ? ' by section' : '';
-  return `${list.length} dates${some}, ${fmtDue(new Date(list[0]).toISOString())} to ${fmtDue(new Date(list[list.length - 1]).toISOString())}`;
+  return `${list.length} dates${some}, ${one(list[0])} to ${one(list[list.length - 1])}`;
 }
 
 /**
@@ -1009,7 +1032,8 @@ export function shapeItem(r, kinds = [], sections = []) {
       return DELIVERY_LABEL[e.delivery] || e.delivery || p.activities?.modality || ''; }).join(' / '),
     gradingText: paths.map(p => { const e = effectivePair(p.activities?.modality, p.delivery, p.grading);
       return GRADING_LABEL[e.grading] || e.grading || ''; }).join(' / '),
-    dueText: describeDates(r, sections),
+    dueText: describeDates(r),
+    dueTitle: describeDatesLong(r, sections),
     firstDue: dues.length ? Math.min(...dues) : null,
     dueRows: r.assignment_due_dates || [],
     dueAt: r.due_at,

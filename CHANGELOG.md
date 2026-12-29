@@ -34,6 +34,48 @@ Newest entries first. Dates are `YYYY-MM-DD`.
   Van x2, St. x1, de la x1), and each of the 8 was read and now shows the right surname. None is a Vietnamese middle name.
 - **Checks.** 98 of 98 offline suites (new particle checks in `test-roster-import.mjs`), syntax, secret scan, name scan
   (hash file), CSP. Docs flagged by the PROJECT.md edit were checked: none repeated the old claim; `reviewed` bumped.
+## 2026-12-29 — Matthew Recker via Claude (Help: the tutor-grounding skill and how to set it up)
+
+- **What.** `site/help/director-assignment-setup.md` has a new section, *Write a grounding file when you cannot share the
+  textbook*: what a grounding file is, how to set up the **tutor-grounding** skill once (claude.ai or Claude Code), and
+  how to call it, with an example. The skill is offered as a download, `site/help/files/tutor-grounding.zip`, which
+  holds one file, `tutor-grounding/SKILL.md`: the folder name both claude.ai and Claude Code expect, so nobody renames
+  anything. The source that is edited is `_builder/skills/tutor-grounding/SKILL.md` (not served).
+- **Why.** The course director had been sending these steps to people one at a time, and asked that they be on the site.
+- **Why a zip.** GitHub Pages runs Jekyll, which processes any file that starts with front matter: a plain `SKILL.md`
+  would be turned into a web page, not served as the file. A zip is never processed.
+- **One change to the skill itself.** Its front-matter `description` used angle brackets (`<book>`); Claude's skill
+  checker refuses angle brackets in a description, so a claude.ai upload could be refused. They are now square
+  brackets (`[book]`). The body of the skill is unchanged.
+- **Rebuild after an edit to the source** (stored, fixed date, so the bytes match the source):
+  `python -c "import zipfile as Z;s=open('_builder/skills/tutor-grounding/SKILL.md','rb').read();i=Z.ZipInfo('tutor-grounding/SKILL.md',(2026,12,29,0,0,0));i.create_system=0;i.external_attr=0o644<<16;Z.ZipFile('site/help/files/tutor-grounding.zip','w').writestr(i,s)"`
+  New offline suite `tests/app-schema/test-grounding-skill.mjs` fails when the zip and the source differ, and checks
+  the help link resolves. `.gitattributes` keeps both byte-exact.
+- **Not checked.** That claude.ai accepts this zip as uploaded. The help page does not name the claude.ai menu path,
+  because it was not confirmed.
+## 2026-12-29 — Matthew Recker via Claude (Assignments page: shorter list, new labels, a Project kind)
+
+- **What.** On `site/faculty/items.html`, asked for by the course director:
+  - **Due dates fit on one line.** The list shows the day only, with no year and no time: "10 Feb", "10–11 Feb", or
+    "26 Feb–2 Mar" across a month. Hovering over the date shows the full detail as before (count, year, an unusual time).
+    `describeDates` in `site/js/faculty-items.js` makes the short form; the new `describeDatesLong` makes the hover text.
+    Feedback `cb2a3956` ("Not all of the due dates fit on one line").
+  - **Shorter labels.** Delivery "Interactive tutor" is now **iPREP**, "Done elsewhere (for example Gradescope)" is now
+    **Offsite**, and grading "Scores imported" is now **Imported**. The two cards in the form carry the same names.
+    Only words changed: the stored values (`interactive_tutor`, `elsewhere`, `imported`) are the same.
+  - **Long titles stop at one line** with an ellipsis; the whole title is the hover text (`.item-title` in `styles.css`).
+  - **A Project kind.** New migration `app/101_project_kind.sql` adds one `assignment_kinds` row: `project`, "Project",
+    sorted after Case study, with the same form defaults as a group project (Offsite, Imported). Not all projects are
+    group projects. **Written, not applied**: it reaches the site only when it is applied to production.
+- **Not changed.** The due time box in the form, the database values, and every other page but the score entry label.
+- **Checks.** 98 of 98 offline suites; syntax, secret scan, name scan (hash file), CSP (items.html hash rebuilt). The
+  rows were looked at in a browser with the new code; the full page was not, because the staging test login was refused.
+- **Docs.** `director-assignment-setup.md` uses the new card names and lists the Project kind; `COURSE-AI-KEY.md` uses
+  the name iPREP; `director-schema-reference.md` lists the kinds as they are now. The score entry page
+  (`site/js/faculty-entry.js`) also says "Imported", so it keeps the Assignments page's words. Migration 101 is
+  registered in `docs/DOC-SOURCES.json`.
+- **Release order.** Apply migration 101 to production before this reaches `main`: the help page names Project as a
+  bulk-import kind, and a CSV line with Project is refused until the row exists.
 
 ## 2026-12-29 — Matthew Recker via Claude (five built feedback items marked done)
 

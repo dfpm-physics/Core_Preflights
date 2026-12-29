@@ -29,6 +29,7 @@ courses/phys-215/         profile · schedule · artifacts/BUILD-LOG.md · artif
 courses/phys-310/         the same, plus texts/MURRAY-GROUNDING.md (a reconstructed corpus)
 courses/*/artifacts/*.jsx GITIGNORED — the sources live in Supabase Storage (see below)
 courses/*/build/          GITIGNORED — localizer output, wiped and rewritten on every run
+skills/tutor-grounding/   the grounding-file skill; Help offers it as site/help/files/tutor-grounding.zip (same bytes)
 CHANGELOG.md              the builder's own history, 2026-07-30 to 2026-08-06
 ```
 

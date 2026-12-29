@@ -215,7 +215,8 @@ check('a seeded item entered on the newer page is editable here', same(seededRow
 // the kind boxes: prefill from data, and only pairs the database accepts are offered
 await d.click('#new-btn'); await d.waitForSelector('#item-modal.open');
 const kinds = await optionValues(d, '#i-kind');
-check('the Kind list holds all seven kinds', same(kinds.sort(), ['case_study', 'exam', 'group_project', 'homework', 'lab', 'preflight', 'quiz']), JSON.stringify(kinds));
+// project arrives with migration 101; a database without it yet still passes.
+check('the Kind list holds every kind', same(kinds.filter(k => k !== 'project').sort(), ['case_study', 'exam', 'group_project', 'homework', 'lab', 'preflight', 'quiz']), JSON.stringify(kinds));
 await d.select('#i-delivery', 'typed_response'); await wait(150);
 check('typed response offers only graded-by-a-person', same(await optionValues(d, '#i-grading'), ['human_graded']));
 await d.select('#i-delivery', 'online_questions'); await wait(150);

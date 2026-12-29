@@ -40,3 +40,8 @@ _builder/courses/** -text
 #                   look changed on every run.
 site/vendor/** -text
 site/gemini/** -text
+
+# The tutor-grounding skill: the source here and the copy inside site/help/files/tutor-grounding.zip must be the same
+# bytes (tests/app-schema/test-grounding-skill.mjs compares them), so neither may have its line endings rewritten.
+_builder/skills/** -text
+site/help/files/** binary

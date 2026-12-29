@@ -214,7 +214,7 @@ once the staging site is published with these files.
 ## 6. Setting up a lesson from the Assignments page
 
 1. Make the lesson file in the lesson builder.
-2. On **Assignments**, add or edit an assignment and choose **Interactive tutor** (or **Both**). Drop the file in the box.
+2. On **Assignments**, add or edit an assignment and choose **iPREP** (or **Both**). Drop the file in the box.
    PREP makes the tutor's id and its link.
 3. Save. PREP saves the assignment, then stores the lesson, then publishes it if **Published** is ticked.
 4. The class needs an AI key (§2). The form warns when there is none.
