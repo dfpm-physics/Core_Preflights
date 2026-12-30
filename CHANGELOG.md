@@ -6,6 +6,18 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-30 — Matthew Recker via Claude (migration app/101 applied to production)
+
+- **What.** `supabase/migrations/app/101_project_kind.sql` was applied to production (`shzvpmlnqfmzfmuxkowi`) as
+  `prep_app_owner`, with `scripts/staging/step1_apply.py` (dry run, then `--commit`), and recorded in
+  `app.migration_ledger` (now 84 rows). The API schema cache was reloaded.
+- **Why.** The course director typed "Dry run 101", then "Yes, apply 101". It must be on production before the
+  Assignments page change reaches `main`, because the help page names Project as a bulk-import kind.
+- **Checked.** Read back on production: 8 assignment kinds; `project`, "Project", sort 35, code `PR`, `elsewhere` /
+  `imported`, the same defaults as `group_project`; the other 7 rows unchanged; the ledger row and checksum.
+- **Not done.** `main` does not have the Assignments page change yet. Undo: `rollback/101_project_kind_ROLLBACK.sql`,
+  as `prep_app_owner`.
+
 ## 2026-12-30 — Matthew Recker via Claude (edge function aggregate-lesson deployed to production)
 
 - **What.** The course director deployed `supabase/functions/aggregate-lesson/` from `v2` (`253b76d`) to production
