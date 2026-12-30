@@ -6,6 +6,21 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-30 — Matthew Recker via Claude (migration app/102 applied to production)
+
+- **What.** `supabase/migrations/app/102_ipep_summary_and_first_in.sql` was applied to production (`shzvpmlnqfmzfmuxkowi`)
+  as `prep_app_owner`, with `scripts/staging/step1_apply.py` (dry run, then `--commit`), and recorded in
+  `app.migration_ledger` (now 83 rows). The API schema cache was reloaded.
+- **Why.** The course director typed "Dry run 102", then "Yes, apply 102".
+- **Checked.** Read back on production: the ledger row and checksum; `course_ai_usage.kind` admits `aggregate`;
+  `analysis_runs.invoked_by` admits `automatic`; `course_offering_settings.first_in_award` is boolean, not null, default
+  false; the four `aggregation_*` functions are owned by `prep_app_owner`, SECURITY DEFINER, and callable by
+  `service_role` only (not `authenticated`, not `anon`). Existing rows did not change (62 usage rows, 568 runs, 0
+  settings rows).
+- **Not done.** `aggregate-lesson` is not deployed and `main` does not have the new pages, so nothing on the live site
+  uses 102 yet. No paid AI call was made. Migration 101 is still not applied to production. Undo:
+  `rollback/102_ipep_summary_and_first_in_ROLLBACK.sql`, as `prep_app_owner`.
+
 ## 2026-12-29 — Matthew Recker via Claude (the site writes the iPREP lesson summary, and the First In award)
 
 - **What.** An iPREP assignment's rollup summary is now written by the site, with the course's AI key, instead of by an
