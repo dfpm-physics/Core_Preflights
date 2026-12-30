@@ -6,6 +6,27 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-30 — Matthew Recker via Claude (fake iPREP work in the phys-215 training sandbox, for the summary test)
+
+- **What.** New `scripts/training/seed_training_ipep_aggregate.py` added one iPREP-only assignment to the phys-215
+  training sandbox on production: `ipep-aggregate-test-training`, "Lesson 04 iPREP — summary test (fake data)",
+  published, M deadline 2026-12-28 and T deadline 2026-12-29 at 23:59:59 America/Denver, a due date row per section.
+  It wrote 70 synthetic artifact reports (2 or 3 cadets per section left out), using the lesson 04 report generator
+  in `seed_training_lessons_03_04.py`. M3A leans strong and T3A leans weak, so the summary has a section to point out.
+- **Why.** The course director asked for fake data to try the site's iPREP summary. Every existing sandbox assignment
+  also has a written path, so the summary refuses each one as mixed.
+- **Checked.** Dry run first (rolled back), then the director's "Yes, write it". Read back: 70 committed submissions
+  and 70 grades written by the autograde trigger (65 at 2 points, 5 at 1). `app.aggregation_inputs` for the new
+  offering answers `ok`, not mixed, with 4 sections due, 19 instructors and 70 rows.
+- **First real run.** After the director set a key on the sandbox and opened the report, the automatic summary ran
+  at 09:51 Denver: `success` in 17 seconds, `gemini-3.6-flash`, $0.081, 19 instructor summaries, 4 sections and the
+  whole course, and the First In award (track T). This is the first paid run of `aggregate-lesson`.
+- **Review.** An independent review of the script found two rerun bugs (a second run would pick other left-out
+  cadets, and use today's deadlines). Fixed: a second run now stops and asks for `--clean`. Also fixed: `--clean`
+  snapshots `submission_activities` whole and will not overwrite a file, and a failed connection never prints the URL.
+- **Not done.** The test assignment stays in the sandbox (and, as a course-level row, in the phys-215 catalog) until
+  `--clean`. The summary's wording was not reviewed here.
+
 ## 2026-12-30 — Matthew Recker via Claude (migration app/101 applied to production)
 
 - **What.** `supabase/migrations/app/101_project_kind.sql` was applied to production (`shzvpmlnqfmzfmuxkowi`) as
