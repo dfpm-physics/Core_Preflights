@@ -6,6 +6,16 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-30 — Matthew Recker via Claude (edge function aggregate-lesson deployed to production)
+
+- **What.** The course director deployed `supabase/functions/aggregate-lesson/` from `v2` (`253b76d`) to production
+  (`shzvpmlnqfmzfmuxkowi`) with the Supabase CLI (`functions deploy aggregate-lesson --use-api`), from another computer.
+- **Checked.** A request with no sign-in gets 401 from the gateway (a missing function gets 404), so it is deployed with
+  the JWT check on. The CORS preflight answers 200. A request carrying a token that is not a user's gets
+  `not_signed_in`, so the function's code starts and refuses before it reads anything. No AI call was made.
+- **Not done.** `main` does not have the new report page, so nothing on the live site calls the function yet. Migration
+  101 is still not applied to production.
+
 ## 2026-12-30 — Matthew Recker via Claude (migration app/102 applied to production)
 
 - **What.** `supabase/migrations/app/102_ipep_summary_and_first_in.sql` was applied to production (`shzvpmlnqfmzfmuxkowi`)
