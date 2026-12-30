@@ -432,6 +432,20 @@ section('first-in.js');
   eq('statusNote: started is quiet', FI.statusNote({ ok: true, status: 'started' }), null);
   check('statusNote: mixed and manual say why', /written/.test(FI.statusNote({ ok: true, status: 'mixed' }) || '')
     && /Rewrite summary/.test(FI.statusNote({ ok: true, status: 'manual' }) || ''));
+
+  // The Rewrite check: the cost of the last run, and whether anything came in since.
+  const same = FI.rewriteFacts({ spentUsd: 0.080866, newReports: 0 });
+  check('rewrite check: shows the last cost', same.lines[0].includes('$0.08'));
+  check('rewrite check: nothing new says same summary in other words', same.nothingNew && /different words/.test(same.lines[1]));
+  check('rewrite check: always asks for a real reason', /real reason/.test(same.lines[same.lines.length - 1]));
+  const late = FI.rewriteFacts({ spentUsd: 0.004, newReports: 3 });
+  check('rewrite check: late work counted', !late.nothingNew && /3 reports have come in/.test(late.lines[1]));
+  check('rewrite check: a tiny cost keeps three decimals', late.lines[0].includes('$0.004'));
+  const one = FI.rewriteFacts({ newReports: 1 });
+  check('rewrite check: one report, singular', /1 report has come in/.test(one.lines[1]) && /includes it\./.test(one.lines[1]));
+  const unknown = FI.rewriteFacts({});
+  check('rewrite check: unknown cost and count still warns', unknown.lines.length === 2 && /course AI key/.test(unknown.lines[0])
+    && !unknown.nothingNew);
 }
 
 process.exit(summary() ? 0 : 1);

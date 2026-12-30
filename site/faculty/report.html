@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.17/purify.min.js https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8=' 'sha256-X/kp30suEPlbLbstr+ebJjEqQKi1lhfIkIfHIA6r9sg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.17/purify.min.js https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js 'sha256-CBsFY16TehXTnlZXkoav6K8v1Wki8hfdkjh4UgziQSQ=' 'sha256-O1yQJpi2tk+FUEfwpxi0rUB9mwFk14n/BCfN/1plBv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://dfpm-physics.github.io; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Report · PREP</title>
   <script>(function(){try{var s=localStorage.getItem('cp.theme');var m=s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
@@ -373,11 +373,21 @@
         renderAggregate();
       }
     }
-    document.addEventListener('click', (e) => {
+    // Rewrite is paid and reads the same reports, so it asks first (cost of the last run, reports since it).
+    let rewriteAsking = false;
+    document.addEventListener('click', async (e) => {
       const b = e.target.closest?.('[data-rewrite-summary]');
-      if (!b || agg.writing || agg.busy) return;
-      const it = vm?.interactions?.find(x => x.id === reportInteraction);
-      startSummary(reportInteraction, it, 'button');
+      if (!b || agg.writing || agg.busy || rewriteAsking) return;
+      const id = reportInteraction;
+      rewriteAsking = true;
+      let ok = false;
+      try {
+        const facts = await FI.rewriteContext(db, id).catch(() => ({}));
+        ok = await FI.confirmRewrite(facts);
+      } finally { rewriteAsking = false; }
+      if (!ok || id !== reportInteraction || agg.writing || agg.busy) return;
+      const it = vm?.interactions?.find(x => x.id === id);
+      startSummary(id, it, 'button');
       renderAggregate();
     });
 
@@ -1468,7 +1478,7 @@
       const rewriteBtn = itNow?.hasInteractive && !itNow?.writtenActivityId && ctx.isDirectorForCurrent?.()
         ? `<button class="btn btn-secondary btn-sm ai-rewrite" type="button" data-rewrite-summary
              ${agg.writing || agg.busy ? 'disabled' : ''}
-             title="Write this lesson's iPREP summary again now, with the course AI key. Counts against the course caps.">Rewrite summary</button>` : '';
+             title="Write this lesson's iPREP summary again, with the course AI key. Asks first, and shows the cost.">Rewrite summary</button>` : '';
       const aggLine = (agg.mine ? FI.lessonBadgeHTML() : '') + (agg.note ? `<p class="ai-agg-note">${esc(agg.note)}</p>` : '');
       const writingBox = `<div class="ai-box ai-writing"><p class="ai-tbd"><span class="spinner"></span>
           Writing the summary now. It usually takes under a minute; this page updates itself.</p>

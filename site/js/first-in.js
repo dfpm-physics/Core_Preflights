@@ -172,6 +172,83 @@ export function showAwardPopup({ count = 1, lessonTitle = '', base = '../' } = {
   });
 }
 
+/**
+ * What the Rewrite check tells a director before a paid rewrite. Pure, for the tests.
+ *   spentUsd    what the last summary run cost, or null when unknown
+ *   newReports  reports committed after the last summary was written, or null when unknown
+ * A rewrite reads the same reports with the same instructions, so with nothing new it gives much the same summary in
+ * other words. The check says so, and asks for a real reason.
+ */
+export function rewriteFacts({ spentUsd = null, newReports = null } = {}) {
+  const cost = Number(spentUsd);
+  const lines = [spentUsd != null && cost > 0
+    ? `It costs about $${cost < 0.01 ? cost.toFixed(3) : cost.toFixed(2)} on the course AI key, the same as the last summary.`
+    : 'It is paid for with the course AI key and counts against its caps.'];
+  if (newReports === 0) {
+    lines.push('No report has come in since the last summary was started. The AI reads the same reports again, so expect '
+      + 'the same summary in different words.');
+  } else if (newReports > 0) {
+    lines.push(`${newReports} report${newReports === 1 ? ' has' : 's have'} come in since the last summary was started. `
+      + `The new summary includes ${newReports === 1 ? 'it' : 'them'}.`);
+  }
+  lines.push('Rewrite only for a real reason: late work came in, or the summary says something wrong.');
+  return { lines, nothingNew: newReports === 0 };
+}
+
+/**
+ * The facts for the Rewrite check: the newest finished summary's cost, and reports committed after it STARTED (the
+ * server reads the reports when a run starts, so one committed while it ran was not read).
+ * "Nothing new" is claimed only when that run covered every section (input_fp ends ':all'). A run made while only
+ * one day track was due never read the other track's reports, so a zero count then proves nothing and the check says
+ * nothing about new reports. The count is what this staff session may read: every director's staff row covers the
+ * whole offering, so for the people who see the button it is the whole class.
+ */
+export async function rewriteContext(db, assignmentOfferingId) {
+  const { data } = await db.from('analysis_runs').select('started_at, detail')
+    .eq('assignment_offering_id', assignmentOfferingId).eq('skill', SKILL).in('status', ['success', 'partial'])
+    .order('started_at', { ascending: false }).limit(1);
+  const last = (data && data[0]) || null;
+  let newReports = null;
+  if (last?.started_at) {
+    const { count, error } = await db.from('submissions').select('id', { count: 'exact', head: true })
+      .eq('assignment_offering_id', assignmentOfferingId).eq('status', 'committed').gt('committed_at', last.started_at);
+    const coveredAll = String(last.detail?.input_fp || '').endsWith(':all');
+    if (!error && typeof count === 'number' && (count > 0 || coveredAll)) newReports = count;
+  }
+  const spent = Number(last?.detail?.spent_usd);
+  return { spentUsd: spent > 0 ? spent : null, newReports };
+}
+
+/** Ask before a paid rewrite. Resolves true only when the director picks Rewrite. Cancel has the focus. */
+export function confirmRewrite(facts) {
+  const { lines, nothingNew } = rewriteFacts(facts);
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'modal-backdrop rewrite-confirm-backdrop open';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'rw-title');
+    wrap.innerHTML = `<div class="modal rewrite-confirm">
+        <div class="modal-head"><h2 id="rw-title">Rewrite the summary?</h2></div>
+        ${lines.map((l) => `<p>${esc(l)}</p>`).join('')}
+        <div class="rw-actions">
+          <button class="btn btn-secondary" type="button" data-rw="no">Cancel</button>
+          <button class="btn btn-primary" type="button" data-rw="yes">${nothingNew ? 'Rewrite anyway' : 'Rewrite summary'}</button>
+        </div>
+      </div>`;
+    const done = (ok) => { wrap.remove(); document.removeEventListener('keydown', onKey); resolve(ok); };
+    const onKey = (e) => { if (e.key === 'Escape') done(false); };
+    wrap.addEventListener('click', (e) => {
+      if (e.target === wrap) return done(false);
+      const b = e.target.closest('[data-rw]');
+      if (b) done(b.dataset.rw === 'yes');
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(wrap);
+    wrap.querySelector('[data-rw="no"]').focus();
+  });
+}
+
 /** Words for a status the server gave that a director can act on; null for the quiet ones. */
 export function statusNote(r) {
   if (!r) return null;

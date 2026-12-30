@@ -6,6 +6,32 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-30 — Matthew Recker via Claude (Rewrite summary asks first, and shows the cost)
+
+- **What.** **Rewrite summary** on the lesson report now opens a check before it spends anything. The check says what
+  the last summary cost, and how many reports came in after it was written. With none, it says the AI reads the same
+  reports again and gives much the same summary in other words, and the button reads **Rewrite anyway**. Every check
+  asks for a real reason (late work, or a summary that says something wrong). Cancel has the focus; Escape and a click
+  outside the box also cancel.
+  - `site/js/first-in.js`: `rewriteFacts` (the words, pure), `rewriteContext` (reads the newest finished run's
+    `detail.spent_usd` and counts submissions committed after its `started_at`, both through the staff session;
+    it claims "nothing new" only when that run covered every section, because a run made while one day track was
+    due never read the other track's reports),
+    `confirmRewrite` (the box).
+  - `site/faculty/report.html`: the Rewrite click waits for the check. A second click while the box is open does
+    nothing, and the run does not start if the page moved to another lesson meanwhile.
+  - `site/help/director-ai-rules.md` says the button asks first and why. Styles in `site/css/styles.css`.
+- **Why.** The course director: a rewrite spends money and should only be done for a real reason, and it should not
+  drastically change the results. The first paid run (the sandbox test, entry below) cost $0.08.
+- **Checked.** `tests/app-schema/test-aggregate-lesson.mjs` 138/138 (7 new checks of the words). The CSP hash check
+  passes on all 39 pages. An independent review found two wording risks in the "nothing new" line (a report
+  committed during a run, and a run that covered only one day track); both are fixed. In a browser, a mock page showed the box for both cases (no new reports, 3 late reports);
+  Cancel and Escape both answer no and close it.
+- **Not checked.** The signed-in report page itself was not opened, so the two reads in `rewriteContext` were not run
+  against a database. If either read fails, the box still opens with the general cost line. The edge function is
+  unchanged: a director can still start a rewrite without the box by calling the function directly. The automatic
+  run is unchanged and asks nobody.
+
 ## 2026-12-30 — Matthew Recker via Claude (fake iPREP work in the phys-215 training sandbox, for the summary test)
 
 - **What.** New `scripts/training/seed_training_ipep_aggregate.py` added one iPREP-only assignment to the phys-215

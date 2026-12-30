@@ -152,7 +152,10 @@ recommendation and quotes with the course's AI key:
 - **It uses the AI key on Course admin → AI key** (or the department key, if your class uses it), and its cost counts
   against the same limits. A lesson usually costs a few cents. With no key, or with a limit reached, nothing is
   written, and a director sees why on the report.
-- **Directors have a Rewrite summary button** on the report, to write it again now.
+- **Directors have a Rewrite summary button** on the report, to write it again now. It asks first: it shows what the
+  last summary cost and how many reports came in after it. With no new reports, a rewrite reads the same reports and
+  gives much the same summary in other words, so use it only for a real reason: late work came in, or the summary
+  says something wrong.
 - **Only an iPREP-only assignment.** The site reads only the iPREP reports, so an assignment that also has written or
   online questions is still summarized by the aggregation run above, and has no Rewrite summary button.
 - **It never replaces a summary from the aggregation run by itself.** If someone ran the aggregation run for an iPREP

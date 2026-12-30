@@ -2905,6 +2905,10 @@ details.af-adv { margin-top: 14px; }
 @keyframes apop { from { transform: scale(.7); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 @keyframes atilt { 0%, 100% { transform: rotate(0) } 25% { transform: rotate(-8deg) } 75% { transform: rotate(8deg) } }
 @media (prefers-reduced-motion: reduce) { .award-pop, .award-pop .ap-icon img { animation: none; } }
+/* The Rewrite check on the lesson report (first-in.js confirmRewrite). */
+.rewrite-confirm { max-width: 460px; margin-top: 12vh; }
+.rewrite-confirm p { margin: 0 0 10px; line-height: 1.5; }
+.rewrite-confirm .rw-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .ai-eyebrow-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .ai-writing .spinner { width: 14px; height: 14px; vertical-align: -2px; margin-right: 6px; }
 .ai-agg-note { margin: 2px 0 8px; font-size: .84em; color: var(--muted); }
