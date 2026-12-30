@@ -6,6 +6,34 @@ can understand the history without re-deriving it from code or git.
 
 Newest entries first. Dates are `YYYY-MM-DD`.
 
+## 2026-12-30 — Matthew Recker via Claude (a "this is the TEST site" box on the test copy, after a director worked there by mistake)
+
+- **What happened.** A course director of a live Spring 2027 class imported his roster on the live site, then signed in to
+  the public test copy (`https://dfpm-physics.github.io/iPREP-staging/`) and worked there for about an hour. That copy
+  uses the staging database, so he saw none of his cadets and not the class's AI key. He saved his own AI key there and
+  built two preflights there; the live class never got them. On the live site nothing was lost: the roster, the AI key
+  and the one live preflight were all as he left them. The test copy's GitHub Pages was still on, although the test site
+  was retired on 2026-12-17.
+- **Done in the staging database.** His key was removed from that class with `app.remove_course_ai_key` (a
+  `key_removed` event; the Vault secret is gone). His key at Google is untouched.
+- **New: `scripts/staging/test_site_notice.py` and `scripts/staging/test_site_notice.js`.** The script adds one shared
+  script (`site/js/test-site-notice.js`) and one `<script>` line before `</head>` to every page of a clone of the test
+  copy, and `--remove` takes them out again for the next round of testing. On the first page in each browser tab a box
+  covers the page: "This is the TEST site, not the live site", with **Go to the live site** (the same page on the live
+  site, with a sign-in page's return address moved to the live site too; on the submit page without the
+  tutor report in its address, so a test report cannot be submitted on the live site) and **Stay on the test site**. After that a
+  small red tag stays in a corner, linking to the live page. It uses no inline script or style attribute, so the pages'
+  security policy (`'self'`) allows it. Dry run by default; it never commits or pushes. A republish with
+  `publish_test_site.py` (on the `v2-create-staff` branch, not on `v2`) replaces every file and drops the box, so run
+  this again after one.
+- **Checked.** On a clone: 131 of 131 pages gained the line, a second run changed nothing, and `--remove` would take
+  out all 131. Served locally under `/iPREP-staging/`: the box shows on the sign-in page and on a Gemini lesson page,
+  **Stay** leaves the tag on later pages in the same tab, a cleared tab asks again, and no security-policy error.
+- **Review.** An independent review found an inexact `--remove` for an indented `</head>`, a test report that
+  the live link would have carried, and a loose check of the clone's origin. All three are fixed.
+- **Not checked.** The published test site itself, until the clone is pushed. The box does not stop anybody using the
+  test site, by design.
+
 ## 2026-12-30 — Matthew Recker via Claude (Rewrite summary asks first, and shows the cost)
 
 - **What.** **Rewrite summary** on the lesson report now opens a check before it spends anything. The check says what
